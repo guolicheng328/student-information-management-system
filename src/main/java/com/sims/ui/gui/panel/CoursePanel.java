@@ -1,0 +1,195 @@
+package com.sims.ui.gui.panel;
+
+import com.sims.model.Course;
+import com.sims.model.CourseCategory;
+import com.sims.service.Services;
+import com.sims.ui.gui.UiKit;
+import com.sims.ui.gui.UiTheme;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.util.List;
+
+/**
+ * 课程管理页：课程明细（总体概览）、学期课表（按学期编号查看当前学期课程明细）、
+ * 课程类别筛选、新增/删除课程。
+ */
+public class CoursePanel extends JPanel {
+
+    private static final String[] COLS = {"课程编号", "课程名称", "授课老师", "学分", "课程类别", "授课学院", "上课日期", "开课学期"};
+    private static final String ALL = "全部";
+
+    private final Services services;
+    private final JComboBox<String> semesterCombo = new JComboBox<>();
+    private final JComboBox<String> categoryCombo = new JComboBox<>();
+    private final JTextField keyword = new JTextField(12);
+    private final JLabel scheduleLabel = new JLabel();
+    private final DefaultTableModel model = UiKit.tableModel(COLS);
+    private final javax.swing.JTable table = UiKit.table(model);
+
+    public CoursePanel(Services services) {
+        this.services = services;
+        setLayout(new BorderLayout());
+        UiKit.stylePanel(this);
+        add(buildToolbar(), BorderLayout.NORTH);
+        add(UiKit.scroll(table), BorderLayout.CENTER);
+        reloadCombos();
+        refresh();
+    }
+
+    private JPanel buildToolbar() {
+        JPanel bar = new JPanel(UiKit.flowLeft());
+        bar.setBackground(UiTheme.BACKGROUND);
+        bar.add(new JLabel("学期："));
+        bar.add(semesterCombo);
+        bar.add(new JLabel("类别："));
+        bar.add(categoryCombo);
+        bar.add(new JLabel("关键字："));
+        bar.add(keyword);
+        JButton query = UiKit.button("查询");
+        query.addActionListener(e -> refresh());
+        bar.add(query);
+        JButton add = UiKit.button("＋ 新增课程");
+        add.addActionListener(e -> showAddDialog());
+        bar.add(add);
+        JButton del = UiKit.button("删除课程", UiTheme.RED);
+        del.addActionListener(e -> deleteSelected());
+        bar.add(del);
+        JButton refresh = UiKit.ghostButton("刷新");
+        refresh.addActionListener(e -> {
+            reloadCombos();
+            refresh();
+        });
+        bar.add(refresh);
+
+        scheduleLabel.setFont(UiTheme.FONT_BOLD);
+        scheduleLabel.setForeground(UiTheme.PRIMARY_DARK);
+        bar.add(scheduleLabel);
+        return bar;
+    }
+
+    private void reloadCombos() {
+        String prevSem = (String) semesterCombo.getSelectedItem();
+        semesterCombo.removeAllItems();
+        semesterCombo.addItem(ALL);
+        for (String s : services.courseService().allSemesters()) {
+            semesterCombo.addItem(s);
+        }
+        if (prevSem != null && !ALL.equals(prevSem)) {
+            semesterCombo.setSelectedItem(prevSem);
+        }
+    }
+
+    private void refresh() {
+        model.setRowCount(0);
+        String sem = ALL.equals(semesterCombo.getSelectedItem()) ? null : (String) semesterCombo.getSelectedItem();
+        CourseCategory cat = CourseCategory.fromLabel((String) categoryCombo.getSelectedItem());
+        List<Course> courses = services.courseService().filter(sem, cat, keyword.getText());
+        for (Course c : courses) {
+            model.addRow(new Object[]{c.getCourseId(), c.getCourseName(), c.getTeacher(),
+                    c.getCredit(), c.getCategory() == null ? "" : c.getCategory().getLabel(),
+                    c.getCollege(), c.getSchedule(), c.getSemester()});
+        }
+        if (sem != null) {
+            scheduleLabel.setText("  学期课表：" + sem + "（共 " + courses.size() + " 门课程）");
+        } else {
+            scheduleLabel.setText("  总体概览：共 " + courses.size() + " 门课程");
+        }
+    }
+
+    private void showAddDialog() {
+        JDialog dialog = new JDialog((JFrame) null, "新增课程", true);
+        dialog.setLayout(new BorderLayout());
+        JPanel form = new JPanel(new GridLayout(8, 2, 8, 8));
+        form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
+
+        JTextField id = new JTextField();
+        JTextField name = new JTextField();
+        JTextField teacher = new JTextField();
+        JTextField credit = new JTextField();
+        JComboBox<String> cat = new JComboBox<>(new String[]{"必修课", "选修课"});
+        JTextField college = new JTextField();
+        JTextField schedule = new JTextField();
+        JComboBox<String> sem = new JComboBox<>();
+        sem.addItem(ALL);
+        for (String s : services.courseService().allSemesters()) {
+            sem.addItem(s);
+        }
+
+        form.add(new JLabel("课程编号 *"));
+        form.add(id);
+        form.add(new JLabel("课程名称 *"));
+        form.add(name);
+        form.add(new JLabel("授课老师"));
+        form.add(teacher);
+        form.add(new JLabel("学分 *"));
+        form.add(credit);
+        form.add(new JLabel("课程类别 *"));
+        form.add(cat);
+        form.add(new JLabel("授课学院"));
+        form.add(college);
+        form.add(new JLabel("上课日期"));
+        form.add(schedule);
+        form.add(new JLabel("开课学期"));
+        form.add(sem);
+
+        JPanel footer = new JPanel(UiKit.flowLeft());
+        footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
+        JButton ok = UiKit.button("保存");
+        ok.addActionListener(e -> {
+            try {
+                double cr = Double.parseDouble(credit.getText().trim());
+                String semester = ALL.equals(sem.getSelectedItem()) ? "" : (String) sem.getSelectedItem();
+                services.courseService().addCourse(id.getText(), name.getText(), teacher.getText(), cr,
+                        CourseCategory.fromLabel((String) cat.getSelectedItem()),
+                        college.getText(), schedule.getText(), semester);
+                dialog.dispose();
+                reloadCombos();
+                refresh();
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dialog, "学分必须是数字", "提示", JOptionPane.WARNING_MESSAGE);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        JButton cancel = UiKit.ghostButton("取消");
+        cancel.addActionListener(e -> dialog.dispose());
+        footer.add(ok);
+        footer.add(cancel);
+
+        dialog.add(form, BorderLayout.CENTER);
+        dialog.add(footer, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setLocationRelativeTo(getTopLevelAncestor());
+        dialog.setVisible(true);
+    }
+
+    private void deleteSelected() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "请先在表格中选择要删除的课程", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String courseId = (String) model.getValueAt(row, 0);
+        if (JOptionPane.showConfirmDialog(this, "确定删除课程？相关成绩与选课记录将一并删除。", "删除课程",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION) {
+            try {
+                services.courseService().deleteCourse(courseId);
+                reloadCombos();
+                refresh();
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }
+}
