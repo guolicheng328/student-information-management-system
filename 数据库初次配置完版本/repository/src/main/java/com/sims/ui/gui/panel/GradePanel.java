@@ -1,0 +1,389 @@
+package com.sims.ui.gui.panel;
+
+import com.sims.model.Course;
+import com.sims.model.Grade;
+import com.sims.model.Student;
+import com.sims.service.Services;
+import com.sims.ui.gui.UiKit;
+import com.sims.ui.gui.UiTheme;
+import com.sims.ui.gui.chart.BarChartPanel;
+import com.sims.ui.gui.chart.LineChartPanel;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.GridLayout;
+import java.awt.event.ItemEvent;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * 成绩管理页：成绩明细、绩点/学分折算、柱状图、学期对比、涨幅与变化折线。
+ */
+public class GradePanel extends JPanel {
+
+    private static final String[] COLS = {"学期", "课程编号", "课程名称", "学分", "成绩", "绩点", "学分绩点", "是否通过"};
+    private static final DecimalFormat FMT = new DecimalFormat("#.##");
+    private static final String ALL = "全部学期";
+
+    private final Services services;
+    private final JComboBox<String> studentCombo = new JComboBox<>();
+    private final JComboBox<String> semesterCombo = new JComboBox<>();
+    private final JLabel statGpa = new JLabel();
+    private final JLabel statAvg = new JLabel();
+    private final JLabel statCredit = new JLabel();
+    private final DefaultTableModel model = UiKit.tableModel(COLS);
+    private final JTable table = UiKit.table(model);
+
+    public GradePanel(Services services) {
+        this.services = services;
+        setLayout(new BorderLayout());
+        UiKit.stylePanel(this);
+        add(buildTop(), BorderLayout.NORTH);
+        add(UiKit.scroll(table), BorderLayout.CENTER);
+        add(buildBottom(), BorderLayout.SOUTH);
+        reloadCombos();
+        refresh();
+    }
+
+    private JPanel buildTop() {
+        JPanel bar = new JPanel(UiKit.flowLeft());
+        bar.setBackground(UiTheme.BACKGROUND);
+        bar.add(new JLabel("学生："));
+        bar.add(studentCombo);
+        bar.add(new JLabel("学期："));
+        bar.add(semesterCombo);
+
+        JButton save = UiKit.button("录入成绩");
+        save.addActionListener(e -> showSaveDialog());
+        bar.add(save);
+
+        JButton del = UiKit.button("删除成绩", UiTheme.RED);
+        del.addActionListener(e -> deleteSelected());
+        bar.add(del);
+
+        JButton refresh = UiKit.ghostButton("刷新");
+        refresh.addActionListener(e -> refresh());
+        bar.add(refresh);
+
+        statGpa.setForeground(UiTheme.PRIMARY_DARK);
+        statAvg.setForeground(UiTheme.GREEN);
+        statCredit.setForeground(UiTheme.ACCENT);
+        statGpa.setFont(UiTheme.FONT_BOLD);
+        statAvg.setFont(UiTheme.FONT_BOLD);
+        statCredit.setFont(UiTheme.FONT_BOLD);
+        bar.add(new JLabel("  GPA："));
+        bar.add(statGpa);
+        bar.add(new JLabel("  平均分："));
+        bar.add(statAvg);
+        bar.add(new JLabel("  已获学分："));
+        bar.add(statCredit);
+        return bar;
+    }
+
+    private JPanel buildBottom() {
+        JPanel bar = new JPanel(UiKit.flowLeft());
+        bar.setBackground(UiTheme.BACKGROUND);
+        bar.add(new JLabel("成绩分析："));
+        JButton barChart = UiKit.button("成绩柱状图");
+        barChart.addActionListener(e -> showScoreBarChart());
+        bar.add(barChart);
+        JButton compare = UiKit.button("学期对比");
+        compare.addActionListener(e -> showSemesterCompare());
+        bar.add(compare);
+        JButton line = UiKit.button("变化折线");
+        line.addActionListener(e -> showTrendLine());
+        bar.add(line);
+        JButton overall = UiKit.button("成绩总体涨幅");
+        overall.addActionListener(e -> showOverallImprovement());
+        bar.add(overall);
+        return bar;
+    }
+
+    // ============ 数据 ============
+
+    private void reloadCombos() {
+        String prevStudent = selectedStudentId();
+        studentCombo.removeAllItems();
+        for (Student s : services.studentService().getAll()) {
+            studentCombo.addItem(s.getId() + "  " + s.getName());
+        }
+        if (prevStudent != null) {
+            for (int i = 0; i < studentCombo.getItemCount(); i++) {
+                if (studentCombo.getItemAt(i).startsWith(prevStudent)) {
+                    studentCombo.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+        String prevSem = selectedSemester();
+        semesterCombo.removeAllItems();
+        semesterCombo.addItem(ALL);
+        for (String sem : services.gradeService().allSemesters()) {
+            semesterCombo.addItem(sem);
+        }
+        if (prevSem != null && !prevSem.equals(ALL)) {
+            semesterCombo.setSelectedItem(prevSem);
+        }
+        studentCombo.addItemListener(this::onSelectionChanged);
+        semesterCombo.addItemListener(this::onSelectionChanged);
+    }
+
+    private void onSelectionChanged(ItemEvent e) {
+        if (e.getStateChange() == ItemEvent.SELECTED) {
+            refresh();
+        }
+    }
+
+    private String selectedStudentId() {
+        Object sel = studentCombo.getSelectedItem();
+        return sel == null ? "" : sel.toString().split("\\s+")[0];
+    }
+
+    private String selectedSemester() {
+        Object sel = semesterCombo.getSelectedItem();
+        return sel == null || ALL.equals(sel.toString()) ? null : sel.toString();
+    }
+
+    private void refresh() {
+        model.setRowCount(0);
+        String sid = selectedStudentId();
+        if (sid.isEmpty()) {
+            statGpa.setText("—");
+            statAvg.setText("—");
+            statCredit.setText("—");
+            return;
+        }
+        List<Grade> grades = services.gradeService().getByStudent(sid);
+        if (selectedSemester() != null) {
+            grades = grades.stream().filter(g -> g.getSemester().equals(selectedSemester()))
+                    .collect(Collectors.toList());
+        }
+        for (Grade g : grades) {
+            Course c = services.courseService().findById(g.getCourseId()).orElse(null);
+            double gp = services.gradeService().toGradePoint(g.getScore());
+            double cp = c == null ? 0 : gp * c.getCredit();
+            model.addRow(new Object[]{
+                    g.getSemester(),
+                    g.getCourseId(),
+                    c == null ? g.getCourseId() : c.getCourseName(),
+                    c == null ? 0 : c.getCredit(),
+                    g.getScore(),
+                    FMT.format(gp),
+                    FMT.format(cp),
+                    g.isPass() ? "通过" : "不及格"
+            });
+        }
+        statGpa.setText(FMT.format(services.gradeService().gpa(sid)));
+        statAvg.setText(FMT.format(services.gradeService().averageScore(sid)));
+        statCredit.setText(FMT.format(services.gradeService().earnedCredits(sid)));
+    }
+
+    // ============ 录入 / 删除 ============
+
+    private void showSaveDialog() {
+        JDialog dialog = new JDialog((JFrame) null, "录入成绩", true);
+        dialog.setLayout(new BorderLayout());
+        JPanel form = new JPanel(new GridLayout(5, 2, 8, 8));
+        form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
+
+        JTextField sid = new JTextField(selectedStudentId());
+        sid.setEditable(false);
+        JComboBox<String> courseCombo = new JComboBox<>();
+        for (Course c : services.courseService().getAll()) {
+            courseCombo.addItem(c.getCourseId() + "  " + c.getCourseName() + "（" + c.getCredit() + "学分）");
+        }
+        JComboBox<String> semCombo = new JComboBox<>();
+        List<String> sems = services.courseService().allSemesters();
+        if (sems.isEmpty()) {
+            sems = services.gradeService().allSemesters();
+        }
+        for (String s : sems) {
+            semCombo.addItem(s);
+        }
+        if (selectedSemester() != null) {
+            semCombo.setSelectedItem(selectedSemester());
+        }
+        JTextField score = new JTextField();
+
+        form.add(new JLabel("学号"));
+        form.add(sid);
+        form.add(new JLabel("课程"));
+        form.add(courseCombo);
+        form.add(new JLabel("学期"));
+        form.add(semCombo);
+        form.add(new JLabel("成绩（0-100）*"));
+        form.add(score);
+
+        JPanel footer = new JPanel(UiKit.flowLeft());
+        footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
+        JButton ok = UiKit.button("保存");
+        ok.addActionListener(e -> {
+            Object cSel = courseCombo.getSelectedItem();
+            if (cSel == null) {
+                JOptionPane.showMessageDialog(dialog, "请选择课程", "提示", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            String courseId = cSel.toString().split("\\s+")[0];
+            try {
+                double s = Double.parseDouble(score.getText().trim());
+                services.gradeService().saveGrade(sid.getText(), courseId,
+                        semCombo.getSelectedItem() == null ? "" : semCombo.getSelectedItem().toString(), s);
+                dialog.dispose();
+                reloadCombos();
+                refresh();
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dialog, "成绩必须是数字", "提示", JOptionPane.WARNING_MESSAGE);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        JButton cancel = UiKit.ghostButton("取消");
+        cancel.addActionListener(e -> dialog.dispose());
+        footer.add(ok);
+        footer.add(cancel);
+
+        dialog.add(form, BorderLayout.CENTER);
+        dialog.add(footer, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setLocationRelativeTo(getTopLevelAncestor());
+        dialog.setVisible(true);
+    }
+
+    private void deleteSelected() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "请先选择要删除的成绩记录", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String sid = selectedStudentId();
+        String courseId = (String) model.getValueAt(row, 1);
+        String semester = (String) model.getValueAt(row, 0);
+        if (JOptionPane.showConfirmDialog(this, "确定删除该成绩记录？", "删除成绩",
+                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+            services.gradeService().deleteGrade(sid, courseId, semester);
+            refresh();
+        }
+    }
+
+    // ============ 图表 ============
+
+    /** 成绩柱状图：所选学生本学期各科成绩 */
+    private void showScoreBarChart() {
+        String sid = selectedStudentId();
+        if (sid.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String semester = selectedSemester();
+        List<Grade> grades;
+        String titleSemester;
+        if (semester == null) {
+            // 未指定学期（全部学期）→ 展示该生全部成绩
+            grades = services.gradeService().getByStudent(sid);
+            titleSemester = "全部学期";
+        } else {
+            grades = services.gradeService().getByStudentAndSemester(sid, semester);
+            titleSemester = semester;
+        }
+        if (grades.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "该生当前没有成绩数据", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        List<String> cats = new ArrayList<>();
+        List<Double> vals = new ArrayList<>();
+        for (Grade g : grades) {
+            Course c = services.courseService().findById(g.getCourseId()).orElse(null);
+            cats.add(c == null ? g.getCourseId() : c.getCourseName());
+            vals.add(g.getScore());
+        }
+        Student stu = services.studentService().findById(sid).orElse(null);
+        String title = "成绩柱状图：" + (stu == null ? sid : stu.getName()) + " " + titleSemester;
+        BarChartPanel chart = new BarChartPanel(title, cats);
+        chart.addSeries("成绩", vals);
+        showChartDialog(chart);
+    }
+
+    /** 学期对比：个人各学期均分 vs 总体各学期均分 */
+    private void showSemesterCompare() {
+        String sid = selectedStudentId();
+        if (sid.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        Map<String, Double> mine = services.gradeService().averageBySemester(sid);
+        Map<String, Double> all = services.gradeService().averageBySemester(null);
+        List<String> sems = new ArrayList<>(new LinkedHashMap<String, Double>() {{
+            putAll(mine);
+            putAll(all);
+        }}.keySet());
+        if (sems.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "暂无成绩数据", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        BarChartPanel chart = new BarChartPanel("学期对比：个人平均分 vs 全体平均分", sems);
+        List<Double> mv = sems.stream().map(s -> mine.getOrDefault(s, 0.0)).collect(Collectors.toList());
+        List<Double> av = sems.stream().map(s -> all.getOrDefault(s, 0.0)).collect(Collectors.toList());
+        chart.addSeries("个人", mv, UiTheme.PRIMARY);
+        chart.addSeries("全体", av, UiTheme.ACCENT);
+        showChartDialog(chart);
+    }
+
+    /** 变化折线：个人各学期均分走势 + 涨幅标注 */
+    private void showTrendLine() {
+        String sid = selectedStudentId();
+        if (sid.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        Map<String, Double> mine = services.gradeService().averageBySemester(sid);
+        if (mine.size() < 2) {
+            JOptionPane.showMessageDialog(this, "需要至少两个学期的成绩才能绘制变化折线", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        Student stu = services.studentService().findById(sid).orElse(null);
+        LineChartPanel chart = new LineChartPanel(
+                "成绩变化折线：" + (stu == null ? sid : stu.getName()),
+                new ArrayList<>(mine.keySet()), new ArrayList<>(mine.values()));
+        double imp = services.gradeService().overallImprovement(sid);
+        chart.setNote("成绩总体涨幅：" + (imp >= 0 ? "+" : "") + FMT.format(imp) + " 分");
+        showChartDialog(chart);
+    }
+
+    /** 成绩总体涨幅：全体学生各学期均分走势 */
+    private void showOverallImprovement() {
+        Map<String, Double> all = services.gradeService().averageBySemester(null);
+        if (all.size() < 2) {
+            JOptionPane.showMessageDialog(this, "需要至少两个学期的成绩才能计算总体涨幅", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        double imp = services.gradeService().overallImprovement(null);
+        LineChartPanel chart = new LineChartPanel("成绩总体涨幅（全体学生平均分走势）",
+                new ArrayList<>(all.keySet()), new ArrayList<>(all.values()));
+        chart.setNote("总体涨幅：" + (imp >= 0 ? "+" : "") + FMT.format(imp) + " 分");
+        showChartDialog(chart);
+    }
+
+    private void showChartDialog(javax.swing.JComponent chart) {
+        JDialog dialog = new JDialog((JFrame) null, "成绩分析", true);
+        dialog.setContentPane(new JScrollPane(chart));
+        dialog.setSize(840, 500);
+        dialog.setLocationRelativeTo(getTopLevelAncestor());
+        dialog.setVisible(true);
+    }
+}

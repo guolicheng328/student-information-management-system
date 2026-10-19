@@ -1,0 +1,420 @@
+{
+  "repository": "guolicheng328/student-information-management-system",
+  "proposed_branch": "feature/derby-storage",
+  "remote_uploaded": false,
+  "delivery_mode": "file-package",
+  "baseline_remote_commit_verified": false,
+  "patch_checked_and_applied_locally": true,
+  "file_count": 68,
+  "changed_count": 36,
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "5ab11f1d3db406558a0549710668495b4dea8507b6f6db49605da23ea1102449",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "docs/changes.md",
+      "sha256": "5712ff944c4b02c1c19140036321cb0e5d4c7d6c9c0ed2f9afa4973001a65db3",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "docs/database.md",
+      "sha256": "eed13f3f474b004248f68034369c78d1e920d7f6f07d07d48c4ab047994330fd",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "docs/testing.md",
+      "sha256": "8a2bf6ad4692eb7c00725a5515c22f8cfc00b527fc24f625852cd877a96e649a",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "pom.xml",
+      "sha256": "e23510341d6fecb93c332c9706dd2385b110c3d8daa8c19f10872fa3bced95d5",
+      "changed": true,
+      "baseline_sha256_lf": "66d1a5a6abc083932dce89967b30051fcd9d584b6cae75e6142356752a3e1514"
+    },
+    {
+      "path": "README.md",
+      "sha256": "be96b0482595385f5300d9f0887199e0cc10d611dacee8acf78e3d927965fb35",
+      "changed": true,
+      "baseline_sha256_lf": "9758f28b39b5c613e27a034080678d124a11cb775443241df70e48488893ba18"
+    },
+    {
+      "path": "sample-csv/courses.csv",
+      "sha256": "684fdb21a5110c9f0d9644dd0715da973df746e1a333ab9361a83558a7301361",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "sample-csv/enrollments.csv",
+      "sha256": "6f8bdf733416a7137229e4b4710d0b25d07d0d67e3aab021ba4ffd4ba07afe67",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "sample-csv/grades.csv",
+      "sha256": "22ded5ec35ddeabf0dee96b5ce727a12e97cc74d0ee13f43f85a0f0bfeac6589",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "sample-csv/students.csv",
+      "sha256": "c527291d955a7a4cf405071e69e144dd01616b1fa34743c18edc8e6b44242112",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/App.java",
+      "sha256": "5586adc73caa398e19b881def58ba73e4f44fc5fce98f82a3bf4a59c0b9688ba",
+      "changed": true,
+      "baseline_sha256_lf": "39356663e00cf46491186283d72acac64dec370a744a17fb5a92ab3d316f9737"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/CourseDao.java",
+      "sha256": "e6a8a42856e80e655008055ffe7a5c185523f4bfa85f1ace540dc3baf02f55fb",
+      "changed": false,
+      "baseline_sha256_lf": "e6a8a42856e80e655008055ffe7a5c185523f4bfa85f1ace540dc3baf02f55fb"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/DaoFactory.java",
+      "sha256": "0cc83ea0b395927aa91140ccff723704507b2bb1005caf386d70b6a1fb43b7e7",
+      "changed": true,
+      "baseline_sha256_lf": "29231fedc60a62c4ed9b93e313ce2b126d6f7d038d1b6e81940b50752560379d"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/DeleteLogDao.java",
+      "sha256": "d0e3d32e5b3870eea948409f64f1cbd1b76a23c34c4c11ef30a16c921ea46a03",
+      "changed": false,
+      "baseline_sha256_lf": "d0e3d32e5b3870eea948409f64f1cbd1b76a23c34c4c11ef30a16c921ea46a03"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/EnrollmentDao.java",
+      "sha256": "4b9b80ad13776bff74a4b4c851e242df12eef202cbc634a2a1f75552279cc3ba",
+      "changed": false,
+      "baseline_sha256_lf": "4b9b80ad13776bff74a4b4c851e242df12eef202cbc634a2a1f75552279cc3ba"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/GradeDao.java",
+      "sha256": "24bf22db7e7f4a3b79666f2bd041c21bfc776d6754acad6aa4c0ad3b0b986634",
+      "changed": false,
+      "baseline_sha256_lf": "24bf22db7e7f4a3b79666f2bd041c21bfc776d6754acad6aa4c0ad3b0b986634"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/impl/AbstractFileDao.java",
+      "sha256": "dac7481977477b68aff9a2a5c1bd4d8b07128f5b6537372e8177f443bc5f144b",
+      "changed": false,
+      "baseline_sha256_lf": "dac7481977477b68aff9a2a5c1bd4d8b07128f5b6537372e8177f443bc5f144b"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/impl/FileCourseDao.java",
+      "sha256": "730c44d2c7421662295d1223d8db7da6d8914df99e84481983ab16e4beeb4736",
+      "changed": false,
+      "baseline_sha256_lf": "730c44d2c7421662295d1223d8db7da6d8914df99e84481983ab16e4beeb4736"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/impl/FileDeleteLogDao.java",
+      "sha256": "65abe1b9746628ce38ff07b915b670c324260772c449b01963f9d72cc02488b8",
+      "changed": false,
+      "baseline_sha256_lf": "65abe1b9746628ce38ff07b915b670c324260772c449b01963f9d72cc02488b8"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/impl/FileEnrollmentDao.java",
+      "sha256": "a20a4d400514f0f94e446064688dc5442e7d8f5bcf95de068e0fdcdd8833fa0e",
+      "changed": false,
+      "baseline_sha256_lf": "a20a4d400514f0f94e446064688dc5442e7d8f5bcf95de068e0fdcdd8833fa0e"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/impl/FileGradeDao.java",
+      "sha256": "1ce3a8d0ed0a1d4eb62a0f12168c737c16224a8b77f5e2842f7a36c3067f26d9",
+      "changed": false,
+      "baseline_sha256_lf": "1ce3a8d0ed0a1d4eb62a0f12168c737c16224a8b77f5e2842f7a36c3067f26d9"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/impl/FileStudentDao.java",
+      "sha256": "08d21b71381f93a6695e045dc57666e1b3cc929caef7f454ca7884c8349b185e",
+      "changed": false,
+      "baseline_sha256_lf": "08d21b71381f93a6695e045dc57666e1b3cc929caef7f454ca7884c8349b185e"
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/AbstractJdbcDao.java",
+      "sha256": "4d2879a5bbd4917366397eddc0bee84b0f7d77108b6e1beb36efb2c92cd07aa4",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/DerbyDatabase.java",
+      "sha256": "c3621df60eba9a28edcccb6befe52b2a988a0be43099274e360c5a5a1b9769da",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/JdbcCourseDao.java",
+      "sha256": "2587e8d251ba0a3c527f4fc61479f1c544c6d9f29206c7bd36e9e6d1ec5b262c",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/JdbcDeleteLogDao.java",
+      "sha256": "8757a47c4e5003b0b67fd91ad71288dad8a41c22760aaacbaba611b08ef21a97",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/JdbcEnrollmentDao.java",
+      "sha256": "1e026e4498c8e6f6c47f5543a388da9ccae36453073a22e1384c7a2d07476c93",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/JdbcGradeDao.java",
+      "sha256": "4d0349191139f729e23e159df02230ba38aaf63b329a457363015e4afa683c53",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/JdbcStudentDao.java",
+      "sha256": "cb38ec0d55624251a1ad629ed90c768fca65a89db4dc62f108d4093f73a289de",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/jdbc/PersistenceException.java",
+      "sha256": "8b35a90ce54b974a3253fe28ae9ebd6a36a4a233ae375de76b160f6f3a0fd49e",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/dao/StudentDao.java",
+      "sha256": "24d89c607d17f9f28804eba879fad2f9059fefddd9c74e75ac59fe6f3b96a2fa",
+      "changed": false,
+      "baseline_sha256_lf": "24d89c607d17f9f28804eba879fad2f9059fefddd9c74e75ac59fe6f3b96a2fa"
+    },
+    {
+      "path": "src/main/java/com/sims/model/Course.java",
+      "sha256": "e44d5018150f0c2bebee72004eee120c6819bb6b2d7ab6476460836e853624db",
+      "changed": false,
+      "baseline_sha256_lf": "e44d5018150f0c2bebee72004eee120c6819bb6b2d7ab6476460836e853624db"
+    },
+    {
+      "path": "src/main/java/com/sims/model/CourseCategory.java",
+      "sha256": "01aba86eb43f720dc7e5bb186a0231e4d89600e05f4d88d43bef73f8688b7580",
+      "changed": false,
+      "baseline_sha256_lf": "01aba86eb43f720dc7e5bb186a0231e4d89600e05f4d88d43bef73f8688b7580"
+    },
+    {
+      "path": "src/main/java/com/sims/model/CreditStats.java",
+      "sha256": "5c5c9dd21b5987b0a91cc38d8c06e4acd66bdd5eb0254370ca46af89043f465c",
+      "changed": false,
+      "baseline_sha256_lf": "5c5c9dd21b5987b0a91cc38d8c06e4acd66bdd5eb0254370ca46af89043f465c"
+    },
+    {
+      "path": "src/main/java/com/sims/model/DeleteRecord.java",
+      "sha256": "0dae44f51e4281d99daaae8774b000aa88d14aad0f1dc5a5127aeb28c660e017",
+      "changed": false,
+      "baseline_sha256_lf": "0dae44f51e4281d99daaae8774b000aa88d14aad0f1dc5a5127aeb28c660e017"
+    },
+    {
+      "path": "src/main/java/com/sims/model/Enrollment.java",
+      "sha256": "c6b09adec196f4487a092d968cc0c350d327441855d4fab3644e47b5cd9e28ba",
+      "changed": false,
+      "baseline_sha256_lf": "c6b09adec196f4487a092d968cc0c350d327441855d4fab3644e47b5cd9e28ba"
+    },
+    {
+      "path": "src/main/java/com/sims/model/Grade.java",
+      "sha256": "b1e39eee7c97831bfc3182ee571dd73a1c4b68e1dc422c62f1ac542ff0fd9adb",
+      "changed": false,
+      "baseline_sha256_lf": "b1e39eee7c97831bfc3182ee571dd73a1c4b68e1dc422c62f1ac542ff0fd9adb"
+    },
+    {
+      "path": "src/main/java/com/sims/model/Person.java",
+      "sha256": "59eae8e8bb089fb3be87a7ce18a9374c03750d38c5f6ad13a93ca99e1cc3c5f2",
+      "changed": false,
+      "baseline_sha256_lf": "59eae8e8bb089fb3be87a7ce18a9374c03750d38c5f6ad13a93ca99e1cc3c5f2"
+    },
+    {
+      "path": "src/main/java/com/sims/model/Student.java",
+      "sha256": "2c8f05484ac7f39b1bdf24a2a6c5bd43bbada8db896dfee09fa8945460b3d495",
+      "changed": false,
+      "baseline_sha256_lf": "2c8f05484ac7f39b1bdf24a2a6c5bd43bbada8db896dfee09fa8945460b3d495"
+    },
+    {
+      "path": "src/main/java/com/sims/service/CourseService.java",
+      "sha256": "0e264e2019aab6c64bc85c2060ac68aad3079ae0a3ac5f07ccf9b055e66a22b6",
+      "changed": true,
+      "baseline_sha256_lf": "91c4bc928a6aa6c518951a499ee7814b0d476de39b21d70e1fa0f229e16ab614"
+    },
+    {
+      "path": "src/main/java/com/sims/service/CsvImportService.java",
+      "sha256": "db4266e127970c0c5e76a52804bc79608ff6927083d5c9864ac569effd6325b7",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/main/java/com/sims/service/DataInitializer.java",
+      "sha256": "4c6f05c62ee94e6ce52b5f7829673846972b8551d52722f852197cfc334f81e7",
+      "changed": true,
+      "baseline_sha256_lf": "83642c8b414bd305255409a15a1929f0231124c20abb68dca717e8a1edeef66a"
+    },
+    {
+      "path": "src/main/java/com/sims/service/EnrollmentService.java",
+      "sha256": "e017c6388d8cb681683fd32a28921a3d265cf6d8d73e867d727ec4e239b2c202",
+      "changed": true,
+      "baseline_sha256_lf": "ab8a2f15bf99b43f0c103c97e2cdf570993edf3db9b81a9bce3606d9d1a540d5"
+    },
+    {
+      "path": "src/main/java/com/sims/service/FivePointGpaPolicy.java",
+      "sha256": "da86d53ba3fd708d39a8ec2d051f3443e645b185af35e3358feff342ef4ad67e",
+      "changed": true,
+      "baseline_sha256_lf": "81532c0990650a19d482569bdb759cab444468ecdd8adb1eb2b008de62b546d0"
+    },
+    {
+      "path": "src/main/java/com/sims/service/GpaPolicy.java",
+      "sha256": "8506d1699c4813c2bd34617429934040b7afaa8c5007900965c1bac9fab53d1c",
+      "changed": false,
+      "baseline_sha256_lf": "8506d1699c4813c2bd34617429934040b7afaa8c5007900965c1bac9fab53d1c"
+    },
+    {
+      "path": "src/main/java/com/sims/service/GradeService.java",
+      "sha256": "66eb24bf70b8f29247d033d971610ff473cf86476fe4dbbae36b23ba7803db66",
+      "changed": true,
+      "baseline_sha256_lf": "5119406e54ae97af819347a99da1daf56f29c71c848bec7fa460fbafd28e2350"
+    },
+    {
+      "path": "src/main/java/com/sims/service/Services.java",
+      "sha256": "0b1f3ca65f33bdf586b7a71d4dd8a767b0046c184c0930a0f3e1e320c7f8ab25",
+      "changed": true,
+      "baseline_sha256_lf": "6c07dd4864a7aa85ec7f9c93aae8630bbe42f5f07386c934d94dd491cc5a5675"
+    },
+    {
+      "path": "src/main/java/com/sims/service/StudentService.java",
+      "sha256": "82039b2159e46a291fdeb90392a55a086705cf9d2e759f9906f22e16b127e016",
+      "changed": true,
+      "baseline_sha256_lf": "acd9f85950fb78dfc0986234c781ae4c24c75ec00735cf37dee72c7094c04372"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/cui/ConsoleApp.java",
+      "sha256": "991dca0cb8b675c64b4419f4329c3c2e796f4abcfadff2ddb5e8f2f791392081",
+      "changed": true,
+      "baseline_sha256_lf": "84b26175d8f62817a8107793e33f776c91462536d44fdb46bd2f2d71f722a4e3"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/chart/BarChartPanel.java",
+      "sha256": "9fb1b4e507ff3c63805519666b20a39d88f8de756f812ef0c5b934ce0c0e9eb5",
+      "changed": false,
+      "baseline_sha256_lf": "9fb1b4e507ff3c63805519666b20a39d88f8de756f812ef0c5b934ce0c0e9eb5"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/chart/LineChartPanel.java",
+      "sha256": "7424c78952322e7674265fd3e7f9d816ca92d7cfa37f0a627f09d451d1384b70",
+      "changed": false,
+      "baseline_sha256_lf": "7424c78952322e7674265fd3e7f9d816ca92d7cfa37f0a627f09d451d1384b70"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/MainFrame.java",
+      "sha256": "05fe0cccfdfffb9faab2ff981341558c80a74be4a1a1eac63024191f6381f08b",
+      "changed": true,
+      "baseline_sha256_lf": "36ee4afc24985ab7fb6ceb09ec45288d3a984e4a686a305f6c494c7461a5ba15"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/panel/CoursePanel.java",
+      "sha256": "51662791aab4120f35e5c48211e44be37ff156300eb1cab37041272b124075e7",
+      "changed": false,
+      "baseline_sha256_lf": "51662791aab4120f35e5c48211e44be37ff156300eb1cab37041272b124075e7"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/panel/EnrollmentPanel.java",
+      "sha256": "a0da241640fcc6fc954911db5b279a0eb4886ecf04421982ef5f157ea7578dea",
+      "changed": false,
+      "baseline_sha256_lf": "a0da241640fcc6fc954911db5b279a0eb4886ecf04421982ef5f157ea7578dea"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/panel/GradePanel.java",
+      "sha256": "33cfb099619c4c85ffd95d8f718aab8d18f22bd0b2ec92954a4889b6f248ae64",
+      "changed": false,
+      "baseline_sha256_lf": "33cfb099619c4c85ffd95d8f718aab8d18f22bd0b2ec92954a4889b6f248ae64"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/panel/StudentPanel.java",
+      "sha256": "d588aa2f75954a0a66daa509190678d22960f1c78df61011e8087119c24696d6",
+      "changed": false,
+      "baseline_sha256_lf": "d588aa2f75954a0a66daa509190678d22960f1c78df61011e8087119c24696d6"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/UiKit.java",
+      "sha256": "ca0a7668dac5046466498cc7e7e1408fdbc9f565068e35095a9c0c98562d3733",
+      "changed": false,
+      "baseline_sha256_lf": "ca0a7668dac5046466498cc7e7e1408fdbc9f565068e35095a9c0c98562d3733"
+    },
+    {
+      "path": "src/main/java/com/sims/ui/gui/UiTheme.java",
+      "sha256": "fea1bb95b857aa03773d4ca8090e5d16e5d2273f7c35474e331f7b99f3184882",
+      "changed": false,
+      "baseline_sha256_lf": "fea1bb95b857aa03773d4ca8090e5d16e5d2273f7c35474e331f7b99f3184882"
+    },
+    {
+      "path": "src/main/java/com/sims/util/CsvUtil.java",
+      "sha256": "f655e3cae1095319aa77ae55bfd7b8bce1a2d236910edccc201312375ddc8bab",
+      "changed": false,
+      "baseline_sha256_lf": "f655e3cae1095319aa77ae55bfd7b8bce1a2d236910edccc201312375ddc8bab"
+    },
+    {
+      "path": "src/main/java/com/sims/util/DataDir.java",
+      "sha256": "f2f9d47ad0edbc940054ad6d249bf66e2df24221f87550609a890e6ccab6bfcc",
+      "changed": false,
+      "baseline_sha256_lf": "f2f9d47ad0edbc940054ad6d249bf66e2df24221f87550609a890e6ccab6bfcc"
+    },
+    {
+      "path": "src/main/resources/db/schema-v1.sql",
+      "sha256": "5f5972fe8e7f131c2c73e2c4668ff9e609c444ea87419959fddc1eb92c6b33ad",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/test/java/com/sims/DerbyIntegrationTest.java",
+      "sha256": "c829c18f04eadfe0205bcfaa6bbaceb4eb2354a8c27b9265de12ea41f6359476",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "src/test/java/com/sims/GpaPolicyTest.java",
+      "sha256": "bf02be969cac38ab59c337dbe7719d810d0f41486b32bfa0d7b260a5e9d6cbff",
+      "changed": false,
+      "baseline_sha256_lf": "bf02be969cac38ab59c337dbe7719d810d0f41486b32bfa0d7b260a5e9d6cbff"
+    },
+    {
+      "path": "src/test/java/com/sims/ServiceTest.java",
+      "sha256": "9c7359f1ecb8ef843f53b9280f6daa806a0f1048f691e4f0215909a243dda3a4",
+      "changed": false,
+      "baseline_sha256_lf": "9c7359f1ecb8ef843f53b9280f6daa806a0f1048f691e4f0215909a243dda3a4"
+    },
+    {
+      "path": "start-cui.cmd",
+      "sha256": "835b636ecf0e129a17aa4aebbac42f90591b1fd73e20978f5e328bc1c4e9c001",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "start-gui.cmd",
+      "sha256": "6c1a0edd7d249d1433c78add71f1fb1fa73476b8fb804bbc032b4ad6e39d79c2",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "tools/GuiSmoke.java",
+      "sha256": "b5c6afc46b7fa87a513bba77a41ae41ede4753d0141530a5062f0fceef5ee7ca",
+      "changed": true,
+      "baseline_sha256_lf": null
+    },
+    {
+      "path": "UPSTREAM-README.md",
+      "sha256": "9758f28b39b5c613e27a034080678d124a11cb775443241df70e48488893ba18",
+      "changed": true,
+      "baseline_sha256_lf": null
+    }
+  ]
+}

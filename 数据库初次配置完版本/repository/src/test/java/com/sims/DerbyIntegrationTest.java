@@ -1,0 +1,135 @@
+package com.sims;
+
+import com.sims.dao.*;
+import com.sims.dao.jdbc.PersistenceException;
+import com.sims.model.*;
+import com.sims.service.*;
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+import java.nio.file.*;
+import java.util.*;
+import static org.junit.Assert.*;
+
+/** Actual embedded Derby; explicitly injected factories keep each test isolated. */
+public class DerbyIntegrationTest {
+    @Rule public TemporaryFolder temp=new TemporaryFolder();
+    private Path path;
+    private DaoFactory factory;
+    private Services services;
+    @Before public void open() { path=temp.getRoot().toPath().resolve("中文 database"); reopen(); }
+    private void reopen() { factory=DaoFactory.derby(path); services=new Services(factory); }
+    @After public void close() { services.close(); }
+    private void student(String id) { services.studentService().addStudent(id,"林晓","女","软件工程","2601","信息学院","13800000000","2026"); }
+    private void course(String id) { services.courseService().addCourse(id,"Java","张老师",4,CourseCategory.COMPULSORY,"信息学院","周一1-2节","2026-1"); }
+    private void fixture() { student("0001"); course("C1"); services.enrollmentService().enroll("0001","C1","2026-1"); services.gradeService().saveGrade("0001","C1","2026-1",88); }
+
+    @Test public void initializesEmptyStoreAndPersistsAllStudentFieldsAcrossReopen() {
+        assertTrue(services.studentService().getAll().isEmpty()); student("0001");
+        services.close(); reopen();
+        Student s=services.studentService().findById("0001").orElseThrow();
+        assertEquals("林晓",s.getName()); assertEquals("女",s.getGender()); assertEquals("软件工程",s.getMajor());
+        assertEquals("2601",s.getClassName()); assertEquals("信息学院",s.getCollege());
+        assertEquals("13800000000",s.getPhone()); assertEquals("2026",s.getEnrollYear());
+        assertTrue(services.studentService().findById("1").isEmpty());
+    }
+    @Test public void rejectsDuplicateStudentWhileDaoSaveKeepsUpsertContract() {
+        student("0001"); assertThrows(IllegalArgumentException.class,()->student("0001"));
+        Student s=services.studentService().findById("0001").orElseThrow(); s.setMajor("计算机"); factory.studentDao().save(s);
+        assertEquals(1,services.studentService().getAll().size());
+        assertEquals("计算机",services.studentService().findById("0001").orElseThrow().getMajor());
+    }
+    @Test public void gradeAndEnrollmentCompositeKeysUpdateWithoutDuplicating() {
+        fixture(); services.gradeService().saveGrade("0001","C1","2026-1",95);
+        services.enrollmentService().setCompleted("0001","C1","2026-1",true);
+        services.close(); reopen();
+        assertEquals(1,services.gradeService().getAll().size()); assertEquals(95,services.gradeService().getAll().get(0).getScore(),0);
+        assertTrue(factory.enrollmentDao().find("0001","C1","2026-1").orElseThrow().isCompleted());
+    }
+    @Test public void studentDeletionAtomicallyCascadesAndRetainsAudit() {
+        fixture(); services.studentService().deleteStudent("0001","转学"); services.close(); reopen();
+        assertTrue(services.studentService().getAll().isEmpty()); assertTrue(services.gradeService().getAll().isEmpty());
+        assertTrue(services.enrollmentService().getAll().isEmpty()); assertEquals(1,services.courseService().getAll().size());
+        DeleteRecord log=services.studentService().getDeleteLog().get(0);
+        assertEquals("转学",log.getReason()); assertEquals("林晓",log.getStudentName()); assertFalse(log.getTime().isBlank());
+    }
+    @Test public void failedAuditInsertRollsBackStudentGradesAndEnrollments() {
+        fixture();
+        assertThrows(PersistenceException.class,()->services.studentService().deleteStudent("0001","长".repeat(2049)));
+        assertEquals(1,services.studentService().getAll().size()); assertEquals(1,services.gradeService().getAll().size());
+        assertEquals(1,services.enrollmentService().getAll().size()); assertTrue(services.studentService().getDeleteLog().isEmpty());
+    }
+    @Test public void courseDeletionCascadesWithoutDeletingStudent() {
+        fixture(); services.courseService().deleteCourse("C1");
+        assertTrue(services.courseService().getAll().isEmpty()); assertTrue(services.gradeService().getAll().isEmpty());
+        assertTrue(services.enrollmentService().getAll().isEmpty()); assertEquals(1,services.studentService().getAll().size());
+    }
+    @Test public void foreignKeysRejectOrphansButGradesDoNotRequireEnrollment() {
+        student("0001"); course("C1");
+        services.gradeService().saveGrade("0001","C1","2026-1",60);
+        assertEquals(1,services.gradeService().getAll().size());
+        assertThrows(IllegalArgumentException.class,()->factory.gradeDao().save(new Grade("missing","C1","2026-1",90)));
+        assertThrows(IllegalArgumentException.class,()->factory.studentDao().delete("0001"));
+    }
+    @Test public void preservesFivePointGpaAndCreditStatistics() {
+        fixture(); services.enrollmentService().setCompleted("0001","C1","2026-1",true);
+        assertEquals(3.8,services.gradeService().gpa("0001"),0.00001);
+        assertEquals(4,services.enrollmentService().creditStats("0001").getCompletedCompulsory(),0);
+        assertEquals(4,services.gradeService().earnedCredits("0001"),0);
+    }
+    @Test public void rejectsNonFiniteScoresAndCreditsBeforePersistence() {
+        fixture();
+        for (double v:new double[]{Double.NaN,Double.POSITIVE_INFINITY,-1,101})
+            assertThrows(IllegalArgumentException.class,()->services.gradeService().saveGrade("0001","C1","2026-1",v));
+        assertThrows(IllegalArgumentException.class,()->services.courseService().addCourse("bad","bad","",Double.NaN,CourseCategory.ELECTIVE,"","",""));
+        assertEquals(88,services.gradeService().getAll().get(0).getScore(),0);
+    }
+    @Test public void sqlParametersKeepQuotedInputLiteral() {
+        student("x' OR '1'='1");
+        assertTrue(factory.studentDao().findById("other' OR '1'='1").isEmpty());
+        assertTrue(factory.studentDao().findById("x' OR '1'='1").isPresent());
+    }
+    @Test public void saveAllReplacesRowsWithoutBreakingRetainedForeignKeys() {
+        fixture(); student("0002");
+        Student kept=factory.studentDao().findById("0001").orElseThrow(); kept.setName("更正");
+        factory.studentDao().saveAll(List.of(kept));
+        assertEquals(1,factory.studentDao().findAll().size()); assertEquals("更正",factory.studentDao().findById("0001").orElseThrow().getName());
+        assertEquals(1,factory.gradeDao().findAll().size());
+        assertThrows(IllegalArgumentException.class,()->factory.studentDao().saveAll(List.of()));
+        assertEquals(1,factory.studentDao().findAll().size());
+    }
+    @Test public void nestedFailureCannotBeCaughtToCommitPartialData() {
+        assertThrows(IllegalStateException.class,()->factory.transaction(()->{
+            student("0001");
+            try { factory.gradeDao().save(new Grade("missing","missing","T",80)); } catch (IllegalArgumentException expected) { }
+            return null;
+        }));
+        assertTrue(factory.studentDao().findAll().isEmpty());
+    }
+    @Test public void demoDoesNotRepopulateAfterLastStudentWasDeleted() {
+        DataInitializer.seedIfEmpty(services);
+        for (Student s:services.studentService().getAll()) services.studentService().deleteStudent(s.getId(),"清理演示");
+        DataInitializer.seedIfEmpty(services);
+        assertTrue(services.studentService().getAll().isEmpty()); assertEquals(6,services.studentService().getDeleteLog().size());
+    }
+    @Test public void csvMigrationPreservesCountsAndRejectsRepeating() {
+        var counts=CsvImportService.importInto(factory,Path.of("sample-csv"));
+        assertEquals(6,counts.students()); assertEquals(10,counts.courses());
+        assertEquals(counts.grades(),factory.gradeDao().findAll().size()); assertEquals(counts.enrollments(),factory.enrollmentDao().findAll().size());
+        assertThrows(IllegalArgumentException.class,()->CsvImportService.importInto(factory,Path.of("sample-csv")));
+        assertEquals(6,factory.studentDao().findAll().size());
+    }
+    @Test public void csvMigrationRollsBackOnForeignKeyFailure() throws Exception {
+        Path source=temp.getRoot().toPath().resolve("bad-source"); Files.createDirectories(source);
+        for (String f:List.of("students.csv","courses.csv","enrollments.csv","grades.csv")) Files.copy(Path.of("sample-csv",f),source.resolve(f));
+        Files.writeString(source.resolve("grades.csv"),"学号|课程编号|学期|成绩\nmissing|C001|2024-2025-1|88\n");
+        assertThrows(IllegalArgumentException.class,()->CsvImportService.importInto(factory,source));
+        assertTrue(factory.studentDao().findAll().isEmpty()); assertTrue(factory.courseDao().findAll().isEmpty()); assertTrue(factory.enrollmentDao().findAll().isEmpty());
+    }
+    @Test public void csvMigrationRejectsMalformedRowsInsteadOfSkipping() throws Exception {
+        Path source=temp.getRoot().toPath().resolve("malformed-source"); Files.createDirectories(source);
+        for (String f:List.of("students.csv","courses.csv","enrollments.csv","grades.csv")) Files.copy(Path.of("sample-csv",f),source.resolve(f));
+        Files.writeString(source.resolve("students.csv"),"学号|姓名|性别|专业|班级|学院|联系方式|入学年份\nwrong|columns\n");
+        assertThrows(IllegalArgumentException.class,()->CsvImportService.importInto(factory,source));
+        assertTrue(factory.studentDao().findAll().isEmpty());
+    }
+}
