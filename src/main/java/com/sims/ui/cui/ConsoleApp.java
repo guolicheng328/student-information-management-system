@@ -225,7 +225,7 @@ public class ConsoleApp {
     private void studentMenu() {
         while (true) {
             out.println("\n【学生管理】");
-            out.println("  1. 查询学生    2. 增加学生信息    3. 修改学生信息    4. 删除学生信息    5. 删除记录    0. 返回");
+            out.println("  1. 查询学生    2. 增加学生信息    3. 修改学生信息    4. 删除学生信息    5. 删除记录    6. 统计概览    0. 返回");
             int c = readInt("请选择：");
             switch (c) {
                 case 1: queryStudents(); break;
@@ -233,6 +233,7 @@ public class ConsoleApp {
                 case 3: editStudent(); break;
                 case 4: deleteStudent(); break;
                 case 5: showDeleteLog(); break;
+                case 6: studentStats(); break;
                 case 0: return;
                 default: out.println("无效选项。");
             }
@@ -529,7 +530,7 @@ public class ConsoleApp {
     private void courseMenu() {
         while (true) {
             out.println("\n【课程管理】");
-            out.println("  1. 查询课程表    2. 学期课表    3. 新增课程    4. 修改课程    5. 删除课程    0. 返回");
+            out.println("  1. 查询课程表    2. 学期课表    3. 新增课程    4. 修改课程    5. 删除课程    6. 课程统计    0. 返回");
             int c = readInt("请选择：");
             switch (c) {
                 case 1: queryCourses(); break;
@@ -537,6 +538,7 @@ public class ConsoleApp {
                 case 3: addCourse(); break;
                 case 4: editCourse(); break;
                 case 5: deleteCourse(); break;
+                case 6: courseStats(); break;
                 case 0: return;
                 default: out.println("无效选项。");
             }
@@ -645,7 +647,7 @@ public class ConsoleApp {
     private void enrollmentMenu() {
         while (true) {
             out.println("\n【学生课程】");
-            out.println("  1. 查询选课    2. 学分概览    3. 选课登记    4. 切换已修/未修    5. 取消选课    0. 返回");
+            out.println("  1. 查询选课    2. 学分概览    3. 选课登记    4. 切换已修/未修    5. 取消选课    6. 学分统计    0. 返回");
             int c = readInt("请选择：");
             switch (c) {
                 case 1: queryEnrollments(); break;
@@ -653,6 +655,7 @@ public class ConsoleApp {
                 case 3: enroll(); break;
                 case 4: toggleCompleted(); break;
                 case 5: unenroll(); break;
+                case 6: enrollmentStats(); break;
                 case 0: return;
                 default: out.println("无效选项。");
             }
@@ -738,13 +741,14 @@ public class ConsoleApp {
     private void rewardMenu() {
         while (true) {
             out.println("\n【奖惩信息】");
-            out.println("  1. 查询奖惩    2. 新增奖惩记录    3. 修改奖惩记录    4. 删除奖惩记录    0. 返回");
+            out.println("  1. 查询奖惩    2. 新增奖惩记录    3. 修改奖惩记录    4. 删除奖惩记录    5. 奖惩统计    0. 返回");
             int c = readInt("请选择：");
             switch (c) {
                 case 1: queryRewards(); break;
                 case 2: addReward(); break;
                 case 3: editReward(); break;
                 case 4: deleteReward(); break;
+                case 5: rewardStats(); break;
                 case 0: return;
                 default: out.println("无效选项。");
             }
@@ -851,6 +855,49 @@ public class ConsoleApp {
                     s.getId(), s.getName(), s.getGender(), s.getClassName(), s.getPhone());
         }
         out.println("共 " + roster.size() + " 名学生");
+    }
+
+    // ================= 统计（文本版，与 GUI 图表对应） =================
+
+    private void studentStats() {
+        out.println("—— 学生统计 ——");
+        printDistribution("性别分布", services.reportService().studentGenderDistribution());
+        printDistribution("专业分布", services.reportService().studentsByMajor());
+        printDistribution("学籍状态分布", services.reportService().studentsByEnrollmentStatus());
+    }
+
+    private void courseStats() {
+        out.println("—— 课程统计 ——");
+        printDistribution("各学院课程数", services.reportService().coursesByCollege());
+        printDistribution("课程类别分布", services.reportService().coursesByCategory());
+        printDistribution("各学期课程数", services.reportService().coursesBySemester());
+    }
+
+    private void enrollmentStats() {
+        out.println("—— 学分统计（全系合计）——");
+        printDoubleDistribution("学分构成", services.reportService().creditSummary());
+    }
+
+    private void rewardStats() {
+        out.println("—— 奖惩统计 ——");
+        printDistribution("奖惩类型分布", services.reportService().rewardsByType());
+        printDistribution("各班级奖惩数", services.reportService().rewardsByClass());
+    }
+
+    private void printDistribution(String title, Map<String, Integer> data) {
+        int total = data.values().stream().mapToInt(Integer::intValue).sum();
+        out.println("  " + title + "：");
+        for (Map.Entry<String, Integer> e : data.entrySet()) {
+            double pct = total == 0 ? 0 : e.getValue() * 100.0 / total;
+            out.printf("    %-16s %4d（%.1f%%）%n", e.getKey(), e.getValue(), pct);
+        }
+    }
+
+    private void printDoubleDistribution(String title, Map<String, Double> data) {
+        out.println("  " + title + "：");
+        for (Map.Entry<String, Double> e : data.entrySet()) {
+            out.printf("    %-16s %.1f 学分%n", e.getKey(), e.getValue());
+        }
     }
 
     // ================= 输入工具 =================

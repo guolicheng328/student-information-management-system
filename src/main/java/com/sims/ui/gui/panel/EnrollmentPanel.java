@@ -8,6 +8,7 @@ import com.sims.service.Services;
 import com.sims.ui.gui.ScopeFilterBar;
 import com.sims.ui.gui.UiKit;
 import com.sims.ui.gui.UiTheme;
+import com.sims.ui.gui.chart.ChartKit;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -93,6 +94,9 @@ public class EnrollmentPanel extends JPanel {
         JButton remove = UiKit.button("取消选课", UiTheme.RED);
         remove.addActionListener(e -> removeSelected());
         bar.add(remove);
+        JButton chart = UiKit.ghostButton("图表统计");
+        chart.addActionListener(e -> showCharts());
+        bar.add(chart);
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> refresh());
         bar.add(refresh);
@@ -234,6 +238,11 @@ public class EnrollmentPanel extends JPanel {
             }
         }
         return null;
+    }
+
+    private void showCharts() {
+        ChartKit.showDialog(this, "学分统计图表",
+                ChartKit.bar("全系学分构成（学分）", services.reportService().creditSummary(), UiTheme.PRIMARY));
     }
 
     private void showEnrollDialog() {

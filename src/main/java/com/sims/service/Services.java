@@ -28,7 +28,8 @@ public final class Services {
         this.rewardPunishmentService = new RewardPunishmentService(factory);
         this.classInfoService = new ClassInfoService(factory);
         this.studentService = new StudentService(factory, gradeService, enrollmentService, rewardPunishmentService);
-        this.reportService = new ReportService(studentService, courseService, gradeService, enrollmentService, gpaPolicy);
+        this.reportService = new ReportService(studentService, courseService, gradeService, enrollmentService,
+                rewardPunishmentService, gpaPolicy);
     }
 
     public static Services get() {

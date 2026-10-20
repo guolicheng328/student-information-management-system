@@ -5,6 +5,7 @@ import com.sims.model.CourseCategory;
 import com.sims.service.Services;
 import com.sims.ui.gui.UiKit;
 import com.sims.ui.gui.UiTheme;
+import com.sims.ui.gui.chart.ChartKit;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -71,6 +72,9 @@ public class CoursePanel extends JPanel {
         JButton del = UiKit.button("删除课程", UiTheme.RED);
         del.addActionListener(e -> deleteSelected());
         bar.add(del);
+        JButton chart = UiKit.ghostButton("图表统计");
+        chart.addActionListener(e -> showCharts());
+        bar.add(chart);
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> {
             reloadCombos();
@@ -124,6 +128,13 @@ public class CoursePanel extends JPanel {
         } else {
             scheduleLabel.setText("  总体概览：共 " + courses.size() + " 门课程");
         }
+    }
+
+    private void showCharts() {
+        ChartKit.showDialog(this, "课程统计图表",
+                ChartKit.bar("各学院课程数", services.reportService().coursesByCollege(), UiTheme.PRIMARY),
+                ChartKit.pie("课程类别分布", services.reportService().coursesByCategory()),
+                ChartKit.bar("各学期课程数", services.reportService().coursesBySemester(), UiTheme.ACCENT));
     }
 
     private void showAddDialog() {

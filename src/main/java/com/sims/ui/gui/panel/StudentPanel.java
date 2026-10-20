@@ -6,6 +6,7 @@ import com.sims.service.Services;
 import com.sims.ui.gui.ScopeFilterBar;
 import com.sims.ui.gui.UiKit;
 import com.sims.ui.gui.UiTheme;
+import com.sims.ui.gui.chart.ChartKit;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -115,6 +116,9 @@ public class StudentPanel extends JPanel {
         JButton log = UiKit.ghostButton("删除记录（审计）");
         log.addActionListener(e -> showDeleteLog());
         bar.add(log);
+        JButton chart = UiKit.ghostButton("图表统计");
+        chart.addActionListener(e -> showCharts());
+        bar.add(chart);
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> refresh());
         bar.add(refresh);
@@ -371,6 +375,15 @@ public class StudentPanel extends JPanel {
         dialog.pack();
         dialog.setLocationRelativeTo(getTopLevelAncestor());
         dialog.setVisible(true);
+    }
+
+    // ============ 图表 ============
+
+    private void showCharts() {
+        ChartKit.showDialog(this, "学生统计图表",
+                ChartKit.pie("学生性别分布", services.reportService().studentGenderDistribution()),
+                ChartKit.bar("各专业学生人数", services.reportService().studentsByMajor(), UiTheme.PRIMARY),
+                ChartKit.pie("学籍状态分布", services.reportService().studentsByEnrollmentStatus()));
     }
 
     // ============ 删除 / 审计 ============
