@@ -1,0 +1,377 @@
+package com.sims.service;
+
+import com.sims.model.Course;
+import com.sims.model.CreditStats;
+import com.sims.model.Grade;
+import com.sims.model.GroupStats;
+import com.sims.model.RewardPunishment;
+import com.sims.model.Student;
+import com.sims.util.CsvExporter;
+
+import java.io.File;
+import java.io.IOException;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * 报表与导出服务：仪表盘汇总指标、分组统计（专业/班级/学院）、成绩单与全量数据导出。
+ * 仅依赖各业务 Service 的公开方法，便于后续平滑迁移到数据库实现。
+ */
+public class ReportService {
+
+    private static final DecimalFormat FMT = new DecimalFormat("#.##");
+
+    private final StudentService studentService;
+    private final CourseService courseService;
+    private final GradeService gradeService;
+    private final EnrollmentService enrollmentService;
+    private final RewardPunishmentService rewardPunishmentService;
+    private final GpaPolicy gpaPolicy;
+
+    public ReportService(StudentService studentService, CourseService courseService,
+                         GradeService gradeService, EnrollmentService enrollmentService,
+                         RewardPunishmentService rewardPunishmentService, GpaPolicy gpaPolicy) {
+        this.studentService = studentService;
+        this.courseService = courseService;
+        this.gradeService = gradeService;
+        this.enrollmentService = enrollmentService;
+        this.rewardPunishmentService = rewardPunishmentService;
+        this.gpaPolicy = gpaPolicy;
+    }
+
+    // ============ 仪表盘汇总指标 ============
+
+    public int studentCount() {
+        return studentService.getAll().size();
+    }
+
+    public int courseCount() {
+        return courseService.getAll().size();
+    }
+
+    public int gradeCount() {
+        return gradeService.getAll().size();
+    }
+
+    /** 全体学生平均 GPA（仅统计有成绩的学生） */
+    public double overallAverageGpa() {
+        int count = 0;
+        double sum = 0;
+        for (Student s : studentService.getAll()) {
+            if (!gradeService.getByStudent(s.getId()).isEmpty()) {
+                sum += gradeService.gpa(s.getId());
+                count++;
+            }
+        }
+        return count == 0 ? 0 : sum / count;
+    }
+
+    /** 全体成绩的平均分 */
+    public double overallAverageScore() {
+        List<Grade> grades = gradeService.getAll();
+        return grades.isEmpty() ? 0 : grades.stream().mapToDouble(Grade::getScore).average().orElse(0);
+    }
+
+    /** 全体学生的平均学分完成率 */
+    public double overallCompletionRate() {
+        List<Student> students = studentService.getAll();
+        if (students.isEmpty()) {
+            return 0;
+        }
+        double sum = 0;
+        for (Student s : students) {
+            sum += enrollmentService.creditStats(s.getId()).completionRate();
+        }
+        return sum / students.size();
+    }
+
+    /** 成绩分数段分布（用于直方图） */
+    public Map<String, Integer> scoreDistribution() {
+        int[] buckets = new int[5]; // <60 / 60-69 / 70-79 / 80-89 / 90-100
+        for (Grade g : gradeService.getAll()) {
+            double sc = g.getScore();
+            if (sc < 60) buckets[0]++;
+            else if (sc < 70) buckets[1]++;
+            else if (sc < 80) buckets[2]++;
+            else if (sc < 90) buckets[3]++;
+            else buckets[4]++;
+        }
+        Map<String, Integer> m = new LinkedHashMap<>();
+        m.put("<60", buckets[0]);
+        m.put("60-69", buckets[1]);
+        m.put("70-79", buckets[2]);
+        m.put("80-89", buckets[3]);
+        m.put("90-100", buckets[4]);
+        return m;
+    }
+
+    /** 及格/不及格人数（用于饼图） */
+    public Map<String, Integer> passFail() {
+        int pass = 0;
+        int fail = 0;
+        for (Grade g : gradeService.getAll()) {
+            if (g.isPass()) {
+                pass++;
+            } else {
+                fail++;
+            }
+        }
+        Map<String, Integer> m = new LinkedHashMap<>();
+        m.put("及格", pass);
+        m.put("不及格", fail);
+        return m;
+    }
+
+    // ============ 分组统计（报表） ============
+
+    public List<GroupStats> statsByMajor() {
+        return groupBy(Student::getMajor, "未知专业");
+    }
+
+    public List<GroupStats> statsByClass() {
+        return groupBy(Student::getClassName, "未知班级");
+    }
+
+    public List<GroupStats> statsByCollege() {
+        return groupBy(Student::getCollege, "未知学院");
+    }
+
+    private List<GroupStats> groupBy(Function<Student, String> keyFn, String emptyName) {
+        Map<String, List<Student>> groups = new LinkedHashMap<>();
+        for (Student s : studentService.getAll()) {
+            String key = keyFn.apply(s);
+            if (key == null || key.trim().isEmpty()) {
+                key = emptyName;
+            }
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(s);
+        }
+        List<GroupStats> result = new ArrayList<>();
+        for (Map.Entry<String, List<Student>> e : groups.entrySet()) {
+            result.add(computeGroup(e.getKey(), e.getValue()));
+        }
+        result.sort(Comparator.comparing(GroupStats::getName));
+        return result;
+    }
+
+    private GroupStats computeGroup(String name, List<Student> students) {
+        Set<String> ids = students.stream().map(Student::getId).collect(Collectors.toSet());
+        List<Grade> grades = gradeService.getAll().stream()
+                .filter(g -> ids.contains(g.getStudentId()))
+                .collect(Collectors.toList());
+
+        GroupStats gs = new GroupStats(name);
+        gs.setStudentCount(students.size());
+        gs.setGradeCount(grades.size());
+        if (!grades.isEmpty()) {
+            gs.setAverageScore(grades.stream().mapToDouble(Grade::getScore).average().orElse(0));
+            double credit = 0;
+            double points = 0;
+            for (Grade g : grades) {
+                double c = courseService.findById(g.getCourseId()).map(Course::getCredit).orElse(0.0);
+                credit += c;
+                points += c * gpaPolicy.toGradePoint(g.getScore());
+            }
+            gs.setAverageGpa(credit == 0 ? 0 : points / credit);
+            gs.setPassRate((double) grades.stream().filter(Grade::isPass).count() / grades.size());
+        }
+        return gs;
+    }
+
+    // ============ 图表统计（各模块） ============
+
+    public Map<String, Integer> studentGenderDistribution() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        m.put("男", 0);
+        m.put("女", 0);
+        for (Student s : studentService.getAll()) {
+            if ("女".equals(s.getGender())) {
+                m.merge("女", 1, Integer::sum);
+            } else {
+                m.merge("男", 1, Integer::sum);
+            }
+        }
+        return m;
+    }
+
+    public Map<String, Integer> studentsByMajor() {
+        return countBy(studentService.getAll(), Student::getMajor, "未知专业");
+    }
+
+    public Map<String, Integer> studentsByClass() {
+        return sortMap(countBy(studentService.getAll(), Student::getClassName, "未知班级"));
+    }
+
+    public Map<String, Integer> studentsByCollegeCount() {
+        return countBy(studentService.getAll(), Student::getCollege, "未知学院");
+    }
+
+    public Map<String, Integer> studentsByEnrollmentStatus() {
+        return countBy(studentService.getAll(), Student::getEnrollmentStatus, "未知");
+    }
+
+    public Map<String, Integer> studentsByEthnicity() {
+        return countBy(studentService.getAll(), Student::getEthnicity, "未知");
+    }
+
+    public Map<String, Integer> coursesByCollege() {
+        return countByCourse(courseService.getAll(), Course::getCollege, "未知学院");
+    }
+
+    public Map<String, Integer> coursesByCategory() {
+        return countByCourse(courseService.getAll(),
+                c -> c.getCategory() == null ? "未知" : c.getCategory().getLabel(), "未知");
+    }
+
+    public Map<String, Integer> coursesBySemester() {
+        return sortMap(countByCourse(courseService.getAll(), Course::getSemester, "未知"));
+    }
+
+    public Map<String, Integer> rewardsByType() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (RewardPunishment r : rewardPunishmentService.getAll()) {
+            m.merge(nvl(r.getType(), "未知"), 1, Integer::sum);
+        }
+        return m;
+    }
+
+    public Map<String, Integer> rewardsByClass() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (RewardPunishment r : rewardPunishmentService.getAll()) {
+            String cn = studentService.findById(r.getStudentId()).map(Student::getClassName).orElse("未知");
+            m.merge(cn, 1, Integer::sum);
+        }
+        return sortMap(m);
+    }
+
+    public Map<String, Double> creditSummary() {
+        double cc = 0, ce = 0, uc = 0, ue = 0;
+        for (Student s : studentService.getAll()) {
+            CreditStats st = enrollmentService.creditStats(s.getId());
+            cc += st.getCompletedCompulsory();
+            ce += st.getCompletedElective();
+            uc += st.getUncompletedCompulsory();
+            ue += st.getUncompletedElective();
+        }
+        Map<String, Double> m = new LinkedHashMap<>();
+        m.put("已修必修", cc);
+        m.put("已修选修", ce);
+        m.put("未修必修", uc);
+        m.put("未修选修", ue);
+        return m;
+    }
+
+    private static Map<String, Integer> countBy(List<Student> list, Function<Student, String> keyFn, String def) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (Student s : list) {
+            m.merge(nvl(keyFn.apply(s), def), 1, Integer::sum);
+        }
+        return m;
+    }
+
+    private static Map<String, Integer> countByCourse(List<Course> list, Function<Course, String> keyFn, String def) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (Course c : list) {
+            m.merge(nvl(keyFn.apply(c), def), 1, Integer::sum);
+        }
+        return m;
+    }
+
+    private static Map<String, Integer> sortMap(Map<String, Integer> m) {
+        return m.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
+    }
+
+    private static String nvl(String v, String d) {
+        return v == null || v.trim().isEmpty() ? d : v;
+    }
+
+    // ============ 导出 ============
+
+    public File exportStudents(File dir) throws IOException {
+        File f = new File(dir, "students_export.csv");
+        List<String[]> rows = new ArrayList<>();
+        for (Student s : studentService.getAll()) {
+            rows.add(new String[]{s.getId(), s.getName(), s.getGender(), s.getMajor(),
+                    s.getClassName(), s.getCollege(), s.getPhone(), s.getEnrollYear()});
+        }
+        CsvExporter.write(f, new String[]{"学号", "姓名", "性别", "专业", "班级", "学院", "联系方式", "入学年份"}, rows);
+        return f;
+    }
+
+    public File exportCourses(File dir) throws IOException {
+        File f = new File(dir, "courses_export.csv");
+        List<String[]> rows = new ArrayList<>();
+        for (Course c : courseService.getAll()) {
+            rows.add(new String[]{c.getCourseId(), c.getCourseName(), c.getTeacher(),
+                    String.valueOf(c.getCredit()),
+                    c.getCategory() == null ? "" : c.getCategory().getLabel(),
+                    c.getCollege(), c.getSchedule(), c.getSemester()});
+        }
+        CsvExporter.write(f, new String[]{"课程编号", "课程名称", "授课老师", "学分", "课程类别", "授课学院", "上课日期", "开课学期"}, rows);
+        return f;
+    }
+
+    public File exportGrades(File dir) throws IOException {
+        File f = new File(dir, "grades_export.csv");
+        List<String[]> rows = new ArrayList<>();
+        for (Grade g : gradeService.getAll()) {
+            rows.add(new String[]{g.getStudentId(), g.getCourseId(), g.getSemester(),
+                    String.valueOf(g.getScore())});
+        }
+        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "成绩"}, rows);
+        return f;
+    }
+
+    public File exportEnrollments(File dir) throws IOException {
+        File f = new File(dir, "enrollments_export.csv");
+        List<String[]> rows = new ArrayList<>();
+        for (com.sims.model.Enrollment e : enrollmentService.getAll()) {
+            rows.add(new String[]{e.getStudentId(), e.getCourseId(), e.getSemester(),
+                    e.isCompleted() ? "1" : "0"});
+        }
+        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "是否已修"}, rows);
+        return f;
+    }
+
+    /** 导出全部业务表（学生/课程/成绩/选课） */
+    public List<File> exportAll(File dir) throws IOException {
+        List<File> files = new ArrayList<>();
+        files.add(exportStudents(dir));
+        files.add(exportCourses(dir));
+        files.add(exportGrades(dir));
+        files.add(exportEnrollments(dir));
+        return files;
+    }
+
+    /** 导出单个学生的成绩单 */
+    public File exportTranscript(String studentId, File dir) throws IOException {
+        Student s = studentService.findById(studentId).orElse(null);
+        String safeName = s == null ? studentId : (studentId + "_" + s.getName());
+        File f = new File(dir, "成绩单_" + safeName + ".csv");
+        List<String[]> rows = new ArrayList<>();
+        for (Grade g : gradeService.getByStudent(studentId)) {
+            Course c = courseService.findById(g.getCourseId()).orElse(null);
+            double gp = gpaPolicy.toGradePoint(g.getScore());
+            double cp = c == null ? 0 : gp * c.getCredit();
+            rows.add(new String[]{
+                    g.getSemester(),
+                    g.getCourseId(),
+                    c == null ? g.getCourseId() : c.getCourseName(),
+                    c == null ? "" : String.valueOf(c.getCredit()),
+                    c == null || c.getCategory() == null ? "" : c.getCategory().getLabel(),
+                    String.valueOf(g.getScore()),
+                    FMT.format(gp),
+                    FMT.format(cp)
+            });
+        }
+        CsvExporter.write(f, new String[]{"学期", "课程编号", "课程名称", "学分", "类别", "成绩", "绩点", "学分绩点"}, rows);
+        return f;
+    }
+}

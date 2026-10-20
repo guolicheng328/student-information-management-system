@@ -20,13 +20,14 @@ public class FileStudentDao extends AbstractFileDao<Student> implements StudentD
 
     @Override
     protected String header() {
-        return "学号|姓名|性别|专业|班级|学院|联系方式|入学年份";
+        return "学号|姓名|性别|专业|班级|学院|联系方式|入学年份|民族|政治面貌|出生日期|学籍状态";
     }
 
     @Override
     protected String toLine(Student s) {
         return CsvUtil.join(s.getId(), s.getName(), s.getGender(), s.getMajor(),
-                s.getClassName(), s.getCollege(), s.getPhone(), s.getEnrollYear());
+                s.getClassName(), s.getCollege(), s.getPhone(), s.getEnrollYear(),
+                s.getEthnicity(), s.getPoliticalStatus(), s.getBirthDate(), s.getEnrollmentStatus());
     }
 
     @Override
@@ -41,6 +42,10 @@ public class FileStudentDao extends AbstractFileDao<Student> implements StudentD
             s.setCollege(get(f, 5));
             s.setPhone(get(f, 6));
             s.setEnrollYear(get(f, 7));
+            s.setEthnicity(get(f, 8));
+            s.setPoliticalStatus(get(f, 9));
+            s.setBirthDate(get(f, 10));
+            s.setEnrollmentStatus(get(f, 11));
             if (s.getId() == null || s.getId().isEmpty()) {
                 return null;
             }
@@ -70,6 +75,27 @@ public class FileStudentDao extends AbstractFileDao<Student> implements StudentD
         all.removeIf(s -> s.getId().equals(student.getId()));
         all.add(student);
         saveAll(all);
+    }
+
+    @Override
+    public boolean update(Student student) {
+        List<Student> all = new ArrayList<>(loadAll());
+        int idx = indexOfId(all, student.getId());
+        if (idx < 0) {
+            return false;
+        }
+        all.set(idx, student);
+        saveAll(all);
+        return true;
+    }
+
+    private static int indexOfId(List<Student> all, String id) {
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).getId().equals(id)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Override

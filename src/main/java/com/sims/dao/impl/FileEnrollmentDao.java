@@ -74,6 +74,27 @@ public class FileEnrollmentDao extends AbstractFileDao<Enrollment> implements En
     }
 
     @Override
+    public boolean update(Enrollment enrollment) {
+        List<Enrollment> all = new ArrayList<>(loadAll());
+        int idx = -1;
+        for (int i = 0; i < all.size(); i++) {
+            Enrollment e = all.get(i);
+            if (e.getStudentId().equals(enrollment.getStudentId())
+                    && e.getCourseId().equals(enrollment.getCourseId())
+                    && e.getSemester().equals(enrollment.getSemester())) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) {
+            return false;
+        }
+        all.set(idx, enrollment);
+        saveAll(all);
+        return true;
+    }
+
+    @Override
     public void delete(String studentId, String courseId, String semester) {
         List<Enrollment> all = new ArrayList<>(loadAll());
         all.removeIf(e -> e.getStudentId().equals(studentId)

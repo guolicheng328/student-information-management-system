@@ -17,6 +17,9 @@ public interface StudentDao {
 
     void save(Student student);
 
+    /** 更新已存在学生；返回 false 表示学号不存在（CRUD 的 Update） */
+    boolean update(Student student);
+
     void delete(String id);
 
     void saveAll(List<Student> students);

@@ -1,0 +1,283 @@
+package com.sims.ui.gui.panel;
+
+import com.sims.model.Course;
+import com.sims.model.Grade;
+import com.sims.model.GroupStats;
+import com.sims.model.Student;
+import com.sims.service.Services;
+import com.sims.ui.gui.UiKit;
+import com.sims.ui.gui.UiTheme;
+import com.sims.util.CsvExporter;
+import com.sims.util.DataDir;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.io.File;
+import java.io.IOException;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 报表与导出页：统计报表（按专业/班级/学院）、成绩单预览与导出、全量数据导出（CSV）。
+ */
+public class ReportPanel extends JPanel {
+
+    private static final DecimalFormat FMT = new DecimalFormat("#.##");
+    private static final String[] STAT_COLS = {"分组", "学生人数", "成绩条数", "平均分", "平均GPA", "及格率(%)"};
+    private static final int[] STAT_NUM = {1, 2, 3, 4, 5};
+    private static final String[] TRAN_COLS = {"学期", "课程编号", "课程名称", "学分", "类别", "成绩", "绩点", "学分绩点"};
+    private static final int[] TRAN_NUM = {3, 5, 6, 7};
+
+    private final Services services;
+
+    private final JComboBox<String> groupCombo = new JComboBox<>(new String[]{"按专业", "按班级", "按学院"});
+    private final DefaultTableModel statsModel = UiKit.tableModel(STAT_COLS, STAT_NUM);
+    private final JTable statsTable = UiKit.table(statsModel);
+
+    private final JComboBox<String> studentCombo = new JComboBox<>();
+    private final JLabel transcriptSummary = new JLabel();
+    private final DefaultTableModel transcriptModel = UiKit.tableModel(TRAN_COLS, TRAN_NUM);
+    private final JTable transcriptTable = UiKit.table(transcriptModel);
+
+    public ReportPanel(Services services) {
+        this.services = services;
+        setLayout(new BorderLayout());
+        UiKit.stylePanel(this);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.setFont(UiTheme.FONT_BOLD);
+        tabs.addTab("统计报表", buildStatsTab());
+        tabs.addTab("成绩单导出", buildTranscriptTab());
+        tabs.addTab("数据导出", buildExportTab());
+        add(tabs, BorderLayout.CENTER);
+
+        UiKit.renderNumbers(statsTable, STAT_NUM);
+        UiKit.enableSort(statsTable);
+        UiKit.renderNumbers(transcriptTable, TRAN_NUM);
+        UiKit.enableSort(transcriptTable);
+        reloadStudentCombo();
+        refreshStats();
+    }
+
+    // ============ 统计报表 ============
+
+    private JPanel buildStatsTab() {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setBackground(UiTheme.BACKGROUND);
+        JPanel bar = new JPanel(UiKit.flowLeft());
+        bar.setBackground(UiTheme.BACKGROUND);
+        bar.add(new JLabel("分组维度："));
+        bar.add(groupCombo);
+        JButton refresh = UiKit.button("刷新");
+        refresh.addActionListener(e -> refreshStats());
+        bar.add(refresh);
+        JButton export = UiKit.button("导出统计报表 CSV");
+        export.addActionListener(e -> exportStats());
+        bar.add(export);
+        p.add(bar, BorderLayout.NORTH);
+        p.add(UiKit.scroll(statsTable), BorderLayout.CENTER);
+        return p;
+    }
+
+    private List<GroupStats> currentStats() {
+        String sel = (String) groupCombo.getSelectedItem();
+        if ("按班级".equals(sel)) {
+            return services.reportService().statsByClass();
+        }
+        if ("按学院".equals(sel)) {
+            return services.reportService().statsByCollege();
+        }
+        return services.reportService().statsByMajor();
+    }
+
+    private void refreshStats() {
+        statsModel.setRowCount(0);
+        for (GroupStats g : currentStats()) {
+            statsModel.addRow(new Object[]{g.getName(), (double) g.getStudentCount(), (double) g.getGradeCount(),
+                    g.getAverageScore(), g.getAverageGpa(), g.getPassRate() * 100});
+        }
+    }
+
+    private void exportStats() {
+        List<GroupStats> list = currentStats();
+        List<String[]> rows = new ArrayList<>();
+        for (GroupStats g : list) {
+            rows.add(new String[]{g.getName(), String.valueOf(g.getStudentCount()),
+                    String.valueOf(g.getGradeCount()), FMT.format(g.getAverageScore()),
+                    FMT.format(g.getAverageGpa()), FMT.format(g.getPassRate() * 100)});
+        }
+        String dim = (String) groupCombo.getSelectedItem();
+        File out = new File(exportsDir(), "统计报表_" + dim + ".csv");
+        try {
+            CsvExporter.write(out, STAT_COLS, rows);
+            JOptionPane.showMessageDialog(this, "统计报表已导出：\n" + out.getAbsolutePath(), "导出成功",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // ============ 成绩单 ============
+
+    private JPanel buildTranscriptTab() {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setBackground(UiTheme.BACKGROUND);
+        JPanel bar = new JPanel(UiKit.flowLeft());
+        bar.setBackground(UiTheme.BACKGROUND);
+        bar.add(new JLabel("学生："));
+        bar.add(studentCombo);
+        JButton preview = UiKit.button("预览成绩单");
+        preview.addActionListener(e -> refreshTranscript());
+        bar.add(preview);
+        JButton export = UiKit.button("导出成绩单 CSV");
+        export.addActionListener(e -> exportTranscript());
+        bar.add(export);
+        p.add(bar, BorderLayout.NORTH);
+        p.add(UiKit.scroll(transcriptTable), BorderLayout.CENTER);
+
+        JPanel summary = new JPanel(UiKit.flowLeft());
+        summary.setBackground(UiTheme.BACKGROUND);
+        transcriptSummary.setFont(UiTheme.FONT_BOLD);
+        transcriptSummary.setForeground(UiTheme.PRIMARY_DARK);
+        summary.add(transcriptSummary);
+        p.add(summary, BorderLayout.SOUTH);
+        return p;
+    }
+
+    private void reloadStudentCombo() {
+        studentCombo.removeAllItems();
+        for (Student s : services.studentService().getAll()) {
+            studentCombo.addItem(s.getId() + "  " + s.getName());
+        }
+    }
+
+    private String selectedStudentId() {
+        Object sel = studentCombo.getSelectedItem();
+        return sel == null ? "" : sel.toString().split("\\s+")[0];
+    }
+
+    private void refreshTranscript() {
+        transcriptModel.setRowCount(0);
+        String sid = selectedStudentId();
+        if (sid.isEmpty()) {
+            transcriptSummary.setText("请先选择学生");
+            return;
+        }
+        for (Grade g : services.gradeService().getByStudent(sid)) {
+            Course c = services.courseService().findById(g.getCourseId()).orElse(null);
+            double gp = services.gradeService().toGradePoint(g.getScore());
+            double cp = c == null ? 0 : gp * c.getCredit();
+            transcriptModel.addRow(new Object[]{g.getSemester(), g.getCourseId(),
+                    c == null ? g.getCourseId() : c.getCourseName(),
+                    c == null ? 0.0 : c.getCredit(),
+                    c == null || c.getCategory() == null ? "" : c.getCategory().getLabel(),
+                    g.getScore(), gp, cp});
+        }
+        transcriptSummary.setText("GPA：" + FMT.format(services.gradeService().gpa(sid))
+                + "    平均分：" + FMT.format(services.gradeService().averageScore(sid))
+                + "    已获学分：" + FMT.format(services.gradeService().earnedCredits(sid)));
+    }
+
+    private void exportTranscript() {
+        String sid = selectedStudentId();
+        if (sid.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        try {
+            File out = services.reportService().exportTranscript(sid, exportsDir());
+            JOptionPane.showMessageDialog(this, "成绩单已导出：\n" + out.getAbsolutePath(), "导出成功",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // ============ 数据导出 ============
+
+    private JPanel buildExportTab() {
+        JPanel p = new JPanel();
+        p.setLayout(new javax.swing.BoxLayout(p, javax.swing.BoxLayout.Y_AXIS));
+        p.setBackground(UiTheme.BACKGROUND);
+        p.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
+
+        JLabel hint = new JLabel("将内存/文件中的业务数据导出为 CSV（UTF-8，竖线分隔，Excel 可直接打开）。");
+        hint.setFont(UiTheme.FONT_BASE);
+        hint.setAlignmentX(LEFT_ALIGNMENT);
+        p.add(hint);
+        p.add(javax.swing.Box.createVerticalStrut(8));
+        JLabel dir = new JLabel("导出目录：" + exportsDir().getAbsolutePath());
+        dir.setFont(UiTheme.FONT_SMALL);
+        dir.setForeground(UiTheme.GRID.darker());
+        dir.setAlignmentX(LEFT_ALIGNMENT);
+        p.add(dir);
+        p.add(javax.swing.Box.createVerticalStrut(16));
+
+        JButton all = UiKit.button("导出全部数据（学生 / 课程 / 成绩 / 选课）");
+        all.setAlignmentX(LEFT_ALIGNMENT);
+        all.addActionListener(e -> exportAll());
+        p.add(all);
+        p.add(javax.swing.Box.createVerticalStrut(10));
+
+        JPanel row = new JPanel(UiKit.flowLeft());
+        row.setBackground(UiTheme.BACKGROUND);
+        row.setAlignmentX(LEFT_ALIGNMENT);
+        JButton stu = UiKit.ghostButton("导出学生");
+        stu.addActionListener(e -> runExport(() -> services.reportService().exportStudents(exportsDir())));
+        JButton cou = UiKit.ghostButton("导出课程");
+        cou.addActionListener(e -> runExport(() -> services.reportService().exportCourses(exportsDir())));
+        JButton gra = UiKit.ghostButton("导出成绩");
+        gra.addActionListener(e -> runExport(() -> services.reportService().exportGrades(exportsDir())));
+        JButton enr = UiKit.ghostButton("导出选课");
+        enr.addActionListener(e -> runExport(() -> services.reportService().exportEnrollments(exportsDir())));
+        row.add(stu);
+        row.add(cou);
+        row.add(gra);
+        row.add(enr);
+        p.add(row);
+        return p;
+    }
+
+    private void exportAll() {
+        try {
+            List<File> files = services.reportService().exportAll(exportsDir());
+            JOptionPane.showMessageDialog(this, "已导出 " + files.size() + " 个文件：\n"
+                    + fileList(files), "导出成功", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void runExport(java.util.concurrent.Callable<File> action) {
+        try {
+            File f = action.call();
+            JOptionPane.showMessageDialog(this, "已导出：\n" + f.getAbsolutePath(), "导出成功",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private static String fileList(List<File> files) {
+        StringBuilder sb = new StringBuilder();
+        for (File f : files) {
+            sb.append("· ").append(f.getName()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static File exportsDir() {
+        File dir = new File(DataDir.dataDir(), "exports");
+        dir.mkdirs();
+        return dir;
+    }
+}

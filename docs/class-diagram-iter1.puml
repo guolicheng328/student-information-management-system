@@ -1,0 +1,203 @@
+@startuml
+' 学生信息管理系统 —— 类图 Iteration 1（改造前）
+' 分层：model（实体）/ dao（数据访问）/ service（业务）/ ui（界面）
+' 改造前特点：4 个业务实体、DAO 接口无 update、无奖惩/班级/报表服务。
+
+skinparam defaultFontName "PingFang SC"
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FFFFFF
+skinparam packageStyle rectangle
+left to right direction
+
+package "model（模型层）" {
+  abstract class Person {
+    # id : String
+    # name : String
+    + getId() : String
+    + getName() : String
+    + {abstract} getRole() : String
+  }
+  class Student {
+    - gender : String
+    - major : String
+    - className : String
+    - college : String
+    - phone : String
+    - enrollYear : String
+  }
+  enum CourseCategory {
+    COMPULSORY
+    ELECTIVE
+  }
+  class Course {
+    - courseId : String
+    - courseName : String
+    - teacher : String
+    - credit : double
+    - category : CourseCategory
+    - college : String
+    - schedule : String
+    - semester : String
+  }
+  class Grade {
+    - studentId : String
+    - courseId : String
+    - semester : String
+    - score : double
+    + isPass() : boolean
+  }
+  class Enrollment {
+    - studentId : String
+    - courseId : String
+    - semester : String
+    - completed : boolean
+  }
+  class DeleteRecord {
+    - studentId : String
+    - studentName : String
+    - reason : String
+    - time : String
+  }
+  class CreditStats {
+    - completedCompulsory : double
+    - completedElective : double
+    - uncompletedCompulsory : double
+    - uncompletedElective : double
+    + completionRate() : double
+  }
+}
+Student --|> Person
+Course --> CourseCategory
+
+package "dao（数据访问层）" {
+  interface StudentDao {
+    + findAll() : List~Student~
+    + findById(id) : Optional~Student~
+    + save(s) : void
+    + delete(id) : void
+  }
+  interface CourseDao {
+    + findAll() : List~Course~
+    + findById(id) : Optional~Course~
+    + save(c) : void
+    + delete(id) : void
+  }
+  interface GradeDao {
+    + findAll() : List~Grade~
+    + find(...) : Optional~Grade~
+    + save(g) : void
+    + delete(...) : void
+  }
+  interface EnrollmentDao {
+    + findAll() : List~Enrollment~
+    + find(...) : Optional~Enrollment~
+    + save(e) : void
+    + delete(...) : void
+  }
+  interface DeleteLogDao {
+    + findAll() : List~DeleteRecord~
+    + add(r) : void
+  }
+  abstract class AbstractFileDao<T> {
+    # {abstract} fileName() : String
+    # {abstract} header() : String
+    # {abstract} toLine(item) : String
+    # {abstract} fromLine(fields) : T
+    + loadAll() : List~T~
+    + saveAll(items) : void
+  }
+  class FileStudentDao
+  class FileCourseDao
+  class FileGradeDao
+  class FileEnrollmentDao
+  class FileDeleteLogDao
+  class DaoFactory {
+    - {static} INSTANCE : DaoFactory
+    + {static} getInstance() : DaoFactory
+    + studentDao() : StudentDao
+    + courseDao() : CourseDao
+    + gradeDao() : GradeDao
+    + enrollmentDao() : EnrollmentDao
+    + deleteLogDao() : DeleteLogDao
+  }
+}
+FileStudentDao --|> AbstractFileDao
+FileCourseDao --|> AbstractFileDao
+FileGradeDao --|> AbstractFileDao
+FileEnrollmentDao --|> AbstractFileDao
+FileDeleteLogDao --|> AbstractFileDao
+FileStudentDao ..|> StudentDao
+FileCourseDao ..|> CourseDao
+FileGradeDao ..|> GradeDao
+FileEnrollmentDao ..|> EnrollmentDao
+FileDeleteLogDao ..|> DeleteLogDao
+DaoFactory --> StudentDao
+DaoFactory --> CourseDao
+DaoFactory --> GradeDao
+DaoFactory --> EnrollmentDao
+DaoFactory --> DeleteLogDao
+
+package "service（业务层）" {
+  interface GpaPolicy {
+    + toGradePoint(score) : double
+    + name() : String
+  }
+  class FivePointGpaPolicy {
+    + toGradePoint(score) : double
+    + name() : String
+  }
+  class StudentService {
+    + getAll() : List~Student~
+    + search(kw) : List~Student~
+    + addStudent(...) : Student
+    + deleteStudent(id, reason) : void
+  }
+  class CourseService {
+    + getAll() : List~Course~
+    + filter(...) : List~Course~
+    + addCourse(...) : Course
+    + deleteCourse(id) : void
+  }
+  class GradeService {
+    + saveGrade(...) : Grade
+    + gpa(id) : double
+    + averageBySemester(...) : Map
+  }
+  class EnrollmentService {
+    + enroll(...) : Enrollment
+    + setCompleted(...) : void
+    + creditStats(id) : CreditStats
+  }
+  class DataInitializer {
+    + {static} seedIfEmpty(services) : void
+  }
+}
+FivePointGpaPolicy ..|> GpaPolicy
+StudentService --> StudentDao
+StudentService --> GradeService
+StudentService --> EnrollmentService
+CourseService --> CourseDao
+GradeService --> GradeDao
+GradeService --> GpaPolicy
+EnrollmentService --> EnrollmentDao
+
+package "ui（界面层）" {
+  class ConsoleApp {
+    + run() : void
+  }
+  class MainFrame
+  class StudentPanel
+  class GradePanel
+  class CoursePanel
+  class EnrollmentPanel
+}
+ConsoleApp --> StudentService
+ConsoleApp --> CourseService
+ConsoleApp --> GradeService
+ConsoleApp --> EnrollmentService
+MainFrame --> StudentPanel
+MainFrame --> GradePanel
+MainFrame --> CoursePanel
+MainFrame --> EnrollmentPanel
+
+@enduml

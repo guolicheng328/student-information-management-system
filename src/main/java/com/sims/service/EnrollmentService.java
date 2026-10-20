@@ -8,8 +8,10 @@ import com.sims.model.Course;
 import com.sims.model.CourseCategory;
 import com.sims.model.CreditStats;
 import com.sims.model.Enrollment;
+import com.sims.model.Student;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -36,6 +38,20 @@ public class EnrollmentService {
     public List<Enrollment> getByStudent(String studentId) {
         return getAll().stream()
                 .filter(e -> e.getStudentId().equals(studentId))
+                .collect(Collectors.toList());
+    }
+
+    /** 按学院/专业/班级（学生分组）+ 学期筛选选课记录 */
+    public List<Enrollment> queryByGroup(String college, String major, String className, String semester) {
+        Set<String> ids = studentDao.findAll().stream()
+                .filter(s -> eq(college, s.getCollege()))
+                .filter(s -> eq(major, s.getMajor()))
+                .filter(s -> eq(className, s.getClassName()))
+                .map(Student::getId)
+                .collect(Collectors.toSet());
+        return getAll().stream()
+                .filter(e -> ids.contains(e.getStudentId()))
+                .filter(e -> eq(semester, e.getSemester()))
                 .collect(Collectors.toList());
     }
 
@@ -101,5 +117,9 @@ public class EnrollmentService {
             }
         }
         return stats;
+    }
+
+    private static boolean eq(String filter, String value) {
+        return filter == null || filter.isEmpty() || filter.equals(value);
     }
 }
