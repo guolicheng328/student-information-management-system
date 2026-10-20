@@ -1,0 +1,103 @@
+@startuml
+' 学生信息管理系统 —— 用例图 v3（Assignment 1 / Component 1.2 · 3.1）
+' Project 1 阶段为单角色（教务管理员），无登录/权限区分；核心搜索为 学院/专业/班级 级联下拉。
+' 已与 CUI 实现逐一对齐：删掉 CUI 未实现的「排序」、把「查看成绩图表」改为「查看成绩分析」、
+' 并补上各模块的「统计」用例（CUI 文本统计 / GUI 图表共用同一份统计数据）。
+
+top to bottom direction
+skinparam defaultFontName "PingFang SC"
+skinparam defaultFontSize 12
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam nodesep 12
+skinparam ranksep 20
+skinparam usecase {
+    BackgroundColor #F5F7FA
+    BorderColor #2F6FED
+}
+
+actor "教务管理员" as Admin
+
+package "学生管理" {
+    usecase "新增学生" as UC_ADD_STU
+    usecase "修改学生" as UC_EDIT_STU
+    usecase "删除学生" as UC_DEL_STU
+    usecase "查询学生(学院/专业/班级)" as UC_QUERY_STU
+    usecase "查看删除记录" as UC_DEL_LOG
+    usecase "查看学生统计" as UC_STU_STATS
+}
+
+package "成绩管理" {
+    usecase "录入成绩" as UC_ADD_GRD
+    usecase "修改成绩" as UC_EDIT_GRD
+    usecase "删除成绩" as UC_DEL_GRD
+    usecase "查询成绩(学院/专业/班级+学期)" as UC_QUERY_GRD
+    usecase "查看成绩与绩点" as UC_VIEW_GRD
+    usecase "查看成绩分析" as UC_CHART
+}
+
+package "课程管理" {
+    usecase "新增课程" as UC_ADD_CRS
+    usecase "修改课程" as UC_EDIT_CRS
+    usecase "删除课程" as UC_DEL_CRS
+    usecase "查询课程表(学院+学期)" as UC_QUERY_CRS
+    usecase "查看学期课表" as UC_SCHEDULE
+    usecase "查看课程统计" as UC_CRS_STATS
+}
+
+package "学生课程" {
+    usecase "选课登记" as UC_ENROLL
+    usecase "切换已修/未修" as UC_TOGGLE
+    usecase "取消选课" as UC_UNENROLL
+    usecase "查询选课(学院/专业/班级+学期)" as UC_QUERY_ENR
+    usecase "查看学分统计" as UC_CREDIT
+}
+
+package "奖惩信息" {
+    usecase "新增奖惩记录" as UC_ADD_RP
+    usecase "修改奖惩记录" as UC_EDIT_RP
+    usecase "删除奖惩记录" as UC_DEL_RP
+    usecase "查询奖惩(学院/专业/班级+类型/学年)" as UC_QUERY_RP
+    usecase "查看奖惩统计" as UC_RP_STATS
+}
+
+package "班级概览" {
+    usecase "查看班级信息(班主任/辅导员)" as UC_CLASS_INFO
+    usecase "查看班级学生名单" as UC_CLASS_ROSTER
+}
+
+Admin --> UC_ADD_STU
+Admin --> UC_EDIT_STU
+Admin --> UC_DEL_STU
+Admin --> UC_QUERY_STU
+Admin --> UC_DEL_LOG
+Admin --> UC_STU_STATS
+Admin --> UC_ADD_GRD
+Admin --> UC_EDIT_GRD
+Admin --> UC_DEL_GRD
+Admin --> UC_QUERY_GRD
+Admin --> UC_VIEW_GRD
+Admin --> UC_CHART
+Admin --> UC_ADD_CRS
+Admin --> UC_EDIT_CRS
+Admin --> UC_DEL_CRS
+Admin --> UC_QUERY_CRS
+Admin --> UC_SCHEDULE
+Admin --> UC_CRS_STATS
+Admin --> UC_ENROLL
+Admin --> UC_TOGGLE
+Admin --> UC_UNENROLL
+Admin --> UC_QUERY_ENR
+Admin --> UC_CREDIT
+Admin --> UC_ADD_RP
+Admin --> UC_EDIT_RP
+Admin --> UC_DEL_RP
+Admin --> UC_QUERY_RP
+Admin --> UC_RP_STATS
+Admin --> UC_CLASS_INFO
+Admin --> UC_CLASS_ROSTER
+
+UC_CHART ..> UC_VIEW_GRD : <<include>>
+
+@enduml

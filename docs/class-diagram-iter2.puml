@@ -1,0 +1,314 @@
+@startuml
+' 学生信息管理系统 —— 类图 Iteration 2（改造后 / 最终设计）
+' 相比 Iteration 1：新增 奖惩(奖惩记录)、班级(ClassInfo)、报表统计(ReportService)；
+' 学生实体扩充字段；DAO 接口补全 update（CRUD 完整）；UI 新增仪表盘/奖惩/班级概览与级联筛选/图表。
+
+skinparam defaultFontName "PingFang SC"
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FFFFFF
+skinparam packageStyle rectangle
+left to right direction
+
+package "model（模型层）" {
+  abstract class Person {
+    # id : String
+    # name : String
+    + getId() : String
+    + getName() : String
+    + {abstract} getRole() : String
+  }
+  class Student {
+    - gender : String
+    - ethnicity : String
+    - politicalStatus : String
+    - birthDate : String
+    - major : String
+    - className : String
+    - college : String
+    - phone : String
+    - enrollYear : String
+    - enrollmentStatus : String
+  }
+  enum CourseCategory {
+    COMPULSORY
+    ELECTIVE
+  }
+  class Course {
+    - courseId : String
+    - courseName : String
+    - teacher : String
+    - credit : double
+    - category : CourseCategory
+    - college : String
+    - schedule : String
+    - semester : String
+  }
+  class Grade {
+    - studentId : String
+    - courseId : String
+    - semester : String
+    - score : double
+    + isPass() : boolean
+  }
+  class Enrollment {
+    - studentId : String
+    - courseId : String
+    - semester : String
+    - completed : boolean
+  }
+  class DeleteRecord {
+    - studentId : String
+    - studentName : String
+    - reason : String
+    - time : String
+  }
+  class RewardPunishment {
+    - id : String
+    - studentId : String
+    - type : String
+    - title : String
+    - level : String
+    - amount : String
+    - academicYear : String
+    - date : String
+    - note : String
+  }
+  class ClassInfo {
+    - className : String
+    - headTeacher : String
+    - counselor : String
+    - phone : String
+  }
+  class CreditStats {
+    - completedCompulsory : double
+    - completedElective : double
+    - uncompletedCompulsory : double
+    - uncompletedElective : double
+    + completionRate() : double
+  }
+  class GroupStats {
+    - name : String
+    - studentCount : int
+    - averageScore : double
+    - averageGpa : double
+    - passRate : double
+  }
+}
+Student --|> Person
+Course --> CourseCategory
+
+package "dao（数据访问层）" {
+  interface StudentDao {
+    + findAll() : List~Student~
+    + findById(id) : Optional~Student~
+    + save(s) : void
+    + update(s) : boolean
+    + delete(id) : void
+  }
+  interface CourseDao {
+    + findAll() : List~Course~
+    + findById(id) : Optional~Course~
+    + save(c) : void
+    + update(c) : boolean
+    + delete(id) : void
+  }
+  interface GradeDao {
+    + findAll() : List~Grade~
+    + find(...) : Optional~Grade~
+    + save(g) : void
+    + update(g) : boolean
+    + delete(...) : void
+  }
+  interface EnrollmentDao {
+    + findAll() : List~Enrollment~
+    + find(...) : Optional~Enrollment~
+    + save(e) : void
+    + update(e) : boolean
+    + delete(...) : void
+  }
+  interface DeleteLogDao {
+    + findAll() : List~DeleteRecord~
+    + add(r) : void
+  }
+  interface RewardPunishmentDao {
+    + findAll() : List~RewardPunishment~
+    + findById(id) : Optional~RewardPunishment~
+    + save(r) : void
+    + update(r) : boolean
+    + delete(id) : void
+  }
+  interface ClassInfoDao {
+    + findAll() : List~ClassInfo~
+    + findByClassName(name) : Optional~ClassInfo~
+    + save(c) : void
+    + update(c) : boolean
+    + delete(name) : void
+  }
+  abstract class AbstractFileDao<T> {
+    # {abstract} fileName() : String
+    # {abstract} header() : String
+    # {abstract} toLine(item) : String
+    # {abstract} fromLine(fields) : T
+    + loadAll() : List~T~
+    + saveAll(items) : void
+  }
+  class FileStudentDao
+  class FileCourseDao
+  class FileGradeDao
+  class FileEnrollmentDao
+  class FileDeleteLogDao
+  class FileRewardPunishmentDao
+  class FileClassInfoDao
+  class DaoFactory {
+    - {static} INSTANCE : DaoFactory
+    + {static} getInstance() : DaoFactory
+    + studentDao() : StudentDao
+    + courseDao() : CourseDao
+    + gradeDao() : GradeDao
+    + enrollmentDao() : EnrollmentDao
+    + deleteLogDao() : DeleteLogDao
+    + rewardPunishmentDao() : RewardPunishmentDao
+    + classInfoDao() : ClassInfoDao
+  }
+}
+FileStudentDao --|> AbstractFileDao
+FileCourseDao --|> AbstractFileDao
+FileGradeDao --|> AbstractFileDao
+FileEnrollmentDao --|> AbstractFileDao
+FileDeleteLogDao --|> AbstractFileDao
+FileRewardPunishmentDao --|> AbstractFileDao
+FileClassInfoDao --|> AbstractFileDao
+FileStudentDao ..|> StudentDao
+FileCourseDao ..|> CourseDao
+FileGradeDao ..|> GradeDao
+FileEnrollmentDao ..|> EnrollmentDao
+FileDeleteLogDao ..|> DeleteLogDao
+FileRewardPunishmentDao ..|> RewardPunishmentDao
+FileClassInfoDao ..|> ClassInfoDao
+DaoFactory --> StudentDao
+DaoFactory --> CourseDao
+DaoFactory --> GradeDao
+DaoFactory --> EnrollmentDao
+DaoFactory --> DeleteLogDao
+DaoFactory --> RewardPunishmentDao
+DaoFactory --> ClassInfoDao
+
+package "service（业务层）" {
+  interface GpaPolicy {
+    + toGradePoint(score) : double
+    + name() : String
+  }
+  class FivePointGpaPolicy {
+    + toGradePoint(score) : double
+    + name() : String
+  }
+  class StudentService {
+    + getAll() : List~Student~
+    + filterByGroup(college, major, className) : List~Student~
+    + allColleges() : List~String~
+    + allMajors(college) : List~String~
+    + allClasses(college, major) : List~String~
+    + addStudent(...) : Student
+    + updateStudent(...) : Student
+    + deleteStudent(id, reason) : void
+  }
+  class CourseService {
+    + getAll() : List~Course~
+    + queryByCollegeAndSemester(...) : List~Course~
+    + addCourse(...) : Course
+    + updateCourse(...) : Course
+    + deleteCourse(id) : void
+  }
+  class GradeService {
+    + queryByGroup(...) : List~Grade~
+    + saveGrade(...) : Grade
+    + updateGrade(...) : Grade
+    + gpa(id) : double
+    + averageBySemester(...) : Map
+  }
+  class EnrollmentService {
+    + queryByGroup(...) : List~Enrollment~
+    + enroll(...) : Enrollment
+    + setCompleted(...) : void
+    + creditStats(id) : CreditStats
+  }
+  class RewardPunishmentService {
+    + queryByGroup(...) : List~RewardPunishment~
+    + add(...) : RewardPunishment
+    + update(...) : RewardPunishment
+    + delete(id) : void
+  }
+  class ClassInfoService {
+    + getAll() : List~ClassInfo~
+    + roster(className) : List~Student~
+    + add(...) : ClassInfo
+    + update(...) : ClassInfo
+  }
+  class ReportService {
+    + studentGenderDistribution() : Map
+    + studentsByMajor() : Map
+    + coursesByCollege() : Map
+    + rewardsByType() : Map
+    + creditSummary() : Map
+    + statsByMajor() : List~GroupStats~
+    + exportAll(dir) : List~File~
+  }
+  class DataInitializer {
+    + {static} seedIfEmpty(services) : void
+  }
+}
+FivePointGpaPolicy ..|> GpaPolicy
+StudentService --> StudentDao
+StudentService --> GradeService
+StudentService --> EnrollmentService
+StudentService --> RewardPunishmentService
+CourseService --> CourseDao
+GradeService --> GradeDao
+GradeService --> GpaPolicy
+EnrollmentService --> EnrollmentDao
+RewardPunishmentService --> RewardPunishmentDao
+ClassInfoService --> ClassInfoDao
+ClassInfoService --> StudentDao
+ReportService --> StudentService
+ReportService --> CourseService
+ReportService --> GradeService
+ReportService --> EnrollmentService
+ReportService --> RewardPunishmentService
+
+package "ui（界面层）" {
+  class ConsoleApp {
+    + run() : void
+  }
+  class MainFrame
+  class DashboardPanel
+  class StudentPanel
+  class GradePanel
+  class CoursePanel
+  class EnrollmentPanel
+  class RewardPunishmentPanel
+  class ClassOverviewPanel
+  class ReportPanel
+  class ScopeFilterBar
+  class ChartKit
+  class PieChartPanel
+}
+ConsoleApp --> StudentService
+ConsoleApp --> CourseService
+ConsoleApp --> GradeService
+ConsoleApp --> EnrollmentService
+ConsoleApp --> RewardPunishmentService
+ConsoleApp --> ClassInfoService
+MainFrame --> DashboardPanel
+MainFrame --> StudentPanel
+MainFrame --> GradePanel
+MainFrame --> CoursePanel
+MainFrame --> EnrollmentPanel
+MainFrame --> RewardPunishmentPanel
+MainFrame --> ClassOverviewPanel
+MainFrame --> ReportPanel
+StudentPanel --> ScopeFilterBar
+GradePanel --> ScopeFilterBar
+EnrollmentPanel --> ScopeFilterBar
+RewardPunishmentPanel --> ScopeFilterBar
+
+@enduml
