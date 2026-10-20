@@ -69,6 +69,24 @@ public class CourseService {
                 .collect(Collectors.toList());
     }
 
+    /** 全部授课学院（去重排序，供下拉） */
+    public List<String> allColleges() {
+        return getAll().stream()
+                .map(Course::getCollege)
+                .filter(s -> s != null && !s.isEmpty())
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+    }
+
+    /** 按授课学院 + 学期筛选课程（空条件表示不过滤） */
+    public List<Course> queryByCollegeAndSemester(String college, String semester) {
+        return getAll().stream()
+                .filter(c -> college == null || college.isEmpty() || college.equals(c.getCollege()))
+                .filter(c -> semester == null || semester.isEmpty() || semester.equals(c.getSemester()))
+                .collect(Collectors.toList());
+    }
+
     /** 新增课程 */
     public Course addCourse(String courseId, String courseName, String teacher, double credit,
                             CourseCategory category, String college, String schedule, String semester) {
@@ -91,6 +109,31 @@ public class CourseService {
                 nullToEmpty(college), nullToEmpty(schedule), nullToEmpty(semester));
         courseDao.save(c);
         return c;
+    }
+
+    /** 修改课程信息（课程编号为主键，不可修改；其余字段可编辑） */
+    public Course updateCourse(String courseId, String courseName, String teacher, double credit,
+                               CourseCategory category, String college, String schedule, String semester) {
+        Course existing = courseDao.findById(courseId)
+                .orElseThrow(() -> new IllegalArgumentException("课程编号 " + courseId + " 不存在，无法修改"));
+        if (courseName == null || courseName.trim().isEmpty()) {
+            throw new IllegalArgumentException("课程名称不能为空");
+        }
+        if (credit <= 0) {
+            throw new IllegalArgumentException("学分必须大于 0");
+        }
+        if (category == null) {
+            throw new IllegalArgumentException("必须选择课程类别（必修课/选修课）");
+        }
+        existing.setCourseName(courseName.trim());
+        existing.setTeacher(nullToEmpty(teacher));
+        existing.setCredit(credit);
+        existing.setCategory(category);
+        existing.setCollege(nullToEmpty(college));
+        existing.setSchedule(nullToEmpty(schedule));
+        existing.setSemester(nullToEmpty(semester));
+        courseDao.update(existing);
+        return existing;
     }
 
     /** 删除课程（级联删除相关成绩与选课记录） */

@@ -6,11 +6,13 @@ import com.sims.dao.GradeDao;
 import com.sims.dao.StudentDao;
 import com.sims.model.Course;
 import com.sims.model.Grade;
+import com.sims.model.Student;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -51,6 +53,20 @@ public class GradeService {
                 .collect(Collectors.toList());
     }
 
+    /** 按学院/专业/班级（学生分组）+ 学期筛选成绩 */
+    public List<Grade> queryByGroup(String college, String major, String className, String semester) {
+        Set<String> ids = studentDao.findAll().stream()
+                .filter(s -> eq(college, s.getCollege()))
+                .filter(s -> eq(major, s.getMajor()))
+                .filter(s -> eq(className, s.getClassName()))
+                .map(Student::getId)
+                .collect(Collectors.toSet());
+        return getAll().stream()
+                .filter(g -> ids.contains(g.getStudentId()))
+                .filter(g -> eq(semester, g.getSemester()))
+                .collect(Collectors.toList());
+    }
+
     /**
      * 录入/更新成绩（同一学生同一课程同一学期唯一，重复录入即覆盖更新）。
      *
@@ -76,6 +92,24 @@ public class GradeService {
 
     public void deleteGrade(String studentId, String courseId, String semester) {
         gradeDao.delete(studentId, courseId, semester);
+    }
+
+    /**
+     * 修改成绩：仅更新“已存在”的成绩记录（覆盖保护——不会像录入那样自动创建新记录）。
+     * 与 {@link #saveGrade} 的区别在于：记录不存在时抛出异常而非插入。
+     *
+     * @throws IllegalArgumentException 记录不存在 / 成绩越界
+     */
+    public Grade updateGrade(String studentId, String courseId, String semester, double score) {
+        Grade existing = gradeDao.find(studentId, courseId, semester)
+                .orElseThrow(() -> new IllegalArgumentException("未找到该成绩记录（" + studentId + " / "
+                        + courseId + " / " + semester + "），请先“录入成绩”，修改不会自动新建记录"));
+        if (score < 0 || score > 100) {
+            throw new IllegalArgumentException("成绩必须在 0-100 之间");
+        }
+        existing.setScore(score);
+        gradeDao.update(existing);
+        return existing;
     }
 
     /** 级联删除某学生全部成绩 */
@@ -197,5 +231,9 @@ public class GradeService {
             return 0.0;
         }
         return l - e;
+    }
+
+    private static boolean eq(String filter, String value) {
+        return filter == null || filter.isEmpty() || filter.equals(value);
     }
 }

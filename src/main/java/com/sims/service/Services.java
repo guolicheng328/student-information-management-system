@@ -16,13 +16,19 @@ public final class Services {
     private final GradeService gradeService;
     private final EnrollmentService enrollmentService;
     private final CourseService courseService;
+    private final RewardPunishmentService rewardPunishmentService;
+    private final ClassInfoService classInfoService;
     private final StudentService studentService;
+    private final ReportService reportService;
 
     private Services() {
         this.gradeService = new GradeService(factory, gpaPolicy);
         this.enrollmentService = new EnrollmentService(factory);
         this.courseService = new CourseService(factory);
-        this.studentService = new StudentService(factory, gradeService, enrollmentService);
+        this.rewardPunishmentService = new RewardPunishmentService(factory);
+        this.classInfoService = new ClassInfoService(factory);
+        this.studentService = new StudentService(factory, gradeService, enrollmentService, rewardPunishmentService);
+        this.reportService = new ReportService(studentService, courseService, gradeService, enrollmentService, gpaPolicy);
     }
 
     public static Services get() {
@@ -33,5 +39,8 @@ public final class Services {
     public CourseService courseService() { return courseService; }
     public GradeService gradeService() { return gradeService; }
     public EnrollmentService enrollmentService() { return enrollmentService; }
+    public RewardPunishmentService rewardPunishmentService() { return rewardPunishmentService; }
+    public ClassInfoService classInfoService() { return classInfoService; }
+    public ReportService reportService() { return reportService; }
     public GpaPolicy gpaPolicy() { return gpaPolicy; }
 }

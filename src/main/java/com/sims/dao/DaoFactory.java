@@ -1,9 +1,11 @@
 package com.sims.dao;
 
+import com.sims.dao.impl.FileClassInfoDao;
 import com.sims.dao.impl.FileCourseDao;
 import com.sims.dao.impl.FileDeleteLogDao;
 import com.sims.dao.impl.FileEnrollmentDao;
 import com.sims.dao.impl.FileGradeDao;
+import com.sims.dao.impl.FileRewardPunishmentDao;
 import com.sims.dao.impl.FileStudentDao;
 
 /**
@@ -21,6 +23,8 @@ public final class DaoFactory {
     private final GradeDao gradeDao = new FileGradeDao();
     private final EnrollmentDao enrollmentDao = new FileEnrollmentDao();
     private final DeleteLogDao deleteLogDao = new FileDeleteLogDao();
+    private final RewardPunishmentDao rewardPunishmentDao = new FileRewardPunishmentDao();
+    private final ClassInfoDao classInfoDao = new FileClassInfoDao();
 
     private DaoFactory() {
     }
@@ -47,5 +51,13 @@ public final class DaoFactory {
 
     public DeleteLogDao deleteLogDao() {
         return deleteLogDao;
+    }
+
+    public RewardPunishmentDao rewardPunishmentDao() {
+        return rewardPunishmentDao;
+    }
+
+    public ClassInfoDao classInfoDao() {
+        return classInfoDao;
     }
 }

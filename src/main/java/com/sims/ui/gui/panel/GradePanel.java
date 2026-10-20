@@ -4,12 +4,14 @@ import com.sims.model.Course;
 import com.sims.model.Grade;
 import com.sims.model.Student;
 import com.sims.service.Services;
+import com.sims.ui.gui.ScopeFilterBar;
 import com.sims.ui.gui.UiKit;
 import com.sims.ui.gui.UiTheme;
 import com.sims.ui.gui.chart.BarChartPanel;
 import com.sims.ui.gui.chart.LineChartPanel;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
@@ -42,26 +44,45 @@ public class GradePanel extends JPanel {
     private static final String ALL = "全部学期";
 
     private final Services services;
+    private final ScopeFilterBar scopeBar;
     private final JComboBox<String> studentCombo = new JComboBox<>();
     private final JComboBox<String> semesterCombo = new JComboBox<>();
     private final JLabel statGpa = new JLabel();
     private final JLabel statAvg = new JLabel();
     private final JLabel statCredit = new JLabel();
-    private final DefaultTableModel model = UiKit.tableModel(COLS);
+    private final DefaultTableModel model = UiKit.tableModel(COLS, new int[]{3, 4, 5, 6});
     private final JTable table = UiKit.table(model);
 
     public GradePanel(Services services) {
         this.services = services;
+        this.scopeBar = new ScopeFilterBar(services);
         setLayout(new BorderLayout());
         UiKit.stylePanel(this);
         add(buildTop(), BorderLayout.NORTH);
         add(UiKit.scroll(table), BorderLayout.CENTER);
+        UiKit.enableSort(table);
+        UiKit.renderNumbers(table, 3, 4, 5, 6);
         add(buildBottom(), BorderLayout.SOUTH);
         reloadCombos();
+        studentCombo.addItemListener(this::onSelectionChanged);
+        semesterCombo.addItemListener(this::onSelectionChanged);
+        scopeBar.setOnChange(() -> {
+            reloadCombos();
+            refresh();
+        });
         refresh();
     }
 
     private JPanel buildTop() {
+        JPanel wrap = new JPanel();
+        wrap.setLayout(new BoxLayout(wrap, BoxLayout.Y_AXIS));
+        wrap.setBackground(UiTheme.BACKGROUND);
+
+        JPanel scopeRow = new JPanel(UiKit.flowLeft());
+        scopeRow.setBackground(UiTheme.BACKGROUND);
+        scopeRow.add(scopeBar);
+        wrap.add(scopeRow);
+
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(new JLabel("学生："));
@@ -72,6 +93,10 @@ public class GradePanel extends JPanel {
         JButton save = UiKit.button("录入成绩");
         save.addActionListener(e -> showSaveDialog());
         bar.add(save);
+
+        JButton edit = UiKit.button("修改成绩", UiTheme.GREEN);
+        edit.addActionListener(e -> showEditDialog());
+        bar.add(edit);
 
         JButton del = UiKit.button("删除成绩", UiTheme.RED);
         del.addActionListener(e -> deleteSelected());
@@ -93,7 +118,8 @@ public class GradePanel extends JPanel {
         bar.add(statAvg);
         bar.add(new JLabel("  已获学分："));
         bar.add(statCredit);
-        return bar;
+        wrap.add(bar);
+        return wrap;
     }
 
     private JPanel buildBottom() {
@@ -120,7 +146,8 @@ public class GradePanel extends JPanel {
     private void reloadCombos() {
         String prevStudent = selectedStudentId();
         studentCombo.removeAllItems();
-        for (Student s : services.studentService().getAll()) {
+        for (Student s : services.studentService().filterByGroup(
+                scopeBar.selectedCollege(), scopeBar.selectedMajor(), scopeBar.selectedClass())) {
             studentCombo.addItem(s.getId() + "  " + s.getName());
         }
         if (prevStudent != null) {
@@ -140,8 +167,6 @@ public class GradePanel extends JPanel {
         if (prevSem != null && !prevSem.equals(ALL)) {
             semesterCombo.setSelectedItem(prevSem);
         }
-        studentCombo.addItemListener(this::onSelectionChanged);
-        semesterCombo.addItemListener(this::onSelectionChanged);
     }
 
     private void onSelectionChanged(ItemEvent e) {
@@ -182,10 +207,10 @@ public class GradePanel extends JPanel {
                     g.getSemester(),
                     g.getCourseId(),
                     c == null ? g.getCourseId() : c.getCourseName(),
-                    c == null ? 0 : c.getCredit(),
+                    c == null ? 0.0 : c.getCredit(),
                     g.getScore(),
-                    FMT.format(gp),
-                    FMT.format(cp),
+                    gp,
+                    cp,
                     g.isPass() ? "通过" : "不及格"
             });
         }
@@ -271,14 +296,88 @@ public class GradePanel extends JPanel {
             JOptionPane.showMessageDialog(this, "请先选择要删除的成绩记录", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        int modelRow = table.convertRowIndexToModel(row);
         String sid = selectedStudentId();
-        String courseId = (String) model.getValueAt(row, 1);
-        String semester = (String) model.getValueAt(row, 0);
+        String courseId = (String) model.getValueAt(modelRow, 1);
+        String semester = (String) model.getValueAt(modelRow, 0);
         if (JOptionPane.showConfirmDialog(this, "确定删除该成绩记录？", "删除成绩",
                 JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
             services.gradeService().deleteGrade(sid, courseId, semester);
             refresh();
         }
+    }
+
+    /** 修改成绩：只改“已存在”的记录；与旧成绩不同时二次确认（覆盖保护） */
+    private void showEditDialog() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "请先选择要修改的成绩记录", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        int modelRow = table.convertRowIndexToModel(row);
+        String sid = selectedStudentId();
+        String courseId = (String) model.getValueAt(modelRow, 1);
+        String semester = (String) model.getValueAt(modelRow, 0);
+        String courseName = (String) model.getValueAt(modelRow, 2);
+        double oldScore = ((Number) model.getValueAt(modelRow, 4)).doubleValue();
+
+        JDialog dialog = new JDialog((JFrame) null, "修改成绩", true);
+        dialog.setLayout(new BorderLayout());
+        JPanel form = new JPanel(new GridLayout(5, 2, 8, 8));
+        form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
+
+        JTextField sidField = new JTextField(sid);
+        sidField.setEditable(false);
+        JTextField courseField = new JTextField(courseId + "  " + courseName);
+        courseField.setEditable(false);
+        JTextField semField = new JTextField(semester);
+        semField.setEditable(false);
+        JTextField score = new JTextField(FMT.format(oldScore));
+
+        form.add(new JLabel("学号"));
+        form.add(sidField);
+        form.add(new JLabel("课程"));
+        form.add(courseField);
+        form.add(new JLabel("学期"));
+        form.add(semField);
+        form.add(new JLabel("原成绩"));
+        form.add(new JLabel(FMT.format(oldScore) + " 分"));
+        form.add(new JLabel("新成绩（0-100）*"));
+        form.add(score);
+
+        JPanel footer = new JPanel(UiKit.flowLeft());
+        footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
+        JButton ok = UiKit.button("保存修改");
+        ok.addActionListener(e -> {
+            try {
+                double newScore = Double.parseDouble(score.getText().trim());
+                if (Math.abs(newScore - oldScore) > 1e-9
+                        && JOptionPane.showConfirmDialog(dialog,
+                        "确定把成绩从 " + FMT.format(oldScore) + " 分 修改为 " + FMT.format(newScore) + " 分？",
+                        "覆盖确认", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
+                    return;
+                }
+                services.gradeService().updateGrade(sid, courseId, semester, newScore);
+                dialog.dispose();
+                reloadCombos();
+                refresh();
+                JOptionPane.showMessageDialog(this, "已修改成绩记录", "修改成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dialog, "成绩必须是数字", "提示", JOptionPane.WARNING_MESSAGE);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        JButton cancel = UiKit.ghostButton("取消");
+        cancel.addActionListener(e -> dialog.dispose());
+        footer.add(ok);
+        footer.add(cancel);
+
+        dialog.add(form, BorderLayout.CENTER);
+        dialog.add(footer, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setLocationRelativeTo(getTopLevelAncestor());
+        dialog.setVisible(true);
     }
 
     // ============ 图表 ============

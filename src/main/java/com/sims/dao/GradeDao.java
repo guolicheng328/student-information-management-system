@@ -16,6 +16,9 @@ public interface GradeDao {
 
     void save(Grade grade);
 
+    /** 更新已存在成绩记录；返回 false 表示记录不存在（CRUD 的 Update，用于“修改成绩”） */
+    boolean update(Grade grade);
+
     void delete(String studentId, String courseId, String semester);
 
     void saveAll(List<Grade> grades);

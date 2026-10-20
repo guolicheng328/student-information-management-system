@@ -74,6 +74,27 @@ public class FileGradeDao extends AbstractFileDao<Grade> implements GradeDao {
     }
 
     @Override
+    public boolean update(Grade grade) {
+        List<Grade> all = new ArrayList<>(loadAll());
+        int idx = -1;
+        for (int i = 0; i < all.size(); i++) {
+            Grade g = all.get(i);
+            if (g.getStudentId().equals(grade.getStudentId())
+                    && g.getCourseId().equals(grade.getCourseId())
+                    && g.getSemester().equals(grade.getSemester())) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) {
+            return false;
+        }
+        all.set(idx, grade);
+        saveAll(all);
+        return true;
+    }
+
+    @Override
     public void delete(String studentId, String courseId, String semester) {
         List<Grade> all = new ArrayList<>(loadAll());
         all.removeIf(g -> g.getStudentId().equals(studentId)

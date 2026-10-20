@@ -10,10 +10,14 @@ COMP603/ENSE600 Program Design & Construction（CJLU 2026）· 选题：学生�
 
 | 模块 | 功能 |
 | --- | --- |
-| **学生管理** | 基础信息（姓名、学号、性别、专业、班级、学院、联系方式、入学年份）；增加学生信息（学号唯一校验）；删除学生信息（**必须填写删除原因/判定**，如转学、退学、毕业，并级联删除成绩与选课记录，写入审计日志 data/delete_log.csv） |
-| **成绩管理** | 学期维度成绩明细；成绩绩点/学分折算（百分制→绩点→学分绩点→GPA）；**成绩柱状图**（各科成绩）；**学期对比**（个人 vs 全体各学期均分）；**成绩总体涨幅**（末学期均分−首学期均分）；**变化折线图** |
-| **课程管理** | 课程明细与总体概览（课程名称、授课老师、学分、上课日期、课程类别必修/选修、授课学院）；**学期课表**（按学期编号查看当前学期课程明细）；新增/删除课程 |
-| **学生课程** | 总体概览（已修/未修学分，必修/选修分列）；**学分总体安排表**（类别×已修/未修/计划学分）；学分完成率；选课登记与已修/未修切换 |
+| **学生管理** | 学生基础信息（学号、姓名、性别、民族、政治面貌、出生日期、专业、班级、学院、联系方式、入学年份、学籍状态）；增加/修改/删除学生（删除需原因 + 审计日志）；**按 学院→专业→班级 级联下拉查询** |
+| **成绩管理** | 成绩明细、绩点/学分折算；录入/修改/删除成绩；**按 学院/专业/班级 + 学期 查询**；学期对比、成绩总体涨幅、绩点折算表 |
+| **课程管理** | 课程明细、学期课表、新增/修改/删除课程；**按 授课学院 + 学期 查询** |
+| **学生课程** | 选课登记、切换已修/未修、取消选课、学分统计；**按 学院/专业/班级 + 学期 查询选课** |
+| **奖惩信息** | 处分 / 奖学金 / 竞赛获奖 三类记录的增删改查；**按 学院/专业/班级 + 类型/学年 查询** |
+| **班级概览** | 按班级查看班主任 / 辅导员 / 联系电话，并列出该班学生名单（学号 / 姓名 / 性别 / 联系方式） |
+
+> 说明：上表为 **Project 1 的 CUI 功能**。GUI（仪表盘、报表与导出、数据浏览等）属于 Project 2，相关 Swing 面板代码已存在，但 Project 1 报告与实现以 CUI 为准。搜索统一采用「编号选择菜单（级联下拉）」，不再使用打字搜索。
 
 ### 绩点折算规则（五分制）
 ```
@@ -33,14 +37,17 @@ student-information-system/
 └── src/
     ├── main/java/com/sims/
     │   ├── App.java            # 入口：GUI（默认）/ cui 参数启动控制台
-    │   ├── model/              # 模型层：Person(抽象) → Student、Course、Grade、Enrollment、DeleteRecord、CreditStats
-    │   ├── dao/                # 数据访问层：接口 + DaoFactory（工厂/单例）
+    │   ├── model/              # 模型层：Person(抽象) → Student、Course、Grade、Enrollment、DeleteRecord、CreditStats、GroupStats、RewardPunishment、ClassInfo
+    │   ├── dao/                # 数据访问层：接口（含 update，补全 CRUD）+ DaoFactory（工厂/单例）
     │   │   └── impl/           # FileXxxDao（CSV 文件持久化，AbstractFileDao 模板方法）
-    │   ├── service/            # 业务层：StudentService、CourseService、GradeService、
-    │   │                       #   EnrollmentService、GpaPolicy(接口)+FivePointGpaPolicy(策略)、DataInitializer
+    │   ├── service/            # 业务层：StudentService、CourseService、GradeService、EnrollmentService、
+    │   │                       #   RewardPunishmentService、ClassInfoService、ReportService(报表/导出)、
+    │   │                       #   GpaPolicy(接口)+FivePointGpaPolicy(策略)、DataInitializer
+    │   ├── util/               # CsvUtil、DataDir、CsvExporter(导出)
     │   └── ui/
-    │       ├── gui/            # Swing：MainFrame（4 个标签页）+ chart（自绘柱状图/折线图）
-    │       └── cui/            # 控制台：ConsoleApp（1.3 CUI 实现）
+    │       ├── gui/            # Swing：MainFrame（7 个标签页）+ chart（柱状图/折线图/饼图）  —— Project 2
+    │       │   └── panel/      # Dashboard、Student、Grade、Course、Enrollment、Report、DataBrowse
+    │       └── cui/            # 控制台：ConsoleApp（Project 1 · 1.3 CUI 实现，级联下拉查询）
     └── test/java/com/sims/     # JUnit 4：10 个用例（GPA 折算、增删校验、级联删除、学分统计等）
 ```
 
@@ -67,8 +74,8 @@ java -jar target/student-information-system-1.0.0.jar
 java -jar target/student-information-system-1.0.0.jar cui
 ```
 
-首次运行自动写入演示数据（6 名学生、10 门课程、三个学期成绩），开箱即用。
-数据持久化于运行目录 `data/` 下：`students.csv`、`courses.csv`、`grades.csv`、`enrollments.csv`、`delete_log.csv`（UTF-8，竖线分隔，含表头，可直接用 Excel 打开核对）。
+首次运行自动写入演示数据（6 名学生、10 门课程、3 个班级、3 条奖惩记录、三个学期成绩），开箱即用。
+数据持久化于运行目录 `data/` 下：`students.csv`、`classes.csv`、`courses.csv`、`grades.csv`、`enrollments.csv`、`reward_punishments.csv`、`delete_log.csv`（UTF-8，竖线分隔，含表头，可直接用 Excel 打开核对）。
 
 ---
 
@@ -76,13 +83,14 @@ java -jar target/student-information-system-1.0.0.jar cui
 
 - `mvn test`：10 个 JUnit 用例全部通过（GpaPolicyTest 3 个、ServiceTest 7 个）。
 - CUI 冒烟：学生课程学分概览、成绩明细等流程正常，非法输入有提示、任意层级可返回/退出。
-- GUI（Xvfb 实测截图）：学生管理 / 成绩管理 / 课程管理 / 学生课程四个标签页渲染正常；
+- GUI：仪表盘 / 学生管理 / 成绩管理 / 课程管理 / 学生课程 / 报表与导出 / 数据浏览七个标签页渲染正常；
   成绩柱状图、变化折线图弹窗数据与表内数据一致（张伟：GPA 3.41、三学期均分 86 → 83.25 → 86、涨幅 +0）。
 
 ---
 
 ## 5. 下一步（Project 2 衔接点）
 
-- 数据层替换为 **Apache Derby Embedded + JDBC（DAO 实现类）**，`DaoFactory` 一行切换；
-- 补充设计模式（Observer 刷新联动、Mediator 等）与更多 JUnit 用例（≥5 覆盖数据库操作）；
+- Project 1 已完成 CUI + File I/O 持久化，**不涉及数据库**。Project 2 再接入 Apache Derby Embedded + JDBC：DAO 接口已抽象（含 `update`），届时实现各 `XxxDao` 的 JDBC 版并在 `DaoFactory` 中切换即可，上层 Service/UI 无需改动（依赖倒置）；
+- 补充设计模式（Observer 刷新联动、Mediator 等）与更多 JUnit 用例（≥5 覆盖数据库操作与 update）；
+- 登录界面与多用户角色权限（管理员/教师/学生）作为后续加分项；
 - 初始化 Git 仓库，按功能增量提交（Project 2 评分项）。

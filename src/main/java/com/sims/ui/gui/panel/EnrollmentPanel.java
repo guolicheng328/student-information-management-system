@@ -5,10 +5,12 @@ import com.sims.model.CreditStats;
 import com.sims.model.Enrollment;
 import com.sims.model.Student;
 import com.sims.service.Services;
+import com.sims.ui.gui.ScopeFilterBar;
 import com.sims.ui.gui.UiKit;
 import com.sims.ui.gui.UiTheme;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
@@ -37,6 +39,7 @@ public class EnrollmentPanel extends JPanel {
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
 
     private final Services services;
+    private final ScopeFilterBar scopeBar;
     private final JComboBox<String> studentCombo = new JComboBox<>();
 
     private final JLabel completedComp = new JLabel("0");
@@ -53,15 +56,30 @@ public class EnrollmentPanel extends JPanel {
 
     public EnrollmentPanel(Services services) {
         this.services = services;
+        this.scopeBar = new ScopeFilterBar(services);
         setLayout(new BorderLayout());
         UiKit.stylePanel(this);
         add(buildToolbar(), BorderLayout.NORTH);
         add(buildCenter(), BorderLayout.CENTER);
         reloadStudentCombo();
+        studentCombo.addItemListener(e -> refresh());
+        scopeBar.setOnChange(() -> {
+            reloadStudentCombo();
+            refresh();
+        });
         refresh();
     }
 
     private JPanel buildToolbar() {
+        JPanel wrap = new JPanel();
+        wrap.setLayout(new BoxLayout(wrap, BoxLayout.Y_AXIS));
+        wrap.setBackground(UiTheme.BACKGROUND);
+
+        JPanel scopeRow = new JPanel(UiKit.flowLeft());
+        scopeRow.setBackground(UiTheme.BACKGROUND);
+        scopeRow.add(scopeBar);
+        wrap.add(scopeRow);
+
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(new JLabel("学生："));
@@ -78,7 +96,8 @@ public class EnrollmentPanel extends JPanel {
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> refresh());
         bar.add(refresh);
-        return bar;
+        wrap.add(bar);
+        return wrap;
     }
 
     private javax.swing.JComponent buildCenter() {
@@ -149,7 +168,8 @@ public class EnrollmentPanel extends JPanel {
     private void reloadStudentCombo() {
         String prev = selectedStudentId();
         studentCombo.removeAllItems();
-        for (Student s : services.studentService().getAll()) {
+        for (Student s : services.studentService().filterByGroup(
+                scopeBar.selectedCollege(), scopeBar.selectedMajor(), scopeBar.selectedClass())) {
             studentCombo.addItem(s.getId() + "  " + s.getName());
         }
         if (prev != null) {
