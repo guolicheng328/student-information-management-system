@@ -35,13 +35,16 @@ public class CoursePanel extends JPanel {
     private final Services services;
     private final JComboBox<String> collegeCombo = new JComboBox<>();
     private final JComboBox<String> semesterCombo = new JComboBox<>();
-    private final JComboBox<String> categoryCombo = new JComboBox<>();
+    private final JComboBox<String> categoryCombo = new JComboBox<>(new String[]{ALL,"必修课","选修课"});
     private final JLabel scheduleLabel = new JLabel();
     private final DefaultTableModel model = UiKit.tableModel(COLS, new int[]{3});
     private final javax.swing.JTable table = UiKit.table(model);
 
     public CoursePanel(Services services) {
         this.services = services;
+        collegeCombo.setName("courseCollegeFilter");
+        semesterCombo.setName("courseSemesterFilter");
+        categoryCombo.setName("courseCategoryFilter");
         setLayout(new BorderLayout());
         UiKit.stylePanel(this);
         add(buildToolbar(), BorderLayout.NORTH);
@@ -61,6 +64,11 @@ public class CoursePanel extends JPanel {
         JButton query = UiKit.button("查询");
         query.addActionListener(e -> refresh());
         bar.add(query);
+        JButton reset=UiKit.ghostButton("重置");
+        reset.addActionListener(e -> {
+            collegeCombo.setSelectedItem(ALL);semesterCombo.setSelectedItem(ALL);categoryCombo.setSelectedItem(ALL);refresh();
+        });
+        bar.add(reset);
         JButton add = UiKit.button("＋ 新增课程");
         add.addActionListener(e -> showAddDialog());
         bar.add(add);
