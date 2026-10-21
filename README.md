@@ -37,6 +37,14 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 `-Dsims.db`、`-Dsims.storage` 等 JVM 选项放在 `-jar` 前。数据迁移拒绝已有数据、非法表头/字段数、重复主键或无效关联；整体失败时回滚。正常界面启动不依赖样例数据，删除 `sample-csv` 后仍可创建空库进行新增。
 
+## 本轮优化
+
+- 修复课程类别筛选空选项；支持全部、必修课、选修课及组合筛选和重置。
+- 修复分组重置、排序后编辑/删除行定位，以及重新进入选课页时学生选项未更新的问题。
+- 删除、选课状态切换、统计报表/成绩单/全量导出放到后台，显示处理中并阻止重复操作，失败恢复控件。
+- 出生日期、入学年份、奖惩日期和学年增加服务层校验；允许留空，错误时定位表单字段。
+- 新增18项JUnit4，合计90项通过；新增实际窗口的编辑、取消、确认删除和导出回归。
+
 ## 本轮整合内容
 
 | 第一部分内容 | 第二部分扩展 |
@@ -53,12 +61,15 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 ## 验证证据
 
-- JUnit **4.13.2，72项通过**，覆盖数据库、关键业务、完整迁移、回滚、文件和导出。见 [最终构建日志](verification/maven-final-build.log)。
-- 实际Swing检查八个页面、默认/最小窗口、空库六模块新增、非法学期修正、学生编辑、带原因的成绩更正与重启。见 [界面日志](verification/gui-smoke.log) 和 [截图目录](verification/ui/)。
+- JUnit **4.13.2，90项通过**，覆盖数据库、关键业务、完整迁移、回滚、文件和导出。见 [最终构建日志](verification/optimization-build.log)。
+- 实际Swing检查八个页面、默认/最小窗口、空库六模块新增、非法学期修正、学生编辑、带原因的成绩更正与重启。另有 [界面完整流程回归](verification/ui-regression.log)，覆盖筛选、重置、排序后编辑、取消、字段定位、确认删除和三类后台导出。见 [界面日志](verification/gui-smoke.log) 和 [截图目录](verification/ui/)。
 - 独立Java进程检查初始化、迁移、重复迁移拒绝、修改、重启查询、CUI EOF与正常退出，共7项。见 [结果](verification/processes/results.json)。
 - 测试使用临时数据库，不接触第一部分附件或正式库。当前检查未覆盖大数据性能、所有操作组合或各平台原生DPI。
 
 ## 阅读材料
+
+- [本轮优化完成报告](reports/第二部分优化完成报告-2026-10-21.md)
+- [本轮优化PDF报告](reports/第二部分优化完成报告-2026-10-21.pdf)
 
 - [第二部分整合与改动报告](reports/第二部分整合与改动报告-2026-10-21.md)
 - [PDF技术报告](reports/第二部分整合与改动报告-2026-10-21.pdf)
@@ -68,6 +79,8 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 - [五分钟演示提纲](docs/demo-outline.md)
 
 ## Git与正式提交
+
+按用户最新安排，本阶段只整理独立的Project 2文件夹；姓名、学号、小组号、GitHub和正式报告材料留到之后补充。此前通用ZIP是上一阶段交接快照，本文件夹为最新工程。
 
 当前目录有独立 `.git` 和真实阶段提交。提交作者如实标注为AI辅助工具，不等于两位学生的个人贡献。尚未推送 GitHub；此前私有仓库访问问题仍需解决。之后请在自己的实际开发提交中记录本人工作，不要改写作者或伪造历史。
 
