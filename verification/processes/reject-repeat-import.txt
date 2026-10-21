@@ -1,0 +1,7 @@
+启动或操作失败：目标数据库已有数据，拒绝覆盖或重复迁移
+java.lang.IllegalArgumentException: 目标数据库已有数据，拒绝覆盖或重复迁移
+	at com.sims.service.CsvImportService.lambda$importInto$14(CsvImportService.java:52)
+	at com.sims.dao.jdbc.DerbyDatabase.transaction(DerbyDatabase.java:114)
+	at com.sims.dao.DaoFactory.transaction(DaoFactory.java:55)
+	at com.sims.service.CsvImportService.importInto(CsvImportService.java:47)
+	at com.sims.App.main(App.java:38)

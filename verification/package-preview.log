@@ -1,0 +1,50 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< com.sims:student-information-system >-----------------
+[INFO] Building student-information-system 2.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.4.0:resources (default-resources) @ student-information-system ---
+[INFO] Copying 3 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ student-information-system ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 79 source files with javac [debug release 21] to target\classes
+[INFO] 
+[INFO] --- resources:3.4.0:testResources (default-testResources) @ student-information-system ---
+[INFO] skip non existing resourceDirectory C:\Users\30327\Desktop\ѧ����Ϣ����ϵͳ��ҵ\student-information-management-system-project-2\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ student-information-system ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 8 source files with javac [debug release 21] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ student-information-system ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.5.0:jar (default-jar) @ student-information-system ---
+[INFO] Building jar: C:\Users\30327\Desktop\ѧ����Ϣ����ϵͳ��ҵ\student-information-management-system-project-2\target\student-information-system.jar
+[INFO] 
+[INFO] --- shade:3.6.0:shade (default) @ student-information-system ---
+[INFO] Including com.formdev:flatlaf:jar:3.7 in the shaded jar.
+[INFO] Including org.apache.derby:derby:jar:10.17.1.0 in the shaded jar.
+[INFO] Including org.apache.derby:derbyshared:jar:10.17.1.0 in the shaded jar.
+[WARNING] derby-10.17.1.0.jar, flatlaf-3.7.jar define 1 overlapping resource: 
+[WARNING]   - META-INF/LICENSE
+[WARNING] derby-10.17.1.0.jar, derbyshared-10.17.1.0.jar, flatlaf-3.7.jar, student-information-system.jar define 1 overlapping resource: 
+[WARNING]   - META-INF/MANIFEST.MF
+[WARNING] maven-shade-plugin has detected that some files are
+[WARNING] present in two or more JARs. When this happens, only one
+[WARNING] single version of the file is copied to the uber jar.
+[WARNING] Usually this is not harmful and you can skip these warnings,
+[WARNING] otherwise try to manually exclude artifacts based on
+[WARNING] mvn dependency:tree -Ddetail=true and the above output.
+[WARNING] See https://maven.apache.org/plugins/maven-shade-plugin/
+[INFO] Replacing original artifact with shaded artifact.
+[INFO] Replacing C:\Users\30327\Desktop\ѧ����Ϣ����ϵͳ��ҵ\student-information-management-system-project-2\target\student-information-system.jar with C:\Users\30327\Desktop\ѧ����Ϣ����ϵͳ��ҵ\student-information-management-system-project-2\target\student-information-system-2.0.0-shaded.jar
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.549 s
+[INFO] Finished at: 2026-10-21T18:25:36+08:00
+[INFO] ------------------------------------------------------------------------

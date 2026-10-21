@@ -1,96 +1,74 @@
-# 学生信息管理系统 Student Information Management System
+# 学生信息管理系统 Assignment 2
 
-COMP603/ENSE600 Program Design & Construction（CJLU 2026）· 选题：学生信息管理系统（Category A）
+本项目直接扩展用户于2026-10-21提供的第一部分代码，完整保留学生、课程、成绩、选课、奖惩、班级六个业务模块，以及仪表盘与报表。接入之前已确认的侧栏界面与 Derby 配置，并适配第一部分新增的字段和功能。第一部分原件保持不变。
 
-一个标准 Maven 项目，采用 **分层架构（UI → Service → DAO → File）** 的 Java 应用，同时提供 **Swing GUI** 与 **CUI 控制台** 两套界面（覆盖 Project 1 的 1.3 Software CUI Implementation，并为 Project 2 的 GUI 阶段打底）。
+## 先看效果
 
----
+**双击本文件夹中的 `预览第二部分.cmd`。** 首次启动会自动创建 Derby 并从 `sample-csv/` 导入第一部分提供的数据：90名学生、10门课程、900条选课、854条成绩、9个班级和7条奖惩。之后使用同一个数据库，**不会重复导入或覆盖已有数据**。全部修改都保存到本项目 `data/derby-project2/`，不会回写第一部分附件。
 
-## 1. 功能模块（对应需求分组）
+运行环境为 **JDK 21 或更新版本**。已经包含打包好的 `target/student-information-system.jar`，运行时无需 Maven、手动添加 JAR、数据库服务或手动建表。自行重新构建时需要 Maven，并在第一次构建时下载依赖。
 
-| 模块 | 功能 |
-| --- | --- |
-| **学生管理** | 学生基础信息（学号、姓名、性别、民族、政治面貌、出生日期、专业、班级、学院、联系方式、入学年份、学籍状态）；增加/修改/删除学生（删除需原因 + 审计日志）；**按 学院→专业→班级 级联下拉查询** |
-| **成绩管理** | 成绩明细、绩点/学分折算；录入/修改/删除成绩；**按 学院/专业/班级 + 学期 查询**；学期对比、成绩总体涨幅、绩点折算表 |
-| **课程管理** | 课程明细、学期课表、新增/修改/删除课程；**按 授课学院 + 学期 查询** |
-| **学生课程** | 选课登记、切换已修/未修、取消选课、学分统计；**按 学院/专业/班级 + 学期 查询选课** |
-| **奖惩信息** | 处分 / 奖学金 / 竞赛获奖 三类记录的增删改查；**按 学院/专业/班级 + 类型/学年 查询** |
-| **班级概览** | 按班级查看班主任 / 辅导员 / 联系电话，并列出该班学生名单（学号 / 姓名 / 性别 / 联系方式） |
+`start-gui.cmd` 启动普通界面，只创建空库，不填充样例；已有预览数据时可直接继续使用。`start-cui.cmd` 保留 CUI，默认使用独立 CSV 数据目录。关闭程序后重开，数据仍保留。请不要同时打开两个进程访问同一 Derby Embedded 数据库。
 
-> 说明：上表为 **Project 1 的 CUI 功能**。GUI（仪表盘、报表与导出、数据浏览等）属于 Project 2，相关 Swing 面板代码已存在，但 Project 1 报告与实现以 CUI 为准。搜索统一采用「编号选择菜单（级联下拉）」，不再使用打字搜索。
+## 构建与命令
 
-### 绩点折算规则（五分制）
-```
-[90,100] → 4.0 + (score-90)/10      [80,90) → 3.0 + (score-80)/10
-[70,80)  → 2.0 + (score-70)/10      [60,70) → 1.0 + (score-60)/10
-<60 → 0.0
-GPA = Σ(绩点×学分) / Σ(学分)（仅统计有成绩的课程）
-```
+在当前文件夹打开终端：
 
----
-
-## 2. 项目结构（分层架构）
-
-```
-student-information-system/
-├── pom.xml                     # Maven 配置（Java 11，零外部运行依赖）
-└── src/
-    ├── main/java/com/sims/
-    │   ├── App.java            # 入口：GUI（默认）/ cui 参数启动控制台
-    │   ├── model/              # 模型层：Person(抽象) → Student、Course、Grade、Enrollment、DeleteRecord、CreditStats、GroupStats、RewardPunishment、ClassInfo
-    │   ├── dao/                # 数据访问层：接口（含 update，补全 CRUD）+ DaoFactory（工厂/单例）
-    │   │   └── impl/           # FileXxxDao（CSV 文件持久化，AbstractFileDao 模板方法）
-    │   ├── service/            # 业务层：StudentService、CourseService、GradeService、EnrollmentService、
-    │   │                       #   RewardPunishmentService、ClassInfoService、ReportService(报表/导出)、
-    │   │                       #   GpaPolicy(接口)+FivePointGpaPolicy(策略)、DataInitializer
-    │   ├── util/               # CsvUtil、DataDir、CsvExporter(导出)
-    │   └── ui/
-    │       ├── gui/            # Swing：MainFrame（7 个标签页）+ chart（柱状图/折线图/饼图）  —— Project 2
-    │       │   └── panel/      # Dashboard、Student、Grade、Course、Enrollment、Report、DataBrowse
-    │       └── cui/            # 控制台：ConsoleApp（Project 1 · 1.3 CUI 实现，级联下拉查询）
-    └── test/java/com/sims/     # JUnit 4：10 个用例（GPA 折算、增删校验、级联删除、学分统计等）
-```
-
-设计要点：接口抽象（`GpaPolicy`、各 `XxxDao`）、抽象类（`Person`、`AbstractFileDao`）、继承多态（`Student extends Person`）、DAO/策略/工厂/单例模式、SOLID（依赖倒置——换 Derby 只需改 `DaoFactory`）、面向接口编程。
-
----
-
-## 3. 构建与运行（无需任何手动配置）
-
-环境要求：JDK 11+、Maven 3.6+。
-
-```bash
-# 1) 编译 + 测试
+```powershell
+mvn clean package
 mvn test
-
-# 2) 打包可运行 jar
-mvn -DskipTests package
-
-# 3) 运行 GUI（默认）
-java -jar target/student-information-system-1.0.0.jar
-# 或：mvn exec:java
-
-# 4) 运行 CUI 控制台（1.3）
-java -jar target/student-information-system-1.0.0.jar cui
+java -jar target/student-information-system.jar preview
+java -jar target/student-information-system.jar gui
+java -jar target/student-information-system.jar cui
 ```
 
-首次运行自动写入演示数据（6 名学生、10 门课程、3 个班级、3 条奖惩记录、三个学期成绩），开箱即用。
-数据持久化于运行目录 `data/` 下：`students.csv`、`classes.csv`、`courses.csv`、`grades.csv`、`enrollments.csv`、`reward_punishments.csv`、`delete_log.csv`（UTF-8，竖线分隔，含表头，可直接用 Excel 打开核对）。
+可选命令：
 
----
+```powershell
+# 建空库；无需启动数据库服务
+java -jar target/student-information-system.jar init
+# 明确将指定第一部分CSV目录导入全空目标库
+java -jar target/student-information-system.jar migrate sample-csv
+# 用单独的演示库；不会影响默认数据库
+java -Dsims.db=data/video-db -jar target/student-information-system.jar preview
+# 用CUI验证同一Derby业务
+java -Dsims.storage=derby -jar target/student-information-system.jar cui
+```
 
-## 4. 验证情况
+`-Dsims.db`、`-Dsims.storage` 等 JVM 选项放在 `-jar` 前。数据迁移拒绝已有数据、非法表头/字段数、重复主键或无效关联；整体失败时回滚。正常界面启动不依赖样例数据，删除 `sample-csv` 后仍可创建空库进行新增。
 
-- `mvn test`：10 个 JUnit 用例全部通过（GpaPolicyTest 3 个、ServiceTest 7 个）。
-- CUI 冒烟：学生课程学分概览、成绩明细等流程正常，非法输入有提示、任意层级可返回/退出。
-- GUI：仪表盘 / 学生管理 / 成绩管理 / 课程管理 / 学生课程 / 报表与导出 / 数据浏览七个标签页渲染正常；
-  成绩柱状图、变化折线图弹窗数据与表内数据一致（张伟：GPA 3.41、三学期均分 86 → 83.25 → 86、涨幅 +0）。
+## 本轮整合内容
 
----
+| 第一部分内容 | 第二部分扩展 |
+|---|---|
+| 学生完整档案，包括民族、政治面貌、出生日期、学籍状态 | 12字段完整映射到Derby；旧8字段编辑接口也不会清空新增字段 |
+| 学生、课程、成绩、选课、奖惩、班级六模块 | 所有模块均有JDBC DAO和实际持久化；班级GUI补齐新增、编辑、删除资料 |
+| 按学院→专业→班级筛选 | 保留级联选择，修复父级变化后遗留无效选项的问题 |
+| 五分制GPA、算术均分、已修/未修统计 | 保留原口径，保护已关联课程的学分/类别/学期 |
+| CSV文件读写与CUI | 保留；CSV转义、原子替换及失败恢复沿用之前完善内容 |
+| 原Swing基础界面 | 统一浅色FlatLaf和深色侧栏；八个页面、换行工具栏、空态、宽表横向滚动 |
+| 原成绩修改 | 新增必填更正原因、原分/新分/原因/时间审计，并与成绩变更在同一事务内保存 |
+| 原文件数据 | 一次性完整迁移；自动升级已有数据库v1/v2至v3；不覆盖未知结构 |
+| 报表与导出 | 数据从业务服务读取Derby；六张业务表导出，保留扩展字段，逗号CSV带UTF-8 BOM和转义 |
 
-## 5. 下一步（Project 2 衔接点）
+## 验证证据
 
-- Project 1 已完成 CUI + File I/O 持久化，**不涉及数据库**。Project 2 再接入 Apache Derby Embedded + JDBC：DAO 接口已抽象（含 `update`），届时实现各 `XxxDao` 的 JDBC 版并在 `DaoFactory` 中切换即可，上层 Service/UI 无需改动（依赖倒置）；
-- 补充设计模式（Observer 刷新联动、Mediator 等）与更多 JUnit 用例（≥5 覆盖数据库操作与 update）；
-- 登录界面与多用户角色权限（管理员/教师/学生）作为后续加分项；
-- 初始化 Git 仓库，按功能增量提交（Project 2 评分项）。
+- JUnit **4.13.2，72项通过**，覆盖数据库、关键业务、完整迁移、回滚、文件和导出。见 [最终构建日志](verification/maven-final-build.log)。
+- 实际Swing检查八个页面、默认/最小窗口、空库六模块新增、非法学期修正、学生编辑、带原因的成绩更正与重启。见 [界面日志](verification/gui-smoke.log) 和 [截图目录](verification/ui/)。
+- 独立Java进程检查初始化、迁移、重复迁移拒绝、修改、重启查询、CUI EOF与正常退出，共7项。见 [结果](verification/processes/results.json)。
+- 测试使用临时数据库，不接触第一部分附件或正式库。当前检查未覆盖大数据性能、所有操作组合或各平台原生DPI。
+
+## 阅读材料
+
+- [第二部分整合与改动报告](reports/第二部分整合与改动报告-2026-10-21.md)
+- [PDF技术报告](reports/第二部分整合与改动报告-2026-10-21.pdf)
+- [架构与第一部分衔接](docs/architecture-project2.md)
+- [评分标准逐项检查及未完成材料](docs/rubric-checklist.md)
+- [真实AI协作日志](docs/ai-usage-log.md)
+- [五分钟演示提纲](docs/demo-outline.md)
+
+## Git与正式提交
+
+当前目录有独立 `.git` 和真实阶段提交。提交作者如实标注为AI辅助工具，不等于两位学生的个人贡献。尚未推送 GitHub；此前私有仓库访问问题仍需解决。之后请在自己的实际开发提交中记录本人工作，不要改写作者或伪造历史。
+
+代码与技术材料已完成本轮整合。正式提交前仍需两位学生的真实贡献报告、学生独立分析和声明、GitHub同步以及不超过5分钟的视频。技术报告不是已经填写完毕的课程最终报告。正式提交命名以老师规定的小组号与学号为准，交接包名称不代替正式提交文件名。
