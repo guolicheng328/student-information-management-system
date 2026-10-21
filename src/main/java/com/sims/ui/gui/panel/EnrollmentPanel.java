@@ -111,7 +111,7 @@ public class EnrollmentPanel extends JPanel {
         left.setBackground(UiTheme.PANEL_BG);
         left.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
-        JPanel summary = new JPanel(new GridLayout(3, 3, 8, 6));
+        JPanel summary = new JPanel(new GridLayout(0, 3, 8, 6));
         summary.setBackground(UiTheme.PANEL_BG);
         summary.setBorder(BorderFactory.createTitledBorder("总体概览（学分）"));
         summary.add(label("已修必修："));

@@ -17,7 +17,8 @@ assert "BUILD SUCCESS" in (root/"verification/maven-final-build.log").read_text(
 assert "PASS empty-store GUI six-module creation, validation recovery, edits, correction audit and Derby restart" in (root/"verification/gui-smoke.log").read_text(encoding="utf-8",errors="replace")
 process=json.loads((root/"verification/processes/results.json").read_text(encoding="utf-8"))
 assert len(process["checks"])==7
-history=subprocess.check_output(["git","log","-3","--format=%h %an: %s"],cwd=root,encoding="utf-8").strip()
+history=subprocess.check_output(["git","log","--reverse","--format=%h %an: %s"],cwd=root,encoding="utf-8").strip()
+history="\n".join(history.splitlines()[:3])
 proof=root/"verification/junit"
 proof.mkdir(exist_ok=True)
 for f in (root/"target/surefire-reports").glob("com.sims.*.txt"):shutil.copy2(f,proof/f.name)
