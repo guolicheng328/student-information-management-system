@@ -1,0 +1,7 @@
+/target/
+/data/
+/derby.log
+*.lck
+.idea/
+*.iml
+__pycache__/
