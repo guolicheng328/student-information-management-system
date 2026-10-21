@@ -34,6 +34,7 @@ public class DashboardPanel extends JPanel {
 
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
 
+    private final UiKit.Loader loader=new UiKit.Loader();
     private final Services services;
 
     private final JLabel cardStudents = value();
@@ -113,27 +114,29 @@ public class DashboardPanel extends JPanel {
 
     // ============ 刷新 ============
 
+    private record DashboardView(int students,int courses,int grades,double gpa,double score,double completion,
+            Map<String,Integer> distribution,Map<String,Integer> passFail,List<GroupStats> majors,List<GroupStats> classes,
+            List<GroupStats> colleges,Map<String,Double> trend,Map<String,Integer> genders,Map<String,Integer> rewards,Map<String,Integer> sizes) { }
     private void refresh() {
-        cardStudents.setText(String.valueOf(services.reportService().studentCount()));
-        cardCourses.setText(String.valueOf(services.reportService().courseCount()));
-        cardGrades.setText(String.valueOf(services.reportService().gradeCount()));
-        cardGpa.setText(FMT.format(services.reportService().overallAverageGpa()));
-        cardScore.setText(FMT.format(services.reportService().overallAverageScore()));
-        cardCompletion.setText(FMT.format(services.reportService().overallCompletionRate() * 100) + "%");
-
-        chartGrid.removeAll();
-        chartGrid.add(chartCard("成绩分布直方图", histogram()));
-        chartGrid.add(chartCard("及格率占比", pie()));
-        chartGrid.add(chartCard("各专业平均分", bar("各专业平均分", scoreMap(services.reportService().statsByMajor()), "平均分", UiTheme.PRIMARY)));
-        chartGrid.add(chartCard("各专业平均 GPA", bar("各专业平均 GPA", gpaMap(services.reportService().statsByMajor()), "GPA", UiTheme.GREEN)));
-        chartGrid.add(chartCard("各班级平均分", bar("各班级平均分", scoreMap(services.reportService().statsByClass()), "平均分", UiTheme.ACCENT)));
-        chartGrid.add(chartCard("各学院平均分", bar("各学院平均分", scoreMap(services.reportService().statsByCollege()), "平均分", UiTheme.PRIMARY_DARK)));
-        chartGrid.add(chartCard("全体学期均分走势", trend()));
-        chartGrid.add(chartCard("学生性别分布", ChartKit.pie("学生性别分布", services.reportService().studentGenderDistribution())));
-        chartGrid.add(chartCard("奖惩类型分布", ChartKit.pie("奖惩类型分布", services.reportService().rewardsByType())));
-        chartGrid.add(chartCard("各班级学生人数", ChartKit.bar("各班级学生人数", services.reportService().studentsByClass(), UiTheme.PRIMARY)));
-        chartGrid.revalidate();
-        chartGrid.repaint();
+        loader.load(this,() -> services.transaction(() -> new DashboardView(services.reportService().studentCount(),services.reportService().courseCount(),services.reportService().gradeCount(),
+                services.reportService().overallAverageGpa(),services.reportService().overallAverageScore(),services.reportService().overallCompletionRate(),
+                services.reportService().scoreDistribution(),services.reportService().passFail(),services.reportService().statsByMajor(),services.reportService().statsByClass(),services.reportService().statsByCollege(),
+                services.gradeService().averageBySemester(null),services.reportService().studentGenderDistribution(),services.reportService().rewardsByType(),services.reportService().studentsByClass())),view -> {
+            cardStudents.setText(String.valueOf(view.students()));cardCourses.setText(String.valueOf(view.courses()));cardGrades.setText(String.valueOf(view.grades()));
+            cardGpa.setText(FMT.format(view.gpa()));cardScore.setText(FMT.format(view.score()));cardCompletion.setText(FMT.format(view.completion()*100)+"%");
+            chartGrid.removeAll();
+            chartGrid.add(chartCard("成绩分布",ChartKit.bar("成绩分布",view.distribution(),UiTheme.PRIMARY)));
+            chartGrid.add(chartCard("及格成绩占比",ChartKit.pie("及格成绩占比",view.passFail())));
+            chartGrid.add(chartCard("各专业平均分",bar("各专业平均分",scoreMap(view.majors()),"平均分",UiTheme.PRIMARY)));
+            chartGrid.add(chartCard("各专业平均 GPA",bar("各专业平均 GPA",gpaMap(view.majors()),"GPA",UiTheme.GREEN)));
+            chartGrid.add(chartCard("各班级平均分",bar("各班级平均分",scoreMap(view.classes()),"平均分",UiTheme.ACCENT)));
+            chartGrid.add(chartCard("各学院平均分",bar("各学院平均分",scoreMap(view.colleges()),"平均分",UiTheme.PRIMARY_DARK)));
+            chartGrid.add(chartCard("学期均分走势",new LineChartPanel("学期均分走势",new ArrayList<>(view.trend().keySet()),new ArrayList<>(view.trend().values()))));
+            chartGrid.add(chartCard("学生性别分布",ChartKit.pie("学生性别分布",view.genders())));
+            chartGrid.add(chartCard("奖惩类型分布",ChartKit.pie("奖惩类型分布",view.rewards())));
+            chartGrid.add(chartCard("各班级学生人数",ChartKit.bar("各班级学生人数",view.sizes(),UiTheme.PRIMARY)));
+            chartGrid.revalidate();chartGrid.repaint();
+        });
     }
 
     private JPanel chartCard(String title, JComponent chart) {
@@ -202,4 +205,5 @@ public class DashboardPanel extends JPanel {
         }
         return m;
     }
+    public void refreshView() { refresh(); }
 }

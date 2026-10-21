@@ -43,6 +43,7 @@ public class GradePanel extends JPanel {
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
     private static final String ALL = "全部学期";
 
+    private final UiKit.Loader loader=new UiKit.Loader();
     private final Services services;
     private final ScopeFilterBar scopeBar;
     private final JComboBox<String> studentCombo = new JComboBox<>();
@@ -85,10 +86,8 @@ public class GradePanel extends JPanel {
 
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        bar.add(new JLabel("学生："));
-        bar.add(studentCombo);
-        bar.add(new JLabel("学期："));
-        bar.add(semesterCombo);
+        bar.add(UiKit.field("学生：",studentCombo));
+        bar.add(UiKit.field("学期：",semesterCombo));
 
         JButton save = UiKit.button("录入成绩");
         save.addActionListener(e -> showSaveDialog());
@@ -97,10 +96,12 @@ public class GradePanel extends JPanel {
         JButton edit = UiKit.button("修改成绩", UiTheme.GREEN);
         edit.addActionListener(e -> showEditDialog());
         bar.add(edit);
+        JButton history=UiKit.ghostButton("更正记录");history.addActionListener(e -> showCorrectionHistory());bar.add(history);
 
         JButton del = UiKit.button("删除成绩", UiTheme.RED);
         del.addActionListener(e -> deleteSelected());
         bar.add(del);
+        UiKit.requireSelection(table,edit,del);
 
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> refresh());
@@ -112,12 +113,9 @@ public class GradePanel extends JPanel {
         statGpa.setFont(UiTheme.FONT_BOLD);
         statAvg.setFont(UiTheme.FONT_BOLD);
         statCredit.setFont(UiTheme.FONT_BOLD);
-        bar.add(new JLabel("  GPA："));
-        bar.add(statGpa);
-        bar.add(new JLabel("  平均分："));
-        bar.add(statAvg);
-        bar.add(new JLabel("  已获学分："));
-        bar.add(statCredit);
+        bar.add(UiKit.field("  GPA：",statGpa));
+        bar.add(UiKit.field("  平均分：",statAvg));
+        bar.add(UiKit.field("  已获学分：",statCredit));
         wrap.add(bar);
         return wrap;
     }
@@ -185,38 +183,22 @@ public class GradePanel extends JPanel {
         return sel == null || ALL.equals(sel.toString()) ? null : sel.toString();
     }
 
+    private record GradeView(java.util.List<Object[]> rows,double gpa,double average,double credits) { }
     private void refresh() {
-        model.setRowCount(0);
-        String sid = selectedStudentId();
-        if (sid.isEmpty()) {
-            statGpa.setText("—");
-            statAvg.setText("—");
-            statCredit.setText("—");
-            return;
-        }
-        List<Grade> grades = services.gradeService().getByStudent(sid);
-        if (selectedSemester() != null) {
-            grades = grades.stream().filter(g -> g.getSemester().equals(selectedSemester()))
-                    .collect(Collectors.toList());
-        }
-        for (Grade g : grades) {
-            Course c = services.courseService().findById(g.getCourseId()).orElse(null);
-            double gp = services.gradeService().toGradePoint(g.getScore());
-            double cp = c == null ? 0 : gp * c.getCredit();
-            model.addRow(new Object[]{
-                    g.getSemester(),
-                    g.getCourseId(),
-                    c == null ? g.getCourseId() : c.getCourseName(),
-                    c == null ? 0.0 : c.getCredit(),
-                    g.getScore(),
-                    gp,
-                    cp,
-                    g.isPass() ? "通过" : "不及格"
-            });
-        }
-        statGpa.setText(FMT.format(services.gradeService().gpa(sid)));
-        statAvg.setText(FMT.format(services.gradeService().averageScore(sid)));
-        statCredit.setText(FMT.format(services.gradeService().earnedCredits(sid)));
+        String sid=selectedStudentId(),semester=selectedSemester();model.setRowCount(0);
+        loader.load(this,() -> services.transaction(() -> {
+            java.util.List<Object[]> rows=new java.util.ArrayList<>();
+            for (Grade g:services.gradeService().getByStudent(sid)) {
+                if (semester!=null && !semester.equals(g.getSemester())) continue;
+                Course c=services.courseService().findById(g.getCourseId()).orElse(null);
+                double credit=c==null?0:c.getCredit(),point=services.gradeService().toGradePoint(g.getScore());
+                rows.add(new Object[]{g.getSemester(),g.getCourseId(),c==null?g.getCourseId():c.getCourseName(),credit,g.getScore(),point,credit*point,g.isPass()?"通过":"不及格"});
+            }
+            return new GradeView(rows,services.gradeService().gpa(sid),services.gradeService().averageScore(sid),services.gradeService().earnedCredits(sid));
+        }),view -> {
+            model.setRowCount(0);view.rows().forEach(model::addRow);
+            statGpa.setText(FMT.format(view.gpa()));statAvg.setText(FMT.format(view.average()));statCredit.setText(FMT.format(view.credits()));
+        });
     }
 
     // ============ 录入 / 删除 ============
@@ -224,7 +206,7 @@ public class GradePanel extends JPanel {
     private void showSaveDialog() {
         JDialog dialog = new JDialog((JFrame) null, "录入成绩", true);
         dialog.setLayout(new BorderLayout());
-        JPanel form = new JPanel(new GridLayout(5, 2, 8, 8));
+        JPanel form = new JPanel(new GridLayout(6, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
 
         JTextField sid = new JTextField(selectedStudentId());
@@ -233,7 +215,7 @@ public class GradePanel extends JPanel {
         for (Course c : services.courseService().getAll()) {
             courseCombo.addItem(c.getCourseId() + "  " + c.getCourseName() + "（" + c.getCredit() + "学分）");
         }
-        JComboBox<String> semCombo = new JComboBox<>();
+        JComboBox<String> semCombo = UiKit.semesterBox(services.courseService().allSemesters());
         List<String> sems = services.courseService().allSemesters();
         if (sems.isEmpty()) {
             sems = services.gradeService().allSemesters();
@@ -246,6 +228,7 @@ public class GradePanel extends JPanel {
         }
         JTextField score = new JTextField();
 
+        UiKit.linkCoursesToSemester(courseCombo,semCombo,services.courseService().getAll());
         form.add(new JLabel("学号"));
         form.add(sid);
         form.add(new JLabel("课程"));
@@ -267,15 +250,22 @@ public class GradePanel extends JPanel {
             String courseId = cSel.toString().split("\\s+")[0];
             try {
                 double s = Double.parseDouble(score.getText().trim());
-                services.gradeService().saveGrade(sid.getText(), courseId,
-                        semCombo.getSelectedItem() == null ? "" : semCombo.getSelectedItem().toString(), s);
+
+                String input0=sid.getText();
+                String input1=UiKit.semesterValue(semCombo);
+                UiKit.save(dialog,ok,() -> {
+                    if (services.gradeService().findGrade(input0,courseId,input1).isPresent()) throw new IllegalArgumentException("此成绩已存在，请使用修改成绩并填写更正原因");
+                    services.gradeService().saveGrade(input0, courseId,
+                        input1, s); return null; },() -> {
                 dialog.dispose();
                 reloadCombos();
                 refresh();
+
+                });
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog, "成绩必须是数字", "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,"成绩必须是数字");
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,ex.getMessage());
             }
         });
         JButton cancel = UiKit.ghostButton("取消");
@@ -283,6 +273,7 @@ public class GradePanel extends JPanel {
         footer.add(ok);
         footer.add(cancel);
 
+        UiKit.prepareForm(dialog,form);
         dialog.add(form, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.pack();
@@ -323,7 +314,7 @@ public class GradePanel extends JPanel {
 
         JDialog dialog = new JDialog((JFrame) null, "修改成绩", true);
         dialog.setLayout(new BorderLayout());
-        JPanel form = new JPanel(new GridLayout(5, 2, 8, 8));
+        JPanel form = new JPanel(new GridLayout(6, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
 
         JTextField sidField = new JTextField(sid);
@@ -333,6 +324,7 @@ public class GradePanel extends JPanel {
         JTextField semField = new JTextField(semester);
         semField.setEditable(false);
         JTextField score = new JTextField(FMT.format(oldScore));
+        JTextField reason = new JTextField();
 
         form.add(new JLabel("学号"));
         form.add(sidField);
@@ -344,6 +336,7 @@ public class GradePanel extends JPanel {
         form.add(new JLabel(FMT.format(oldScore) + " 分"));
         form.add(new JLabel("新成绩（0-100）*"));
         form.add(score);
+        form.add(new JLabel("更正原因 *")); form.add(reason);
 
         JPanel footer = new JPanel(UiKit.flowLeft());
         footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
@@ -357,15 +350,20 @@ public class GradePanel extends JPanel {
                         "覆盖确认", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
                     return;
                 }
-                services.gradeService().updateGrade(sid, courseId, semester, newScore);
+
+                
+                String correctionReason=reason.getText();
+                UiKit.save(dialog,ok,() -> { services.gradeService().correctGrade(sid, courseId, semester, newScore,correctionReason); return null; },() -> {
                 dialog.dispose();
                 reloadCombos();
                 refresh();
                 JOptionPane.showMessageDialog(this, "已修改成绩记录", "修改成功", JOptionPane.INFORMATION_MESSAGE);
+
+                });
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog, "成绩必须是数字", "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,"成绩必须是数字");
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,ex.getMessage());
             }
         });
         JButton cancel = UiKit.ghostButton("取消");
@@ -373,6 +371,7 @@ public class GradePanel extends JPanel {
         footer.add(ok);
         footer.add(cancel);
 
+        UiKit.prepareForm(dialog,form);
         dialog.add(form, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.pack();
@@ -484,5 +483,15 @@ public class GradePanel extends JPanel {
         dialog.setSize(840, 500);
         dialog.setLocationRelativeTo(getTopLevelAncestor());
         dialog.setVisible(true);
+    }
+    public void refreshView() { reloadCombos(); refresh(); }
+    private void showCorrectionHistory() {
+        String sid=selectedStudentId();
+        if (sid.isEmpty()) { javax.swing.JOptionPane.showMessageDialog(this,"请先选择学生");return; }
+        var rows=services.gradeService().changes(sid);
+        DefaultTableModel history=UiKit.tableModel(new String[]{"学号","课程编号","学期","原成绩","新成绩","原因","时间"});
+        for (var c:rows) history.addRow(new Object[]{c.studentId(),c.courseId(),c.semester(),c.oldScore(),c.newScore(),c.reason(),c.changedAt()});
+        JDialog dialog=new JDialog(javax.swing.SwingUtilities.getWindowAncestor(this),"成绩更正记录",java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.add(UiKit.scroll(UiKit.table(history)));dialog.setSize(980,420);dialog.setLocationRelativeTo(this);dialog.setVisible(true);
     }
 }

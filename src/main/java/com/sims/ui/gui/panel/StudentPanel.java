@@ -53,6 +53,7 @@ public class StudentPanel extends JPanel {
     private final DefaultTableModel model = UiKit.tableModel(COLS, NUM_COLS);
     private final JTable table = UiKit.table(model);
 
+    private final UiKit.Loader loader=new UiKit.Loader();
     private int page = 1;
     private boolean desc = false;
 
@@ -64,6 +65,8 @@ public class StudentPanel extends JPanel {
         add(buildTop(), BorderLayout.NORTH);
         add(UiKit.scroll(table), BorderLayout.CENTER);
         UiKit.renderNumbers(table, NUM_COLS);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        for (int c=0;c<table.getColumnCount();c++) table.getColumnModel().getColumn(c).setPreferredWidth(c==6||c==8?180:c==0?135:110);
         scopeBar.setOnChange(this::refresh);
         refresh();
     }
@@ -82,8 +85,7 @@ public class StudentPanel extends JPanel {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(scopeBar);
-        bar.add(new JLabel("性别："));
-        bar.add(genderCombo);
+        bar.add(UiKit.field("性别：",genderCombo));
         JButton search = UiKit.button("查询");
         search.addActionListener(e -> {
             page = 1;
@@ -113,6 +115,7 @@ public class StudentPanel extends JPanel {
         JButton del = UiKit.button("删除学生信息", UiTheme.RED);
         del.addActionListener(e -> showDeleteDialog());
         bar.add(del);
+        UiKit.requireSelection(table,edit,del);
         JButton log = UiKit.ghostButton("删除记录（审计）");
         log.addActionListener(e -> showDeleteLog());
         bar.add(log);
@@ -128,8 +131,7 @@ public class StudentPanel extends JPanel {
     private JPanel row3() {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        bar.add(new JLabel("排序："));
-        bar.add(sortCombo);
+        bar.add(UiKit.field("排序：",sortCombo));
         orderButton.addActionListener(e -> {
             desc = !desc;
             orderButton.setText(desc ? "降序" : "升序");
@@ -202,27 +204,27 @@ public class StudentPanel extends JPanel {
     }
 
     private void refresh() {
-        List<Student> list = sortedFiltered();
-        int total = list.size();
-        int totalPages = pageSize() <= 0 ? 1 : (int) Math.ceil(total / (double) pageSize());
-        if (page < 1) {
-            page = 1;
-        }
-        if (page > totalPages) {
-            page = totalPages;
-        }
-        int from = pageSize() <= 0 ? 0 : (page - 1) * pageSize();
-        int to = pageSize() <= 0 ? total : Math.min(total, from + pageSize());
-
+        String college=scopeBar.selectedCollege(),major=scopeBar.selectedMajor(),clazz=scopeBar.selectedClass(),gender=selectedGender();
+        String sort=java.util.Objects.toString(sortCombo.getSelectedItem(),"学号");
+        int size=pageSize(),requested=page;boolean reverse=desc;
         model.setRowCount(0);
-        for (int i = from; i < to; i++) {
-            Student s = list.get(i);
-            model.addRow(new Object[]{s.getId(), s.getName(), s.getGender(), s.getEthnicity(),
-                    s.getPoliticalStatus(), s.getBirthDate(), s.getMajor(), s.getClassName(),
-                    s.getCollege(), s.getPhone(), s.getEnrollYear(), s.getEnrollmentStatus(),
-                    services.gradeService().gpa(s.getId()), services.gradeService().averageScore(s.getId())});
-        }
-        pageLabel.setText("第 " + page + " / " + totalPages + " 页（共 " + total + " 人）");
+        loader.load(this,() -> services.transaction(() -> {
+            java.util.List<Object[]> rows=new java.util.ArrayList<>();
+            for (Student value:services.studentService().filterByGroup(college,major,clazz)) {
+                if (gender!=null && !gender.equals(value.getGender())) continue;
+                rows.add(new Object[]{value.getId(),value.getName(),value.getGender(),value.getEthnicity(),value.getPoliticalStatus(),value.getBirthDate(),value.getMajor(),value.getClassName(),value.getCollege(),value.getPhone(),value.getEnrollYear(),value.getEnrollmentStatus(),services.gradeService().gpa(value.getId()),services.gradeService().averageScore(value.getId())});
+            }
+            int column=java.util.Arrays.asList(COLS).indexOf(sort);
+            java.util.Comparator<Object[]> order=(a,b) -> column>=12?Double.compare(((Number)a[column]).doubleValue(),((Number)b[column]).doubleValue()):java.util.Objects.toString(a[Math.max(0,column)],"").compareTo(java.util.Objects.toString(b[Math.max(0,column)],""));
+            rows.sort(reverse?order.reversed():order);
+            return rows;
+        }),rows -> {
+            int total=rows.size(),pages=size<=0?1:Math.max(1,(total+size-1)/size);
+            page=Math.max(1,Math.min(requested,pages));
+            int from=size<=0?0:(page-1)*size,to=size<=0?total:Math.min(total,from+size);
+            model.setRowCount(0);for (int i=from;i<to;i++) model.addRow(rows.get(i));
+            pageLabel.setText("第 "+page+" / "+pages+" 页（共 "+total+" 人）");
+        });
     }
 
     private int pageSize() {
@@ -276,17 +278,32 @@ public class StudentPanel extends JPanel {
         JButton ok = UiKit.button("保存");
         ok.addActionListener(e -> {
             try {
-                services.studentService().addStudent(
-                        id.getText(), name.getText(), (String) gender.getSelectedItem(),
-                        ethnicity.getText(), (String) political.getSelectedItem(), birthDate.getText(),
-                        major.getText(), clazz.getText(), college.getText(), phone.getText(),
-                        year.getText(), (String) status.getSelectedItem());
+
+                String input0=id.getText();
+                String input1=name.getText();
+                Object input2=gender.getSelectedItem();
+                String input3=ethnicity.getText();
+                Object input4=political.getSelectedItem();
+                String input5=birthDate.getText();
+                String input6=major.getText();
+                String input7=clazz.getText();
+                String input8=college.getText();
+                String input9=phone.getText();
+                String input10=year.getText();
+                Object input11=status.getSelectedItem();
+                UiKit.save(dialog,ok,() -> { services.studentService().addStudent(
+                        input0, input1, (String) input2,
+                        input3, (String) input4, input5,
+                        input6, input7, input8, input9,
+                        input10, (String) input11); return null; },() -> {
                 dialog.dispose();
                 scopeBar.reloadAll();
                 page = 1;
                 refresh();
+
+                });
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,ex.getMessage());
             }
         });
         JButton cancel = UiKit.ghostButton("取消");
@@ -294,6 +311,7 @@ public class StudentPanel extends JPanel {
         footer.add(ok);
         footer.add(cancel);
 
+        UiKit.prepareForm(dialog,form);
         dialog.add(form, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.pack();
@@ -309,7 +327,7 @@ public class StudentPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要修改的学生", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        String id = (String) model.getValueAt(row, 0);
+        String id = (String) model.getValueAt(table.convertRowIndexToModel(row), 0);
 
         JDialog dialog = new JDialog((JFrame) null, "编辑 / 修改学生信息", true);
         dialog.setLayout(new BorderLayout());
@@ -351,18 +369,32 @@ public class StudentPanel extends JPanel {
         JButton ok = UiKit.button("保存修改");
         ok.addActionListener(e -> {
             try {
-                services.studentService().updateStudent(
-                        id, name.getText(), (String) gender.getSelectedItem(),
-                        ethnicity.getText(), (String) political.getSelectedItem(), birthDate.getText(),
-                        major.getText(), clazz.getText(), college.getText(), phone.getText(),
-                        year.getText(), (String) status.getSelectedItem());
+
+                String input0=name.getText();
+                Object input1=gender.getSelectedItem();
+                String input2=ethnicity.getText();
+                Object input3=political.getSelectedItem();
+                String input4=birthDate.getText();
+                String input5=major.getText();
+                String input6=clazz.getText();
+                String input7=college.getText();
+                String input8=phone.getText();
+                String input9=year.getText();
+                Object input10=status.getSelectedItem();
+                UiKit.save(dialog,ok,() -> { services.studentService().updateStudent(
+                        id, input0, (String) input1,
+                        input2, (String) input3, input4,
+                        input5, input6, input7, input8,
+                        input9, (String) input10); return null; },() -> {
                 dialog.dispose();
                 scopeBar.reloadAll();
                 refresh();
                 JOptionPane.showMessageDialog(this, "已修改学生【" + name.getText().trim() + "】的信息", "修改成功",
                         JOptionPane.INFORMATION_MESSAGE);
+
+                });
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,ex.getMessage());
             }
         });
         JButton cancel = UiKit.ghostButton("取消");
@@ -370,6 +402,7 @@ public class StudentPanel extends JPanel {
         footer.add(ok);
         footer.add(cancel);
 
+        UiKit.prepareForm(dialog,form);
         dialog.add(form, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.pack();
@@ -394,11 +427,14 @@ public class StudentPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要删除的学生", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        row=table.convertRowIndexToModel(row);
         String studentId = (String) model.getValueAt(row, 0);
         String studentName = (String) model.getValueAt(row, 1);
 
         JPanel p = new JPanel(new GridLayout(2, 1, 6, 10));
-        p.add(new JLabel("确定删除学生【" + studentName + "（" + studentId + "）】？其成绩与选课记录将一并删除。"));
+        var impact=services.studentService().deletionImpact(studentId);
+        long rewards=services.rewardPunishmentService().getAll().stream().filter(r -> studentId.equals(r.getStudentId())).count();
+        p.add(new JLabel("<html>确定删除学生【"+studentName+"（"+studentId+"）】？<br>将同时删除 "+impact.grades()+" 条成绩、"+impact.enrollments()+" 条选课、"+rewards+" 条奖惩；审计记录保留。</html>"));
         JComboBox<String> reasons = new JComboBox<>(DELETE_REASONS);
         JTextField detail = new JTextField(20);
         detail.setToolTipText("可补充说明");
@@ -441,4 +477,5 @@ public class StudentPanel extends JPanel {
         dialog.setLocationRelativeTo(getTopLevelAncestor());
         dialog.setVisible(true);
     }
+    public void refreshView() { scopeBar.reloadAll(); refresh(); }
 }

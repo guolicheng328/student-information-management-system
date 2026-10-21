@@ -33,6 +33,7 @@ public class RewardPunishmentPanel extends JPanel {
     private static final String[] COLS = {"编号", "学号", "姓名", "类型", "名称/奖项", "等级", "金额/学分", "学年", "日期", "事由/备注"};
     private static final String ALL = "全部";
 
+    private final UiKit.Loader loader=new UiKit.Loader();
     private final Services services;
     private final ScopeFilterBar scopeBar;
     private final JComboBox<String> typeCombo = new JComboBox<>();
@@ -64,10 +65,8 @@ public class RewardPunishmentPanel extends JPanel {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(scopeBar);
-        bar.add(new JLabel("类型："));
-        bar.add(typeCombo);
-        bar.add(new JLabel("学年："));
-        bar.add(yearCombo);
+        bar.add(UiKit.field("类型：",typeCombo));
+        bar.add(UiKit.field("学年：",yearCombo));
         JButton query = UiKit.button("查询");
         query.addActionListener(e -> refresh());
         bar.add(query);
@@ -86,6 +85,7 @@ public class RewardPunishmentPanel extends JPanel {
         JButton del = UiKit.button("删除奖惩记录", UiTheme.RED);
         del.addActionListener(e -> deleteSelected());
         bar.add(del);
+        UiKit.requireSelection(table,edit,del);
         JButton chart = UiKit.ghostButton("图表统计");
         chart.addActionListener(e -> showCharts());
         bar.add(chart);
@@ -132,16 +132,15 @@ public class RewardPunishmentPanel extends JPanel {
     }
 
     private void refresh() {
-        model.setRowCount(0);
-        List<RewardPunishment> list = services.rewardPunishmentService().queryByGroup(
-                scopeBar.selectedCollege(), scopeBar.selectedMajor(), scopeBar.selectedClass(),
-                selectedType(), selectedYear());
-        for (RewardPunishment r : list) {
-            Student s = services.studentService().findById(r.getStudentId()).orElse(null);
-            model.addRow(new Object[]{r.getId(), r.getStudentId(), s == null ? "" : s.getName(),
-                    r.getType(), r.getTitle(), r.getLevel(), r.getAmount(),
-                    r.getAcademicYear(), r.getDate(), r.getNote()});
-        }
+        String college=scopeBar.selectedCollege(),major=scopeBar.selectedMajor(),clazz=scopeBar.selectedClass(),type=selectedType(),year=selectedYear();model.setRowCount(0);
+        loader.load(this,() -> services.transaction(() -> {
+            java.util.List<Object[]> rows=new java.util.ArrayList<>();
+            for (RewardPunishment r:services.rewardPunishmentService().queryByGroup(college,major,clazz,type,year)) {
+                String name=services.studentService().findById(r.getStudentId()).map(Student::getName).orElse("");
+                rows.add(new Object[]{r.getId(),r.getStudentId(),name,r.getType(),r.getTitle(),r.getLevel(),r.getAmount(),r.getAcademicYear(),r.getDate(),r.getNote()});
+            }
+            return rows;
+        }),rows -> { model.setRowCount(0);rows.forEach(model::addRow); });
     }
 
     private void showCharts() {
@@ -201,14 +200,24 @@ public class RewardPunishmentPanel extends JPanel {
             }
             String sid = s.toString().split("\\s+")[0];
             try {
-                services.rewardPunishmentService().add(sid, (String) type.getSelectedItem(),
-                        title.getText(), level.getText(), amount.getText(),
-                        year.getText(), date.getText(), note.getText());
+
+                Object input0=type.getSelectedItem();
+                String input1=title.getText();
+                String input2=level.getText();
+                String input3=amount.getText();
+                String input4=year.getText();
+                String input5=date.getText();
+                String input6=note.getText();
+                UiKit.save(dialog,ok,() -> { services.rewardPunishmentService().add(sid, (String) input0,
+                        input1, input2, input3,
+                        input4, input5, input6); return null; },() -> {
                 dialog.dispose();
                 reloadCombos();
                 refresh();
+
+                });
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,ex.getMessage());
             }
         });
         JButton cancel = UiKit.ghostButton("取消");
@@ -216,6 +225,7 @@ public class RewardPunishmentPanel extends JPanel {
         footer.add(ok);
         footer.add(cancel);
 
+        UiKit.prepareForm(dialog,form);
         dialog.add(form, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.pack();
@@ -275,14 +285,24 @@ public class RewardPunishmentPanel extends JPanel {
             }
             String sid = s.toString().split("\\s+")[0];
             try {
-                services.rewardPunishmentService().update(id, sid, (String) type.getSelectedItem(),
-                        title.getText(), level.getText(), amount.getText(),
-                        year.getText(), date.getText(), note.getText());
+
+                Object input0=type.getSelectedItem();
+                String input1=title.getText();
+                String input2=level.getText();
+                String input3=amount.getText();
+                String input4=year.getText();
+                String input5=date.getText();
+                String input6=note.getText();
+                UiKit.save(dialog,ok,() -> { services.rewardPunishmentService().update(id, sid, (String) input0,
+                        input1, input2, input3,
+                        input4, input5, input6); return null; },() -> {
                 dialog.dispose();
                 reloadCombos();
                 refresh();
+
+                });
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,ex.getMessage());
             }
         });
         JButton cancel = UiKit.ghostButton("取消");
@@ -290,6 +310,7 @@ public class RewardPunishmentPanel extends JPanel {
         footer.add(ok);
         footer.add(cancel);
 
+        UiKit.prepareForm(dialog,form);
         dialog.add(form, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.pack();
@@ -318,4 +339,5 @@ public class RewardPunishmentPanel extends JPanel {
             }
         }
     }
+    public void refreshView() { reloadCombos(); refresh(); }
 }

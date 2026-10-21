@@ -107,7 +107,7 @@ public final class DataInitializer {
         int i = 0;
         while (result.size() < count) {
             String surname = SURNAMES[i % SURNAMES.length];
-            String[] g = GIVEN[(i / SURNAMES.length + i * 5 + 3) % GIVEN.length];
+            String[] g = GIVEN[(i * 5 + 3) % GIVEN.length];
             String name = surname + g[0];
             if (used.add(name)) {
                 result.add(new String[]{name, g[1]});

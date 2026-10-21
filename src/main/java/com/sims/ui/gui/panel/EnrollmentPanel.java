@@ -39,6 +39,7 @@ public class EnrollmentPanel extends JPanel {
     private static final String[] ARRANGE_COLS = {"课程类别", "已修学分", "未修学分", "计划学分"};
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
 
+    private final UiKit.Loader loader=new UiKit.Loader();
     private final Services services;
     private final ScopeFilterBar scopeBar;
     private final JComboBox<String> studentCombo = new JComboBox<>();
@@ -83,8 +84,7 @@ public class EnrollmentPanel extends JPanel {
 
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        bar.add(new JLabel("学生："));
-        bar.add(studentCombo);
+        bar.add(UiKit.field("学生：",studentCombo));
         JButton enroll = UiKit.button("选课登记");
         enroll.addActionListener(e -> showEnrollDialog());
         bar.add(enroll);
@@ -94,6 +94,7 @@ public class EnrollmentPanel extends JPanel {
         JButton remove = UiKit.button("取消选课", UiTheme.RED);
         remove.addActionListener(e -> removeSelected());
         bar.add(remove);
+        UiKit.requireSelection(enrollTable,toggle,remove);
         JButton chart = UiKit.ghostButton("图表统计");
         chart.addActionListener(e -> showCharts());
         bar.add(chart);
@@ -191,44 +192,26 @@ public class EnrollmentPanel extends JPanel {
         return sel == null ? "" : sel.toString().split("\\s+")[0];
     }
 
+    private record EnrollmentView(java.util.List<Object[]> rows,CreditStats stats) { }
     private void refresh() {
-        String sid = selectedStudentId();
-        enrollModel.setRowCount(0);
-        if (sid.isEmpty()) {
-            return;
-        }
-        for (Enrollment e : services.enrollmentService().getByStudent(sid)) {
-            Course c = services.courseService().findById(e.getCourseId()).orElse(null);
-            enrollModel.addRow(new Object[]{
-                    e.getSemester(),
-                    e.getCourseId(),
-                    c == null ? e.getCourseId() : c.getCourseName(),
-                    c == null || c.getCategory() == null ? "" : c.getCategory().getLabel(),
-                    c == null ? 0 : c.getCredit(),
-                    e.isCompleted() ? "已修" : "未修"
-            });
-        }
-
-        CreditStats stats = services.enrollmentService().creditStats(sid);
-        completedComp.setText(FMT.format(stats.getCompletedCompulsory()));
-        completedElec.setText(FMT.format(stats.getCompletedElective()));
-        uncompletedComp.setText(FMT.format(stats.getUncompletedCompulsory()));
-        uncompletedElec.setText(FMT.format(stats.getUncompletedElective()));
-        totalCompleted.setText(FMT.format(stats.completedTotal()));
-
-        arrangeModel.setRowCount(0);
-        arrangeModel.addRow(new Object[]{"必修课", FMT.format(stats.getCompletedCompulsory()),
-                FMT.format(stats.getUncompletedCompulsory()), FMT.format(stats.planCompulsory())});
-        arrangeModel.addRow(new Object[]{"选修课", FMT.format(stats.getCompletedElective()),
-                FMT.format(stats.getUncompletedElective()), FMT.format(stats.planElective())});
-        arrangeModel.addRow(new Object[]{"合计", FMT.format(stats.completedTotal()),
-                FMT.format(stats.uncompletedTotal()), FMT.format(stats.planTotal())});
-
-        progress.setValue((int) Math.round(stats.completionRate() * 100));
-        JLabel pct = (JLabel) progressBoxPct();
-        if (pct != null) {
-            pct.setText(FMT.format(stats.completionRate() * 100) + "%");
-        }
+        String sid=selectedStudentId();enrollModel.setRowCount(0);arrangeModel.setRowCount(0);
+        loader.load(this,() -> services.transaction(() -> {
+            java.util.List<Object[]> rows=new java.util.ArrayList<>();
+            for (Enrollment e:services.enrollmentService().getByStudent(sid)) {
+                Course c=services.courseService().findById(e.getCourseId()).orElse(null);
+                rows.add(new Object[]{e.getSemester(),e.getCourseId(),c==null?e.getCourseId():c.getCourseName(),c==null||c.getCategory()==null?"":c.getCategory().getLabel(),c==null?0:c.getCredit(),e.isCompleted()?"已修":"未修"});
+            }
+            return new EnrollmentView(rows,services.enrollmentService().creditStats(sid));
+        }),view -> {
+            enrollModel.setRowCount(0);view.rows().forEach(enrollModel::addRow);CreditStats stats=view.stats();
+            completedComp.setText(FMT.format(stats.getCompletedCompulsory()));completedElec.setText(FMT.format(stats.getCompletedElective()));
+            uncompletedComp.setText(FMT.format(stats.getUncompletedCompulsory()));uncompletedElec.setText(FMT.format(stats.getUncompletedElective()));totalCompleted.setText(FMT.format(stats.completedTotal()));
+            arrangeModel.setRowCount(0);
+            arrangeModel.addRow(new Object[]{"必修课",FMT.format(stats.getCompletedCompulsory()),FMT.format(stats.getUncompletedCompulsory()),FMT.format(stats.planCompulsory())});
+            arrangeModel.addRow(new Object[]{"选修课",FMT.format(stats.getCompletedElective()),FMT.format(stats.getUncompletedElective()),FMT.format(stats.planElective())});
+            arrangeModel.addRow(new Object[]{"合计",FMT.format(stats.completedTotal()),FMT.format(stats.uncompletedTotal()),FMT.format(stats.planTotal())});
+            progress.setValue((int)Math.round(stats.completionRate()*100));JLabel pct=(JLabel)progressBoxPct();if (pct!=null) pct.setText(FMT.format(stats.completionRate()*100)+"%");
+        });
     }
 
     private JLabel progressBoxPct() {
@@ -262,11 +245,12 @@ public class EnrollmentPanel extends JPanel {
         for (Course c : services.courseService().getAll()) {
             courseCombo.addItem(c.getCourseId() + "  " + c.getCourseName() + "（" + c.getCredit() + "学分）");
         }
-        JComboBox<String> semCombo = new JComboBox<>();
+        JComboBox<String> semCombo = UiKit.semesterBox(services.courseService().allSemesters());
         for (String s : services.courseService().allSemesters()) {
             semCombo.addItem(s);
         }
 
+        UiKit.linkCoursesToSemester(courseCombo,semCombo,services.courseService().getAll());
         form.add(new JLabel("学号"));
         form.add(stu);
         form.add(new JLabel("课程"));
@@ -284,12 +268,16 @@ public class EnrollmentPanel extends JPanel {
                 return;
             }
             try {
-                services.enrollmentService().enroll(sid, cSel.toString().split("\\s+")[0],
-                        semCombo.getSelectedItem() == null ? "" : semCombo.getSelectedItem().toString());
+
+                String input0=UiKit.semesterValue(semCombo);
+                UiKit.save(dialog,ok,() -> { services.enrollmentService().enroll(sid, cSel.toString().split("\\s+")[0],
+                        input0); return null; },() -> {
                 dialog.dispose();
                 refresh();
+
+                });
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(dialog, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
+                UiKit.showError(dialog,ex.getMessage());
             }
         });
         JButton cancel = UiKit.ghostButton("取消");
@@ -297,6 +285,7 @@ public class EnrollmentPanel extends JPanel {
         footer.add(ok);
         footer.add(cancel);
 
+        UiKit.prepareForm(dialog,form);
         dialog.add(form, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.pack();
@@ -331,4 +320,5 @@ public class EnrollmentPanel extends JPanel {
             refresh();
         }
     }
+    public void refreshView() { refresh(); }
 }

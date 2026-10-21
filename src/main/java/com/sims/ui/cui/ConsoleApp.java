@@ -38,6 +38,9 @@ public class ConsoleApp {
     }
 
     public void run() {
+        try { runSession(); } catch (EndOfInput ex) { out.println("\n输入结束，已退出系统。"); }
+    }
+    private void runSession() {
         out.println(LINE);
         out.println("  学生信息管理系统（CUI 控制台版）");
         out.println("  COMP603/ENSE600 · Project 1（CUI）");
@@ -210,13 +213,13 @@ public class ConsoleApp {
 
     private String editField(String label, String current) {
         out.print(label + "（当前：" + (current == null || current.isEmpty() ? "空" : current) + "，回车保持不变）：");
-        String line = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+        String line = nextInput();
         return line.isEmpty() ? current : line;
     }
 
     private boolean confirm(String msg) {
         out.print(msg + "（输入 y 确认）：");
-        String line = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+        String line = nextInput();
         return "y".equalsIgnoreCase(line) || "yes".equalsIgnoreCase(line);
     }
 
@@ -905,7 +908,7 @@ public class ConsoleApp {
     private int readInt(String prompt) {
         while (true) {
             out.print(prompt);
-            String line = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+            String line = nextInput();
             if (line.isEmpty()) {
                 continue;
             }
@@ -919,10 +922,15 @@ public class ConsoleApp {
 
     private String readLine(String prompt) {
         out.print(prompt);
-        return scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+        return nextInput();
     }
 
     private boolean isCancel(String s) {
         return "*".equals(s);
+    }
+    private static final class EndOfInput extends RuntimeException { }
+    private String nextInput() {
+        if (!scanner.hasNextLine()) throw new EndOfInput();
+        return scanner.nextLine().trim();
     }
 }

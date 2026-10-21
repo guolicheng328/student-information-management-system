@@ -53,7 +53,7 @@ public class PieChartPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        g2.setFont(UiTheme.FONT_TITLE);
+        g2.setFont(UiTheme.FONT_TITLE.deriveFont(17f));
         g2.setColor(UiTheme.TEXT);
         FontMetrics fmTitle = g2.getFontMetrics();
         g2.drawString(title, (getWidth() - fmTitle.stringWidth(title)) / 2, 30);

@@ -54,7 +54,7 @@ public class LineChartPanel extends JPanel {
         int chartW = getWidth() - padLeft - padRight;
         int chartH = getHeight() - padTop - padBottom;
 
-        g2.setFont(UiTheme.FONT_TITLE);
+        g2.setFont(UiTheme.FONT_TITLE.deriveFont(17f));
         g2.setColor(UiTheme.TEXT);
         FontMetrics fmTitle = g2.getFontMetrics();
         g2.drawString(title, (getWidth() - fmTitle.stringWidth(title)) / 2, 30);

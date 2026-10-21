@@ -65,7 +65,7 @@ public class ScopeFilterBar extends JPanel {
         for (String c : services.studentService().allColleges()) {
             collegeCombo.addItem(c);
         }
-        if (prev != null) {
+        if (prev != null && contains(collegeCombo,prev)) {
             collegeCombo.setSelectedItem(prev);
         }
     }
@@ -77,7 +77,7 @@ public class ScopeFilterBar extends JPanel {
         for (String m : services.studentService().allMajors(selectedCollege())) {
             majorCombo.addItem(m);
         }
-        if (prev != null) {
+        if (prev != null && contains(majorCombo,prev)) {
             majorCombo.setSelectedItem(prev);
         }
     }
@@ -89,7 +89,7 @@ public class ScopeFilterBar extends JPanel {
         for (String c : services.studentService().allClasses(selectedCollege(), selectedMajor())) {
             classCombo.addItem(c);
         }
-        if (prev != null) {
+        if (prev != null && contains(classCombo,prev)) {
             classCombo.setSelectedItem(prev);
         }
     }
@@ -97,5 +97,9 @@ public class ScopeFilterBar extends JPanel {
     private String val(JComboBox<String> c) {
         Object s = c.getSelectedItem();
         return s == null || ALL.equals(s) ? "" : s.toString();
+    }
+    private static boolean contains(JComboBox<String> combo,String value) {
+        for (int i=0;i<combo.getItemCount();i++) if (value.equals(combo.getItemAt(i))) return true;
+        return false;
     }
 }

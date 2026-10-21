@@ -37,6 +37,7 @@ public class ReportPanel extends JPanel {
     private static final String[] TRAN_COLS = {"学期", "课程编号", "课程名称", "学分", "类别", "成绩", "绩点", "学分绩点"};
     private static final int[] TRAN_NUM = {3, 5, 6, 7};
 
+    private final UiKit.Loader statsLoader=new UiKit.Loader(),transcriptLoader=new UiKit.Loader();
     private final Services services;
 
     private final JComboBox<String> groupCombo = new JComboBox<>(new String[]{"按专业", "按班级", "按学院"});
@@ -75,8 +76,7 @@ public class ReportPanel extends JPanel {
         p.setBackground(UiTheme.BACKGROUND);
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        bar.add(new JLabel("分组维度："));
-        bar.add(groupCombo);
+        bar.add(UiKit.field("分组维度：",groupCombo));
         JButton refresh = UiKit.button("刷新");
         refresh.addActionListener(e -> refreshStats());
         bar.add(refresh);
@@ -100,11 +100,10 @@ public class ReportPanel extends JPanel {
     }
 
     private void refreshStats() {
-        statsModel.setRowCount(0);
-        for (GroupStats g : currentStats()) {
-            statsModel.addRow(new Object[]{g.getName(), (double) g.getStudentCount(), (double) g.getGradeCount(),
-                    g.getAverageScore(), g.getAverageGpa(), g.getPassRate() * 100});
-        }
+        String selection=(String)groupCombo.getSelectedItem();statsModel.setRowCount(0);
+        statsLoader.load(this,() -> "按班级".equals(selection)?services.reportService().statsByClass():"按学院".equals(selection)?services.reportService().statsByCollege():services.reportService().statsByMajor(),rows -> {
+            statsModel.setRowCount(0);for (GroupStats g:rows) statsModel.addRow(new Object[]{g.getName(),(double)g.getStudentCount(),(double)g.getGradeCount(),g.getAverageScore(),g.getAverageGpa(),g.getPassRate()*100});
+        });
     }
 
     private void exportStats() {
@@ -133,8 +132,7 @@ public class ReportPanel extends JPanel {
         p.setBackground(UiTheme.BACKGROUND);
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        bar.add(new JLabel("学生："));
-        bar.add(studentCombo);
+        bar.add(UiKit.field("学生：",studentCombo));
         JButton preview = UiKit.button("预览成绩单");
         preview.addActionListener(e -> refreshTranscript());
         bar.add(preview);
@@ -165,26 +163,20 @@ public class ReportPanel extends JPanel {
         return sel == null ? "" : sel.toString().split("\\s+")[0];
     }
 
+    private record TranscriptView(List<Object[]> rows,double gpa,double average,double credits) { }
     private void refreshTranscript() {
-        transcriptModel.setRowCount(0);
-        String sid = selectedStudentId();
-        if (sid.isEmpty()) {
-            transcriptSummary.setText("请先选择学生");
-            return;
-        }
-        for (Grade g : services.gradeService().getByStudent(sid)) {
-            Course c = services.courseService().findById(g.getCourseId()).orElse(null);
-            double gp = services.gradeService().toGradePoint(g.getScore());
-            double cp = c == null ? 0 : gp * c.getCredit();
-            transcriptModel.addRow(new Object[]{g.getSemester(), g.getCourseId(),
-                    c == null ? g.getCourseId() : c.getCourseName(),
-                    c == null ? 0.0 : c.getCredit(),
-                    c == null || c.getCategory() == null ? "" : c.getCategory().getLabel(),
-                    g.getScore(), gp, cp});
-        }
-        transcriptSummary.setText("GPA：" + FMT.format(services.gradeService().gpa(sid))
-                + "    平均分：" + FMT.format(services.gradeService().averageScore(sid))
-                + "    已获学分：" + FMT.format(services.gradeService().earnedCredits(sid)));
+        String sid=selectedStudentId();transcriptModel.setRowCount(0);
+        transcriptLoader.load(this,() -> services.transaction(() -> {
+            List<Object[]> rows=new ArrayList<>();
+            for (Grade g:services.gradeService().getByStudent(sid)) {
+                Course c=services.courseService().findById(g.getCourseId()).orElse(null);double point=services.gradeService().toGradePoint(g.getScore());
+                rows.add(new Object[]{g.getSemester(),g.getCourseId(),c==null?g.getCourseId():c.getCourseName(),c==null?0:c.getCredit(),c==null||c.getCategory()==null?"":c.getCategory().getLabel(),g.getScore(),point,c==null?0:point*c.getCredit()});
+            }
+            return new TranscriptView(rows,services.gradeService().gpa(sid),services.gradeService().averageScore(sid),services.gradeService().earnedCredits(sid));
+        }),view -> {
+            transcriptModel.setRowCount(0);view.rows().forEach(transcriptModel::addRow);
+            transcriptSummary.setText("GPA："+FMT.format(view.gpa())+"    平均分："+FMT.format(view.average())+"    已获学分："+FMT.format(view.credits()));
+        });
     }
 
     private void exportTranscript() {
@@ -210,7 +202,7 @@ public class ReportPanel extends JPanel {
         p.setBackground(UiTheme.BACKGROUND);
         p.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
 
-        JLabel hint = new JLabel("将内存/文件中的业务数据导出为 CSV（UTF-8，竖线分隔，Excel 可直接打开）。");
+        JLabel hint = new JLabel("将数据库中的业务数据导出为 CSV（UTF-8，逗号分隔，可用 Excel 打开）。");
         hint.setFont(UiTheme.FONT_BASE);
         hint.setAlignmentX(LEFT_ALIGNMENT);
         p.add(hint);
@@ -222,7 +214,7 @@ public class ReportPanel extends JPanel {
         p.add(dir);
         p.add(javax.swing.Box.createVerticalStrut(16));
 
-        JButton all = UiKit.button("导出全部数据（学生 / 课程 / 成绩 / 选课）");
+        JButton all = UiKit.button("导出全部数据（学生 / 课程 / 成绩 / 选课 / 奖惩 / 班级）");
         all.setAlignmentX(LEFT_ALIGNMENT);
         all.addActionListener(e -> exportAll());
         p.add(all);
@@ -276,8 +268,9 @@ public class ReportPanel extends JPanel {
     }
 
     private static File exportsDir() {
-        File dir = new File(DataDir.dataDir(), "exports");
+        File dir = new File("exports");
         dir.mkdirs();
         return dir;
     }
+    public void refreshView() { reloadStudentCombo();refreshStats();refreshTranscript(); }
 }
