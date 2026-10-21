@@ -159,6 +159,21 @@ public class RewardPunishmentPanel extends JPanel {
         return combo;
     }
 
+    private static void configureAmountInput(JComboBox<String> type,JTextField amount) {
+        Runnable update=() -> {
+            String selected=(String)type.getSelectedItem();
+            String hint=switch (selected==null?"":selected) {
+                case RewardPunishment.TYPE_SCHOLARSHIP -> "可留空；奖学金金额须为正数，最多两位小数，可带“元”";
+                case RewardPunishment.TYPE_COMPETITION -> "可留空；竞赛学分须为正数，最多两位小数，可带“学分”";
+                case RewardPunishment.TYPE_PUNISHMENT -> "处分不适用金额/学分，请留空";
+                default -> "金额/学分可留空";
+            };
+            UiKit.placeholder(amount,hint);
+        };
+        type.addActionListener(event -> update.run());
+        update.run();
+    }
+
     private void showAddDialog() {
         JDialog dialog = new JDialog((JFrame) null, "新增奖惩记录", true);
         dialog.setLayout(new BorderLayout());
@@ -170,6 +185,7 @@ public class RewardPunishmentPanel extends JPanel {
         JTextField title = new JTextField();
         JTextField level = new JTextField();
         JTextField amount = new JTextField();
+        configureAmountInput(type,amount);
         JTextField year = new JTextField();
         JTextField date = new JTextField();
         JTextField note = new JTextField();
@@ -256,6 +272,7 @@ public class RewardPunishmentPanel extends JPanel {
         JTextField title = new JTextField((String) model.getValueAt(row, 4));
         JTextField level = new JTextField((String) model.getValueAt(row, 5));
         JTextField amount = new JTextField((String) model.getValueAt(row, 6));
+        configureAmountInput(type,amount);
         JTextField year = new JTextField((String) model.getValueAt(row, 7));
         JTextField date = new JTextField((String) model.getValueAt(row, 8));
         JTextField note = new JTextField((String) model.getValueAt(row, 9));

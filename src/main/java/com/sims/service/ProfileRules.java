@@ -1,5 +1,8 @@
 package com.sims.service;
 
+import com.sims.model.RewardPunishment;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
@@ -19,6 +22,34 @@ public final class ProfileRules {
         if (!value.matches("[1-9][0-9]{3}-[1-9][0-9]{3}")
                 || Integer.parseInt(value.substring(5))!=Integer.parseInt(value.substring(0,4))+1)
             throw new FieldValidationException("学年","学年须为连续两年，例如2024-2025；没有信息可留空");
+    }
+    public static String rewardAmount(String type,String raw) {
+        String value=raw==null?"":raw.trim();
+        if (value.isEmpty()) return "";
+        if (RewardPunishment.TYPE_PUNISHMENT.equals(type))
+            throw new FieldValidationException("金额/学分","处分记录不适用金额/学分，请留空");
+
+        String unit;
+        if (RewardPunishment.TYPE_SCHOLARSHIP.equals(type)) unit="元";
+        else if (RewardPunishment.TYPE_COMPETITION.equals(type)) unit="学分";
+        else throw new IllegalArgumentException("无法识别奖惩类型，不能校验金额/学分");
+
+        if (value.endsWith("元") || value.endsWith("学分")) {
+            String enteredUnit=value.endsWith("元")?"元":"学分";
+            if (!unit.equals(enteredUnit)) throw amountError(type,"单位与奖惩类型不匹配");
+            value=value.substring(0,value.length()-enteredUnit.length()).trim();
+        }
+        if (value.startsWith("-")) throw amountError(type,"不能为负数");
+        if (!value.matches("[0-9]+(?:\\.[0-9]{1,2})?"))
+            throw amountError(type,"须为数字且最多保留两位小数");
+        BigDecimal number=new BigDecimal(value);
+        if (number.signum()==0) throw amountError(type,"填写的数值须大于0；没有金额或学分时请留空");
+        return number.stripTrailingZeros().toPlainString()+unit;
+    }
+    private static FieldValidationException amountError(String type,String reason) {
+        String kind=RewardPunishment.TYPE_SCHOLARSHIP.equals(type)?"奖学金金额":"竞赛学分";
+        return new FieldValidationException("金额/学分",kind+reason+"；可留空，例如"+
+                (RewardPunishment.TYPE_SCHOLARSHIP.equals(type)?"8000元":"2学分"));
     }
     private static LocalDate date(String field,String raw) {
         if (raw==null || raw.isBlank()) return null;

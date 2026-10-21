@@ -55,4 +55,48 @@ public class ProfileValidationTest {
         assertThrows(FieldValidationException.class,()->s.rewardPunishmentService().update(r.getId(),"S1","奖学金","不应保存","","","2024-2025","bad",""));
         assertEquals("原奖项",s.rewardPunishmentService().findById(r.getId()).orElseThrow().getTitle());
     }
+    @Test public void rewardAmountRulesDependOnTypeAndAcceptOptionalUnitAndDecimals() {
+        student("2005-02-03","2024");
+        var scholarship=s.rewardPunishmentService().add("S1","奖学金","奖学金",""," 8000 元 ","","","");
+        var decimalScholarship=s.rewardPunishmentService().add("S1","奖学金","小额奖学金","","1250.50","","","");
+        var competition=s.rewardPunishmentService().add("S1","竞赛获奖","竞赛","","1.25学分","","","");
+        var blankCompetition=s.rewardPunishmentService().add("S1","竞赛获奖","无学分竞赛","","","","","");
+        var punishment=s.rewardPunishmentService().add("S1","处分","警告","","","","","");
+        assertEquals("8000元",scholarship.getAmount());
+        assertEquals("1250.5元",decimalScholarship.getAmount());
+        assertEquals("1.25学分",competition.getAmount());
+        assertEquals("",blankCompetition.getAmount());
+        assertEquals("",punishment.getAmount());
+
+        for(String value:List.of("-1","0","abc","1.234","2学分")) {
+            FieldValidationException ex=assertThrows(FieldValidationException.class,
+                    ()->s.rewardPunishmentService().add("S1","奖学金","无效金额","",value,"","",""));
+            assertEquals("金额/学分",ex.field());
+        }
+        for(String value:List.of("-0.5","0","abc","1.234","2元")) {
+            FieldValidationException ex=assertThrows(FieldValidationException.class,
+                    ()->s.rewardPunishmentService().add("S1","竞赛获奖","无效学分","",value,"","",""));
+            assertEquals("金额/学分",ex.field());
+        }
+        for(String value:List.of("1","-1","abc","1.25","1元")) {
+            FieldValidationException ex=assertThrows(FieldValidationException.class,
+                    ()->s.rewardPunishmentService().add("S1","处分","处分","",value,"","",""));
+            assertEquals("金额/学分",ex.field());
+        }
+        assertEquals(5,s.rewardPunishmentService().getAll().size());
+    }
+    @Test public void invalidRewardAmountEditPreservesRecordAndValidTypeChangeNormalizesValue() {
+        student("2005-02-03","2024");
+        var record=s.rewardPunishmentService().add("S1","奖学金","原奖项","","100元","","","");
+        s.rewardPunishmentService().update(record.getId(),"S1","奖学金","修改后","","250.50","","","");
+        assertEquals("250.5元",s.rewardPunishmentService().findById(record.getId()).orElseThrow().getAmount());
+        assertThrows(FieldValidationException.class,()->s.rewardPunishmentService().update(record.getId(),"S1","奖学金","不应保存","","-2","","",""));
+        var unchanged=s.rewardPunishmentService().findById(record.getId()).orElseThrow();
+        assertEquals("修改后",unchanged.getTitle());assertEquals("250.5元",unchanged.getAmount());
+        assertThrows(FieldValidationException.class,()->s.rewardPunishmentService().update(record.getId(),"S1","处分","不应保存","","1","","",""));
+        var afterTypeFailure=s.rewardPunishmentService().findById(record.getId()).orElseThrow();
+        assertEquals("奖学金",afterTypeFailure.getType());assertEquals("修改后",afterTypeFailure.getTitle());
+        var changed=s.rewardPunishmentService().update(record.getId(),"S1","竞赛获奖","新类型","","2.5学分","","","");
+        assertEquals("竞赛获奖",changed.getType());assertEquals("2.5学分",changed.getAmount());
+    }
 }

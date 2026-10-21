@@ -52,10 +52,11 @@ public class RewardPunishmentService {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
         validateFields(studentId,type,title,level,amount,academicYear,date);
+        String checkedAmount=ProfileRules.rewardAmount(type.trim(),amount);
         ProfileRules.reward(academicYear,date);
         if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
         RewardPunishment r = new RewardPunishment(nextId(), studentId.trim(), type.trim(),
-                title.trim(), nullToEmpty(level), nullToEmpty(amount), nullToEmpty(academicYear),
+                title.trim(), nullToEmpty(level), checkedAmount, nullToEmpty(academicYear),
                 nullToEmpty(date), nullToEmpty(note));
         dao.save(r);
         return r;
@@ -82,13 +83,14 @@ public class RewardPunishmentService {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
         validateFields(studentId,type,title,level,amount,academicYear,date);
+        String checkedAmount=ProfileRules.rewardAmount(type.trim(),amount);
         ProfileRules.reward(academicYear,date);
         if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
         r.setStudentId(studentId.trim());
         r.setType(type.trim());
         r.setTitle(title.trim());
         r.setLevel(nullToEmpty(level));
-        r.setAmount(nullToEmpty(amount));
+        r.setAmount(checkedAmount);
         r.setAcademicYear(nullToEmpty(academicYear));
         r.setDate(nullToEmpty(date));
         r.setNote(nullToEmpty(note));

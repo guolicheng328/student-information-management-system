@@ -77,9 +77,7 @@
     "src/main/java/com/sims/service/FivePointGpaPolicy.java": "c301d61fb8139c6054ebfe32c86ad960e3b974e2053204ad7d7ea38ddbc66df3",
     "src/main/java/com/sims/service/GpaPolicy.java": "5f9a0f48e01281103841b2a798dd3945e2c0b249cba214844e1d0ebd8f76bb32",
     "src/main/java/com/sims/service/GradeService.java": "950f2bfb1c9fbc999751f69d61db4e3aa65d99a75391838c421fa2d46bce28e6",
-    "src/main/java/com/sims/service/ProfileRules.java": "061e43a81f32233b2416726eaf645095dc1cd7e5037350b223028c211921e1aa",
     "src/main/java/com/sims/service/ReportService.java": "376c615005e3983cff3521b8e77a6a4d97ff8e2b967808d3b81ec9b90ab38005",
-    "src/main/java/com/sims/service/RewardPunishmentService.java": "91997d26c8a82fe79bed875f876287713a9b550d21535dab8743f5c92cb55714",
     "src/main/java/com/sims/service/SemesterRules.java": "ebda10c598b77b399c2e2166d1c123278da5ff249de0df716b83a4a67a33d5b4",
     "src/main/java/com/sims/service/Services.java": "74d00ba0a14c478ae9214e236aaae60d776dc42ecbc16d00766ce58ce2112cd0",
     "src/main/java/com/sims/service/StudentService.java": "fcbdfad92c537ed286b84de270be2ca2ad04067f26b2e5a29cdf1c5353b24fb5",
@@ -100,7 +98,6 @@
     "src/main/java/com/sims/ui/gui/panel/DashboardPanel.java": "37b9e260cdf523930864ef0cf2700c15f6e7a6e64103fac027e3bd5c9272b9df",
     "src/main/java/com/sims/ui/gui/panel/EnrollmentPanel.java": "f71571303faf0daa00dc8163be1e91d09422c18d2f0a40f62eed2825b2768fb8",
     "src/main/java/com/sims/ui/gui/panel/GradePanel.java": "fc1861aaa580c7cfe045683c120b764a6d6bac052272c77cf44ff1fc34e81927",
-    "src/main/java/com/sims/ui/gui/panel/RewardPunishmentPanel.java": "4a940f7e31b6a1d0df49646155c76c37ea58b2707e6212b878cc97717e576247",
     "src/main/java/com/sims/ui/gui/panel/StudentPanel.java": "175b454022aabcf62af86d2da0ea2529fb8731d9e4dce82805ea5cf5192ba1e3",
     "src/main/java/com/sims/util/CsvExporter.java": "035a536df6a5f43a03bb52be5f31d146ed4a6112bac3dd36942c976522bc3a6e",
     "src/main/java/com/sims/util/CsvUtil.java": "dcb1516ec9270ee34a3d33bdf75e4db349b0189c2883a8cf95ee8d9051aa901f",
@@ -115,7 +112,6 @@
     "src/test/java/com/sims/DerbyIntegrationTest.java": "aa914f03096e3d318e1ecae70cd211149ee048cb1d021aa715f4fabfee8af94b",
     "src/test/java/com/sims/GpaPolicyTest.java": "5b4b1f1bbc7fd76f56c3893db3f19c062e6e432349d8005bcf9f380cdb8ff893",
     "src/test/java/com/sims/ImprovementTest.java": "1eb1b82f89320b0c73f5564fce504ac3d91aaccbb0ad212d4e290e7ae15ce8bd",
-    "src/test/java/com/sims/ProfileValidationTest.java": "629d0388b53fb70b23067b4fbdae38b0acbaf2eb5ba0e9342d441015a4506a18",
     "src/test/java/com/sims/Project2ExtensionTest.java": "18add4282e2a1f3e2d2f3cffda9c53eb2f626a102673e048ab074ffb2742a55e",
     "src/test/java/com/sims/SchemaUpgradeTest.java": "71b6f3a0eecc3df33185082a862b697a874773363d19e7a2d66cf007052aa515",
     "src/test/java/com/sims/ServiceTest.java": "7f013c168025d29b638c8ab3e37534e3b4b3ec5a358d1705c2a515173d90c7e7",
@@ -184,10 +180,14 @@
     "verification/ui/students.png": "86d94c1ecd0b5eb963dffea3cb212842167f64510c8801873ac64767958d87c6",
     "预览第二部分.cmd": "24ed7577492c1af108b6d7f802703c8dbd4879e9b9d8a75eb863dba8d8a9cd53",
     "README.md": "af94bc859c607e968bd43ef4e8f5a0d881722731a004a5577576977e8de81546",
-    "docs/ai-usage-log.md": "692f265a2027fec3b20eb72a27d094386895961601f6f10ab67134a86209f650",
     "src/main/java/com/sims/ui/gui/panel/ReportPanel.java": "724f24ba94c2e43e5ab17b1229e2b5512a66606f45ac94fb09af7e1163109a97",
-    "target/student-information-system.jar": "36d98f3edc45c957c825c66b973b532e51145d792a205c91cd90ae5f61764b4e",
     "tools/ReportStudentComboUiRegression.java": "1b316b98096406ec2d527aefcd087cffd74c8e72b5d10131db7e875be7c7ce10",
-    "verification/report-student-combo-ui.log": "8af03251701feff9d8222f22ed89d2e902ef85eb3ec2a2058b3fb9a77cef4585"
+    "verification/report-student-combo-ui.log": "8af03251701feff9d8222f22ed89d2e902ef85eb3ec2a2058b3fb9a77cef4585",
+    "docs/ai-usage-log.md": "305ac9c99cd4129e5ed4e4189244cbb11235a6fa35a9b76037a92ee68b0c8d3e",
+    "src/main/java/com/sims/service/ProfileRules.java": "7fbac6d1724a2ac1698e36cc20642ee7cccbe3c261bfd826feb09540f54f1da2",
+    "src/main/java/com/sims/service/RewardPunishmentService.java": "c278a3c52c49219433bad251e9a4f48b846ce6ef805561f51ac17c19a61c6813",
+    "src/main/java/com/sims/ui/gui/panel/RewardPunishmentPanel.java": "b0be8c4ce5a0c963f91f6a9454eee49b4507db7e48394c42049c238cdfcb0d4c",
+    "src/test/java/com/sims/ProfileValidationTest.java": "710870ddd434b12e5905c49cd648b9ba8da9142b26455aa29688b261a30cac92",
+    "target/student-information-system.jar": "e7d8bb4ffd070fc25618c3f3dc11e483bd59d3dd712db8604f10d19496afecc5"
   }
 }
