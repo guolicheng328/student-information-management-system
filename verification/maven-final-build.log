@@ -5,9 +5,6 @@
 [INFO]   from pom.xml
 [INFO] --------------------------------[ jar ]---------------------------------
 [INFO] 
-[INFO] --- clean:3.2.0:clean (default-clean) @ student-information-system ---
-[INFO] Deleting C:\Users\30327\Desktop\ѧ����Ϣ����ϵͳ��ҵ\student-information-management-system-project-2\target
-[INFO] 
 [INFO] --- resources:3.4.0:resources (default-resources) @ student-information-system ---
 [INFO] Copying 3 resources from src\main\resources to target\classes
 [INFO] 
@@ -29,22 +26,22 @@
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
 [INFO] Running com.sims.CsvExportTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.134 s -- in com.sims.CsvExportTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.125 s -- in com.sims.CsvExportTest
 [INFO] Running com.sims.CsvFormatTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.sims.CsvFormatTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.sims.CsvFormatTest
 [INFO] Running com.sims.DerbyIntegrationTest
 [SIMS] ��ʾ�����ѳ�ʼ����90 ��ѧ����10 �ſγ̡�9 ���༶
 [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.39 s -- in com.sims.DerbyIntegrationTest
 [INFO] Running com.sims.GpaPolicyTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.sims.GpaPolicyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.sims.GpaPolicyTest
 [INFO] Running com.sims.ImprovementTest
-[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.26 s -- in com.sims.ImprovementTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.25 s -- in com.sims.ImprovementTest
 [INFO] Running com.sims.Project2ExtensionTest
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.751 s -- in com.sims.Project2ExtensionTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.910 s -- in com.sims.Project2ExtensionTest
 [INFO] Running com.sims.SchemaUpgradeTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.432 s -- in com.sims.SchemaUpgradeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.464 s -- in com.sims.SchemaUpgradeTest
 [INFO] Running com.sims.ServiceTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.163 s -- in com.sims.ServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.167 s -- in com.sims.ServiceTest
 [INFO] 
 [INFO] Results:
 [INFO] 
@@ -74,6 +71,6 @@
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  41.891 s
-[INFO] Finished at: 2026-10-21T18:31:53+08:00
+[INFO] Total time:  41.823 s
+[INFO] Finished at: 2026-10-21T18:39:56+08:00
 [INFO] ------------------------------------------------------------------------
