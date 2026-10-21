@@ -114,6 +114,7 @@ public class ReportPanel extends JPanel {
     }
 
     private void exportStats(javax.swing.AbstractButton trigger) {
+        com.sims.service.CsvExportService.Mode mode=UiKit.chooseCsvExportMode(this);if(mode==null)return;
         String dimension=(String)groupCombo.getSelectedItem();
         File out=new File(exportsDir(),"统计报表_"+dimension+".csv");
         if (!UiKit.confirmExportOverwrite(this,List.of(out))) return;
@@ -121,7 +122,7 @@ public class ReportPanel extends JPanel {
             List<GroupStats> list=services.transaction(() -> "按班级".equals(dimension)?services.reportService().statsByClass():"按学院".equals(dimension)?services.reportService().statsByCollege():services.reportService().statsByMajor());
             List<String[]> rows=new ArrayList<>();java.text.DecimalFormat format=new java.text.DecimalFormat("#.##");
             for (GroupStats g:list) rows.add(new String[]{g.getName(),String.valueOf(g.getStudentCount()),String.valueOf(g.getGradeCount()),format.format(g.getAverageScore()),format.format(g.getAverageGpa()),format.format(g.getPassRate()*100)});
-            CsvExporter.write(out,STAT_COLS,rows);return out;
+            CsvExporter.write(out,STAT_COLS,rows,mode);return out;
         },file -> JOptionPane.showMessageDialog(this,"已导出：\n"+file.getAbsolutePath(),"导出成功",JOptionPane.INFORMATION_MESSAGE));
     }
 
@@ -188,9 +189,10 @@ public class ReportPanel extends JPanel {
     private void exportTranscript(javax.swing.AbstractButton trigger) {
         String sid=selectedStudentId();
         if (sid.isEmpty()) { JOptionPane.showMessageDialog(this,"请先选择学生");return; }
+        com.sims.service.CsvExportService.Mode mode=UiKit.chooseCsvExportMode(this);if(mode==null)return;
         File directory=exportsDir();
         File target=services.reportService().transcriptExportFile(sid,directory);
-        runExport(trigger,target,() -> services.reportService().exportTranscript(sid,directory));
+        runExport(trigger,target,() -> services.reportService().exportTranscript(sid,directory,mode));
     }
 
     // ============ 数据导出 ============
@@ -239,18 +241,20 @@ public class ReportPanel extends JPanel {
     }
 
     private void exportAll(javax.swing.AbstractButton trigger) {
+        com.sims.service.CsvExportService.Mode mode=UiKit.chooseCsvExportMode(this);if(mode==null)return;
         List<File> expected=List.of("students_export.csv","courses_export.csv","grades_export.csv","enrollments_export.csv","rewards_export.csv","classes_export.csv").stream().map(name -> new File(exportsDir(),name)).toList();
         if (!UiKit.confirmExportOverwrite(this,expected)) return;
-        UiKit.run(this,trigger,"正在导出…",() -> services.reportService().exportAll(exportsDir()),files ->
+        UiKit.run(this,trigger,"正在导出…",() -> services.reportService().exportAll(exportsDir(),mode),files ->
                 JOptionPane.showMessageDialog(this,"已导出 "+files.size()+" 个文件：\n"+fileList(files),"导出成功",JOptionPane.INFORMATION_MESSAGE));
     }
 
     @FunctionalInterface
-    private interface FileExporter { File write(File directory) throws IOException; }
+    private interface FileExporter { File write(File directory,com.sims.service.CsvExportService.Mode mode) throws IOException; }
 
     private void exportSingle(javax.swing.AbstractButton trigger,String filename,FileExporter exporter) {
+        com.sims.service.CsvExportService.Mode mode=UiKit.chooseCsvExportMode(this);if(mode==null)return;
         File directory=exportsDir();
-        runExport(trigger,new File(directory,filename),() -> exporter.write(directory));
+        runExport(trigger,new File(directory,filename),() -> exporter.write(directory,mode));
     }
 
     private void runExport(javax.swing.AbstractButton trigger,File target,java.util.concurrent.Callable<File> action) {

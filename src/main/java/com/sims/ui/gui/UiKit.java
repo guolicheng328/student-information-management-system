@@ -277,6 +277,8 @@ public final class UiKit {
     public static JButton exportButton(JTable table,String filename) {
         JButton button=ghostButton("导出 CSV");
         button.addActionListener(e -> {
+            com.sims.service.CsvExportService.Mode mode=chooseCsvExportMode(table);
+            if (mode==null) return;
             JFileChooser chooser=new JFileChooser(); chooser.setSelectedFile(new java.io.File(filename));
             if (chooser.showSaveDialog(table)!=JFileChooser.APPROVE_OPTION) return;
             java.nio.file.Path path=chooser.getSelectedFile().toPath();
@@ -291,7 +293,7 @@ public final class UiKit {
             }
             button.setEnabled(false);
             new SwingWorker<Void,Void>() {
-                protected Void doInBackground() { com.sims.service.CsvExportService.write(path,rows); return null; }
+                protected Void doInBackground() { com.sims.service.CsvExportService.write(path,rows,mode); return null; }
                 protected void done() {
                     try { get(); JOptionPane.showMessageDialog(table,"已导出当前显示的 "+(rows.size()-1)+" 条记录"); }
                     catch (Exception ex) { JOptionPane.showMessageDialog(table,ex.getCause()==null?ex.getMessage():ex.getCause().getMessage(),"导出失败",JOptionPane.ERROR_MESSAGE); }
@@ -300,6 +302,19 @@ public final class UiKit {
             }.execute();
         });
         return button;
+    }
+
+    /** Select one consistent policy for every GUI CSV export. */
+    public static com.sims.service.CsvExportService.Mode chooseCsvExportMode(Component owner) {
+        Object[] options={"Excel安全版（推荐）","原始数据版","取消"};
+        int selected=JOptionPane.showOptionDialog(owner,
+                "Excel安全版会在可能被识别为公式的文本前添加制表符，便于用 Excel 查看；原始数据版保留字段原值，适合程序导入。",
+                "选择 CSV 导出格式",JOptionPane.DEFAULT_OPTION,JOptionPane.QUESTION_MESSAGE,null,options,options[0]);
+        return switch (selected) {
+            case 0 -> com.sims.service.CsvExportService.Mode.EXCEL_SAFE;
+            case 1 -> com.sims.service.CsvExportService.Mode.RAW;
+            default -> null;
+        };
     }
 
     /** Ask before dispatching any file writes; cancelling or closing the dialog preserves all targets. */

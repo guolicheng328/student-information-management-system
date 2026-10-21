@@ -297,17 +297,23 @@ public class ReportService {
     // ============ 导出 ============
 
     public File exportStudents(File dir) throws IOException {
+        return exportStudents(dir,CsvExportService.Mode.RAW);
+    }
+    public File exportStudents(File dir,CsvExportService.Mode mode) throws IOException {
         File f = new File(dir, "students_export.csv");
         List<String[]> rows = new ArrayList<>();
         for (Student s : studentService.getAll()) {
             rows.add(new String[]{s.getId(), s.getName(), s.getGender(), s.getMajor(),
                     s.getClassName(), s.getCollege(), s.getPhone(), s.getEnrollYear(),s.getEthnicity(),s.getPoliticalStatus(),s.getBirthDate(),s.getEnrollmentStatus()});
         }
-        CsvExporter.write(f, new String[]{"学号", "姓名", "性别", "专业", "班级", "学院", "联系方式", "入学年份","民族","政治面貌","出生日期","学籍状态"}, rows);
+        CsvExporter.write(f, new String[]{"学号", "姓名", "性别", "专业", "班级", "学院", "联系方式", "入学年份","民族","政治面貌","出生日期","学籍状态"}, rows,mode);
         return f;
     }
 
     public File exportCourses(File dir) throws IOException {
+        return exportCourses(dir,CsvExportService.Mode.RAW);
+    }
+    public File exportCourses(File dir,CsvExportService.Mode mode) throws IOException {
         File f = new File(dir, "courses_export.csv");
         List<String[]> rows = new ArrayList<>();
         for (Course c : courseService.getAll()) {
@@ -316,47 +322,56 @@ public class ReportService {
                     c.getCategory() == null ? "" : c.getCategory().getLabel(),
                     c.getCollege(), c.getSchedule(), c.getSemester()});
         }
-        CsvExporter.write(f, new String[]{"课程编号", "课程名称", "授课老师", "学分", "课程类别", "授课学院", "上课日期", "开课学期"}, rows);
+        CsvExporter.write(f, new String[]{"课程编号", "课程名称", "授课老师", "学分", "课程类别", "授课学院", "上课日期", "开课学期"}, rows,mode);
         return f;
     }
 
     public File exportGrades(File dir) throws IOException {
+        return exportGrades(dir,CsvExportService.Mode.RAW);
+    }
+    public File exportGrades(File dir,CsvExportService.Mode mode) throws IOException {
         File f = new File(dir, "grades_export.csv");
         List<String[]> rows = new ArrayList<>();
         for (Grade g : gradeService.getAll()) {
             rows.add(new String[]{g.getStudentId(), g.getCourseId(), g.getSemester(),
                     String.valueOf(g.getScore())});
         }
-        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "成绩"}, rows);
+        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "成绩"}, rows,mode);
         return f;
     }
 
     public File exportEnrollments(File dir) throws IOException {
+        return exportEnrollments(dir,CsvExportService.Mode.RAW);
+    }
+    public File exportEnrollments(File dir,CsvExportService.Mode mode) throws IOException {
         File f = new File(dir, "enrollments_export.csv");
         List<String[]> rows = new ArrayList<>();
         for (com.sims.model.Enrollment e : enrollmentService.getAll()) {
             rows.add(new String[]{e.getStudentId(), e.getCourseId(), e.getSemester(),
                     e.isCompleted() ? "1" : "0"});
         }
-        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "是否已修"}, rows);
+        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "是否已修"}, rows,mode);
         return f;
     }
 
     /** 导出全部业务表（学生/课程/成绩/选课） */
     public List<File> exportAll(File dir) throws IOException {
+        return exportAll(dir,CsvExportService.Mode.RAW);
+    }
+    public List<File> exportAll(File dir,CsvExportService.Mode mode) throws IOException {
         List<File> files = new ArrayList<>();
-        files.add(exportStudents(dir));
-        files.add(exportCourses(dir));
-        files.add(exportGrades(dir));
-        files.add(exportEnrollments(dir));
+        files.add(exportStudents(dir,mode));
+        files.add(exportCourses(dir,mode));
+        files.add(exportGrades(dir,mode));
+        files.add(exportEnrollments(dir,mode));
         List<String[]> rewards=new ArrayList<>();
         for (RewardPunishment r:rewardPunishmentService.getAll()) rewards.add(new String[]{r.getId(),r.getStudentId(),r.getType(),r.getTitle(),r.getLevel(),r.getAmount(),r.getAcademicYear(),r.getDate(),r.getNote()});
         File rewardFile=new File(dir,"rewards_export.csv");
-        CsvExporter.write(rewardFile,new String[]{"编号","学号","类型","名称/奖项","等级","金额/学分","学年","日期","备注"},rewards);files.add(rewardFile);
+        CsvExporter.write(rewardFile,new String[]{"编号","学号","类型","名称/奖项","等级","金额/学分","学年","日期","备注"},rewards,mode);files.add(rewardFile);
         List<String[]> classes=new ArrayList<>();
         for (com.sims.model.ClassInfo c:classInfoService.getAll()) classes.add(new String[]{c.getClassName(),c.getHeadTeacher(),c.getCounselor(),c.getPhone()});
         File classFile=new File(dir,"classes_export.csv");
-        CsvExporter.write(classFile,new String[]{"班级名称","班主任","辅导员","联系电话"},classes);files.add(classFile);
+        CsvExporter.write(classFile,new String[]{"班级名称","班主任","辅导员","联系电话"},classes,mode);files.add(classFile);
         return files;
     }
 
@@ -369,6 +384,9 @@ public class ReportService {
 
     /** 导出单个学生的成绩单 */
     public File exportTranscript(String studentId, File dir) throws IOException {
+        return exportTranscript(studentId,dir,CsvExportService.Mode.RAW);
+    }
+    public File exportTranscript(String studentId, File dir,CsvExportService.Mode mode) throws IOException {
         File f = transcriptExportFile(studentId,dir);
         List<String[]> rows = new ArrayList<>();
         for (Grade g : gradeService.getByStudent(studentId)) {
@@ -386,7 +404,7 @@ public class ReportService {
                     FMT.format(cp)
             });
         }
-        CsvExporter.write(f, new String[]{"学期", "课程编号", "课程名称", "学分", "类别", "成绩", "绩点", "学分绩点"}, rows);
+        CsvExporter.write(f, new String[]{"学期", "课程编号", "课程名称", "学分", "类别", "成绩", "绩点", "学分绩点"}, rows,mode);
         return f;
     }
 }

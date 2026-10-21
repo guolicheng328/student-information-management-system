@@ -19,6 +19,27 @@ public class CsvExportTest {
         assertTrue(text.startsWith("\uFEFF\"学号\",\"姓名\"\r\n"));
         assertTrue(text.contains("\"0001\",\"张,\"\"晓\"\"\""));
     }
+    @Test public void excelSafeExportPrefixesFormulaLikeTextButRawExportPreservesIt() throws Exception {
+        List<List<String>> rows=List.of(List.of("内容"),List.of("=1+1"),List.of("+1+1"),List.of("-1+1"),List.of("@SUM(1,1)"),List.of("  =1+1"),List.of("\u00a0=1+1"),List.of("＝1+1"),List.of("-12.5"));
+        Path safe=temp.getRoot().toPath().resolve("safe.csv");
+        Path raw=temp.getRoot().toPath().resolve("raw.csv");
+        CsvExportService.write(safe,rows,CsvExportService.Mode.EXCEL_SAFE);
+        CsvExportService.write(raw,rows,CsvExportService.Mode.RAW);
+        String safeText=Files.readString(safe),rawText=Files.readString(raw);
+        assertTrue(safeText.contains("\"\t=1+1\""));
+        assertTrue(safeText.contains("\"\t+1+1\""));
+        assertTrue(safeText.contains("\"\t-1+1\""));
+        assertTrue(safeText.contains("\"\t@SUM(1,1)\""));
+        assertTrue(safeText.contains("\"\t  =1+1\""));
+        assertTrue(safeText.contains("\"\t\u00a0=1+1\""));
+        assertTrue(safeText.contains("\"\t＝1+1\""));
+        assertTrue(safeText.contains("\"-12.5\""));
+        assertTrue(rawText.contains("\"=1+1\""));
+        assertTrue(rawText.contains("\"+1+1\""));
+        assertTrue(rawText.contains("\"-1+1\""));
+        assertTrue(rawText.contains("\"@SUM(1,1)\""));
+        assertTrue(rawText.contains("\"  =1+1\""));
+    }
     @Test public void exportCannotOverwriteLivePersistenceFiles() {
         Path file=Path.of(System.getProperty("sims.data.dir"),"students.csv");
         assertThrows(IllegalArgumentException.class,() -> CsvExportService.write(file,List.of(List.of("bad"))));
