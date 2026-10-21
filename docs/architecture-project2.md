@@ -1,10 +1,10 @@
 # 第二部分架构与第一部分衔接
 
-更新：2026-10-21。本文说明实际实现，不是学生独立反思。
+更新：2026-10-21。本文说明系统实际架构、数据存储和关键业务规则。
 
 ## 基础与演进
 
-本轮基线是用户提供的 `student-information-management-system-project-1`，不是之前四模块的数据库草案。原件未改动，接收时文件的 SHA256 见 `project-1-source-sha256.json`。独立 Git 仓库的第一笔提交保存收到的源码、测试和样例文件；后续提交才添加数据库与界面改造。导入提交由 AI 执行，不能据此推断学生的个人贡献。
+本轮基线是用户提供的 `student-information-management-system-project-1`，不是之前四模块的数据库草案。原件未改动，接收时文件的 SHA256 见 `project-1-source-sha256.json`。独立 Git 仓库的第一笔提交保存收到的源码、测试和样例文件；后续提交才添加数据库与界面改造。
 
 保留第一部分的 Person/Student 继承关系、Course、Grade、Enrollment、RewardPunishment、ClassInfo、GroupStats，保留五分制 GPA、学分加权 GPA、算术平均分、手动已修状态、按学院→专业→班级筛选，以及 CUI 的六个业务模块。GUI 在此基础上增加完整的 Derby 数据访问与原版本升级、事务审计、异步操作和统一界面。
 

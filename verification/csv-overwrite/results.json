@@ -1,0 +1,6 @@
+{
+  "entry_points": 7,
+  "scenarios_per_entry": 3,
+  "passed": 21,
+  "cancel_preserves": ["bytes", "lastModifiedTime"]
+}

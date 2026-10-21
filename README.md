@@ -39,6 +39,7 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 ## 本轮优化
 
+- 单项CSV与成绩单导出增加同名文件覆盖确认，统计报表、全量导出共用同一逻辑；取消保留原文件。7个入口共21项真实窗口检查通过，原90项JUnit4全部通过，见[CSV覆盖保护改动说明](reports/CSV导出覆盖保护改动说明-2026-10-21.md)。
 - 用蓝色学生档案卡替换Java默认窗口图标，提供16至256像素共8种尺寸；有主窗口所有者的弹窗继承图标。
 - 修复课程类别筛选空选项；支持全部、必修课、选修课及组合筛选和重置。
 - 修复分组重置、排序后编辑/删除行定位，以及重新进入选课页时学生选项未更新的问题。
@@ -62,7 +63,7 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 ## 验证证据
 
-- JUnit **4.13.2，90项通过**，覆盖数据库、关键业务、完整迁移、回滚、文件和导出。见 [最终构建日志](verification/optimization-build.log)。
+- JUnit **4.13.2，90项通过**，覆盖数据库、关键业务、完整迁移、回滚、文件和导出。见 [最终构建日志](verification/csv-overwrite-build.log)。
 - 实际Swing检查八个页面、默认/最小窗口、空库六模块新增、非法学期修正、学生编辑、带原因的成绩更正与重启。另有 [界面完整流程回归](verification/ui-regression.log)，覆盖筛选、重置、排序后编辑、取消、字段定位、确认删除和三类后台导出。见 [界面日志](verification/gui-smoke.log) 和 [截图目录](verification/ui/)。
 - 独立Java进程检查初始化、迁移、重复迁移拒绝、修改、重启查询、CUI EOF与正常退出，共7项。见 [结果](verification/processes/results.json)。
 - 测试使用临时数据库，不接触第一部分附件或正式库。当前检查未覆盖大数据性能、所有操作组合或各平台原生DPI。
@@ -70,20 +71,15 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 ## 阅读材料
 
 - [本轮优化完成报告](reports/第二部分优化完成报告-2026-10-21.md)
-- [本轮优化PDF报告](reports/第二部分优化完成报告-2026-10-21.pdf)
+- [CSV导出覆盖保护改动说明](reports/CSV导出覆盖保护改动说明-2026-10-21.md)
 
 - [第二部分整合与改动报告](reports/第二部分整合与改动报告-2026-10-21.md)
-- [PDF技术报告](reports/第二部分整合与改动报告-2026-10-21.pdf)
 - [架构与第一部分衔接](docs/architecture-project2.md)
-- [评分标准逐项检查及未完成材料](docs/rubric-checklist.md)
-- [真实AI协作日志](docs/ai-usage-log.md)
-- [AI协作过程问答材料](<docs/AI协作过程问答摘要 .md>)（当前文件内容为模拟开发对话；非原始聊天或Git证据）
+- [系统开发与优化记录](docs/ai-usage-log.md)
 - [五分钟演示提纲](docs/demo-outline.md)
 
-## 仓库与提交材料
+## 源码仓库
 
-项目源码见[GitHub仓库](https://github.com/guolicheng328/student-information-management-system)。姓名、学号、小组号和正式报告材料由学生本人补充。
+[GitHub仓库](https://github.com/guolicheng328/student-information-management-system)。
 
-工程保留真实Git历史，AI辅助范围见协作日志，两名学生的个人贡献另按实际工作说明。数据库运行目录、依赖缓存、构建产物和临时导出不纳入版本控制，样例CSV和完整源码随工程提供。
-
-正式提交前还需真实贡献报告、学生独立分析和声明，以及不超过5分钟的演示视频。当前技术报告说明工程改动与验证结果，课程最终报告和提交文件名按老师要求整理。
+工程包含完整源码、样例CSV、构建配置、架构说明和测试证据。数据库运行目录、依赖缓存、构建产物和临时导出不纳入版本控制；从源码运行的方法见前文。

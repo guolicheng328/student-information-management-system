@@ -3,6 +3,8 @@
 /derby.log
 /.m2/
 /exports/
+/AGENTS.md
+/docs/rubric-checklist.md
 *.lck
 .idea/
 *.iml

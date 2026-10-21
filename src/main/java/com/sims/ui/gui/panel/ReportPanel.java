@@ -109,7 +109,7 @@ public class ReportPanel extends JPanel {
     private void exportStats(javax.swing.AbstractButton trigger) {
         String dimension=(String)groupCombo.getSelectedItem();
         File out=new File(exportsDir(),"统计报表_"+dimension+".csv");
-        if (!confirmOverwrite(List.of(out))) return;
+        if (!UiKit.confirmExportOverwrite(this,List.of(out))) return;
         UiKit.run(this,trigger,"正在导出…",() -> {
             List<GroupStats> list=services.transaction(() -> "按班级".equals(dimension)?services.reportService().statsByClass():"按学院".equals(dimension)?services.reportService().statsByCollege():services.reportService().statsByMajor());
             List<String[]> rows=new ArrayList<>();java.text.DecimalFormat format=new java.text.DecimalFormat("#.##");
@@ -175,7 +175,9 @@ public class ReportPanel extends JPanel {
     private void exportTranscript(javax.swing.AbstractButton trigger) {
         String sid=selectedStudentId();
         if (sid.isEmpty()) { JOptionPane.showMessageDialog(this,"请先选择学生");return; }
-        runExport(trigger,() -> services.reportService().exportTranscript(sid,exportsDir()));
+        File directory=exportsDir();
+        File target=services.reportService().transcriptExportFile(sid,directory);
+        runExport(trigger,target,() -> services.reportService().exportTranscript(sid,directory));
     }
 
     // ============ 数据导出 ============
@@ -208,13 +210,13 @@ public class ReportPanel extends JPanel {
         row.setBackground(UiTheme.BACKGROUND);
         row.setAlignmentX(LEFT_ALIGNMENT);
         JButton stu = UiKit.ghostButton("导出学生");
-        stu.addActionListener(e -> runExport(stu,() -> services.reportService().exportStudents(exportsDir())));
+        stu.addActionListener(e -> exportSingle(stu,"students_export.csv",services.reportService()::exportStudents));
         JButton cou = UiKit.ghostButton("导出课程");
-        cou.addActionListener(e -> runExport(cou,() -> services.reportService().exportCourses(exportsDir())));
+        cou.addActionListener(e -> exportSingle(cou,"courses_export.csv",services.reportService()::exportCourses));
         JButton gra = UiKit.ghostButton("导出成绩");
-        gra.addActionListener(e -> runExport(gra,() -> services.reportService().exportGrades(exportsDir())));
+        gra.addActionListener(e -> exportSingle(gra,"grades_export.csv",services.reportService()::exportGrades));
         JButton enr = UiKit.ghostButton("导出选课");
-        enr.addActionListener(e -> runExport(enr,() -> services.reportService().exportEnrollments(exportsDir())));
+        enr.addActionListener(e -> exportSingle(enr,"enrollments_export.csv",services.reportService()::exportEnrollments));
         row.add(stu);
         row.add(cou);
         row.add(gra);
@@ -225,18 +227,23 @@ public class ReportPanel extends JPanel {
 
     private void exportAll(javax.swing.AbstractButton trigger) {
         List<File> expected=List.of("students_export.csv","courses_export.csv","grades_export.csv","enrollments_export.csv","rewards_export.csv","classes_export.csv").stream().map(name -> new File(exportsDir(),name)).toList();
-        if (!confirmOverwrite(expected)) return;
+        if (!UiKit.confirmExportOverwrite(this,expected)) return;
         UiKit.run(this,trigger,"正在导出…",() -> services.reportService().exportAll(exportsDir()),files ->
                 JOptionPane.showMessageDialog(this,"已导出 "+files.size()+" 个文件：\n"+fileList(files),"导出成功",JOptionPane.INFORMATION_MESSAGE));
     }
 
-    private void runExport(javax.swing.AbstractButton trigger,java.util.concurrent.Callable<File> action) {
+    @FunctionalInterface
+    private interface FileExporter { File write(File directory) throws IOException; }
+
+    private void exportSingle(javax.swing.AbstractButton trigger,String filename,FileExporter exporter) {
+        File directory=exportsDir();
+        runExport(trigger,new File(directory,filename),() -> exporter.write(directory));
+    }
+
+    private void runExport(javax.swing.AbstractButton trigger,File target,java.util.concurrent.Callable<File> action) {
+        if (!UiKit.confirmExportOverwrite(this,List.of(target))) return;
         UiKit.run(this,trigger,"正在导出…",action,file ->
                 JOptionPane.showMessageDialog(this,"已导出：\n"+file.getAbsolutePath(),"导出成功",JOptionPane.INFORMATION_MESSAGE));
-    }
-    private boolean confirmOverwrite(List<File> files) {
-        long count=files.stream().filter(File::exists).count();
-        return count==0 || JOptionPane.showConfirmDialog(this,"有 "+count+" 个同名导出文件，是否覆盖？","覆盖导出",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION;
     }
 
     private static String fileList(List<File> files) {

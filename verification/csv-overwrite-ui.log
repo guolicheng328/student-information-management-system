@@ -1,0 +1,27 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.formdev.flatlaf.util.NativeLibrary in an unnamed module (file:/C:/Users/30327/Desktop/%e5%ad%a6%e7%94%9f%e4%bf%a1%e6%81%af%e7%ae%a1%e7%90%86%e7%b3%bb%e7%bb%9f%e4%bd%9c%e4%b8%9a/student-information-management-system-project-2/target/student-information-system.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+PASS students: first export
+PASS students: confirmed overwrite
+PASS students: cancel preserves bytes and mtime
+PASS courses: first export
+PASS courses: confirmed overwrite
+PASS courses: cancel preserves bytes and mtime
+PASS grades: first export
+PASS grades: confirmed overwrite
+PASS grades: cancel preserves bytes and mtime
+PASS enrollments: first export
+PASS enrollments: confirmed overwrite
+PASS enrollments: cancel preserves bytes and mtime
+PASS transcript: first export
+PASS transcript: confirmed overwrite
+PASS transcript: cancel preserves bytes and mtime
+PASS statistics: first export
+PASS statistics: confirmed overwrite
+PASS statistics: cancel preserves bytes and mtime
+PASS all: first export
+PASS all: confirmed overwrite
+PASS all: cancel preserves bytes and mtime
+CSV_OVERWRITE_UI_SUCCESS: 21 checks across 7 export entry points; cancellation preserves bytes and mtime

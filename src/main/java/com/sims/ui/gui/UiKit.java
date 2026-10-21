@@ -280,8 +280,7 @@ public final class UiKit {
             JFileChooser chooser=new JFileChooser(); chooser.setSelectedFile(new java.io.File(filename));
             if (chooser.showSaveDialog(table)!=JFileChooser.APPROVE_OPTION) return;
             java.nio.file.Path path=chooser.getSelectedFile().toPath();
-            if (java.nio.file.Files.exists(path) && JOptionPane.showConfirmDialog(table,"文件已存在，是否覆盖？",
-                    "导出",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION) return;
+            if (!confirmExportOverwrite(table,java.util.List.of(path.toFile()))) return;
             java.util.List<java.util.List<String>> rows=new java.util.ArrayList<>();
             java.util.List<String> headers=new java.util.ArrayList<>();
             for (int c=0;c<table.getColumnCount();c++) headers.add(table.getColumnName(c)); rows.add(headers);
@@ -301,6 +300,15 @@ public final class UiKit {
             }.execute();
         });
         return button;
+    }
+
+    /** Ask before dispatching any file writes; cancelling or closing the dialog preserves all targets. */
+    public static boolean confirmExportOverwrite(Component owner,java.util.List<java.io.File> files) {
+        java.util.List<java.io.File> existing=files.stream().filter(java.io.File::exists).toList();
+        if (existing.isEmpty()) return true;
+        String paths=existing.stream().map(java.io.File::getAbsolutePath).collect(java.util.stream.Collectors.joining("\n"));
+        return JOptionPane.showConfirmDialog(owner,"以下导出文件已存在：\n"+paths+"\n\n是否覆盖？取消将保留原文件。",
+                "覆盖导出",JOptionPane.OK_CANCEL_OPTION,JOptionPane.WARNING_MESSAGE)==JOptionPane.OK_OPTION;
     }
 
     public static void save(JDialog dialog,JButton save,java.util.function.Supplier<?> task,Runnable success) {

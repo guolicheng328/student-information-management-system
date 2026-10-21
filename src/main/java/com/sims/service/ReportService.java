@@ -360,11 +360,16 @@ public class ReportService {
         return files;
     }
 
-    /** 导出单个学生的成绩单 */
-    public File exportTranscript(String studentId, File dir) throws IOException {
+    /** Resolve the actual sanitized destination before writing so the GUI can confirm overwrites. */
+    public File transcriptExportFile(String studentId, File dir) {
         Student s = studentService.findById(studentId).orElse(null);
         String safeName = (s == null ? studentId : (studentId + "_" + s.getName())).replaceAll("[^\\p{L}\\p{N}_-]","_");
-        File f = new File(dir, "成绩单_" + safeName + ".csv");
+        return new File(dir, "成绩单_" + safeName + ".csv");
+    }
+
+    /** 导出单个学生的成绩单 */
+    public File exportTranscript(String studentId, File dir) throws IOException {
+        File f = transcriptExportFile(studentId,dir);
         List<String[]> rows = new ArrayList<>();
         for (Grade g : gradeService.getByStudent(studentId)) {
             Course c = courseService.findById(g.getCourseId()).orElse(null);
