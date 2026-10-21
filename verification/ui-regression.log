@@ -1,0 +1,13 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.formdev.flatlaf.util.NativeLibrary in an unnamed module (file:/C:/Users/30327/Desktop/%e5%ad%a6%e7%94%9f%e4%bf%a1%e6%81%af%e7%ae%a1%e7%90%86%e7%b3%bb%e7%bb%9f%e4%bd%9c%e4%b8%9a/student-information-management-system-project-2/target/student-information-system.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+PASS student group/reset, sorting, cancel, field validation and correction
+PASS course category/reset and referenced-course metadata editing
+PASS sorted reward edit, delete cancellation and confirmed deletion
+PASS class edit, cancel and metadata-only deletion
+PASS enrollment completion, cancellation confirmation and deletion
+PASS background all-table, statistics and transcript export
+PASS grade/course/student cancellation, confirmed deletion and cascade audit
+UI_REGRESSION_SUCCESS

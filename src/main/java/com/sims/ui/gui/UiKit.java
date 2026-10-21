@@ -304,6 +304,8 @@ public final class UiKit {
     }
 
     public static void save(JDialog dialog,JButton save,java.util.function.Supplier<?> task,Runnable success) {
+        if (Boolean.TRUE.equals(dialog.getRootPane().getClientProperty("sims.saving"))) return;
+        clearFieldErrors(dialog);
         java.util.Map<JButton,Boolean> enabled=new java.util.LinkedHashMap<>();
         collectButtons(dialog,enabled);
         enabled.keySet().forEach(b -> b.setEnabled(false));
@@ -317,7 +319,7 @@ public final class UiKit {
                 try { get(); success.run(); }
                 catch (Exception ex) {
                     Throwable cause=ex instanceof java.util.concurrent.ExecutionException ? ex.getCause():ex;
-                    showError(dialog,cause.getMessage());
+                    showError(dialog,cause);
                 } finally {
                     enabled.forEach(JButton::setEnabled);
                     dialog.setDefaultCloseOperation(closing);
@@ -326,6 +328,62 @@ public final class UiKit {
                 }
             }
         }.execute();
+    }
+
+    /** A single mutation/export per view. Capture all Swing input before calling this method. */
+    public static <T> boolean run(JComponent owner,AbstractButton trigger,String processing,
+            java.util.concurrent.Callable<T> task,java.util.function.Consumer<T> success) {
+        return run(owner,trigger,processing,task,success,cause ->
+                JOptionPane.showMessageDialog(owner,cause.getMessage(),"操作失败",JOptionPane.ERROR_MESSAGE));
+    }
+    public static <T> boolean run(JComponent owner,AbstractButton trigger,String processing,
+            java.util.concurrent.Callable<T> task,java.util.function.Consumer<T> success,
+            java.util.function.Consumer<Throwable> failure) {
+        if (Boolean.TRUE.equals(owner.getClientProperty("sims.busy"))) return false;
+        java.util.Map<Component,Boolean> enabled=new java.util.LinkedHashMap<>();
+        collectControls(owner,enabled);enabled.keySet().forEach(c -> c.setEnabled(false));
+        String text=trigger.getText();trigger.setText(processing);
+        owner.putClientProperty("sims.busy",true);owner.putClientProperty("sims.lastError",null);
+        owner.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        new SwingWorker<T,Void>() {
+            protected T doInBackground() throws Exception { return task.call(); }
+            protected void done() {
+                T value=null;Throwable error=null;
+                try { value=get(); }
+                catch (Exception ex) { error=ex instanceof java.util.concurrent.ExecutionException?ex.getCause():ex; }
+                enabled.forEach(Component::setEnabled);trigger.setText(text);
+                owner.setCursor(Cursor.getDefaultCursor());owner.putClientProperty("sims.busy",false);
+                if (error==null) success.accept(value);
+                else { owner.putClientProperty("sims.lastError",error.getMessage());failure.accept(error); }
+            }
+        }.execute();return true;
+    }
+    private static void collectControls(Container owner,java.util.Map<Component,Boolean> enabled) {
+        for (Component c:owner.getComponents()) {
+            if (c instanceof AbstractButton || c instanceof JComboBox<?> || c instanceof JTable
+                    || c instanceof javax.swing.text.JTextComponent) enabled.put(c,c.isEnabled());
+            if (c instanceof Container child) collectControls(child,enabled);
+        }
+    }
+    private static void clearFieldErrors(Container owner) {
+        for (Component c:owner.getComponents()) {
+            if (c instanceof JComponent j && "error".equals(j.getClientProperty("JComponent.outline"))) j.putClientProperty("JComponent.outline",null);
+            if (c instanceof Container child) clearFieldErrors(child);
+        }
+    }
+    public static void showError(JDialog dialog,Throwable cause) {
+        showError(dialog,cause.getMessage());
+        if (cause instanceof com.sims.service.FieldValidationException field) focusField(dialog,field.field(),cause.getMessage());
+    }
+    private static boolean focusField(Container owner,String name,String message) {
+        for (Component c:owner.getComponents()) {
+            if (c instanceof JComponent j && name.equals(j.getName())) {
+                j.putClientProperty("JComponent.outline","error");j.setToolTipText(message);j.requestFocusInWindow();
+                if (j instanceof JTextField input) input.selectAll();return true;
+            }
+            if (c instanceof Container child && focusField(child,name,message)) return true;
+        }
+        return false;
     }
     private static void collectButtons(Container parent,java.util.Map<JButton,Boolean> result) {
         for (Component c:parent.getComponents()) {
@@ -375,6 +433,15 @@ public final class UiKit {
         for (int i=1;i<fields.length;i+=2) if (fields[i-1] instanceof JLabel label && fields[i] instanceof JComponent input) {
             String name=label.getText().replace("*","").trim();
             input.setName(name); input.getAccessibleContext().setAccessibleName(name); label.setLabelFor(input);
+            if (input instanceof JTextField text) {
+                String hint=switch(name) {
+                    case "出生日期","日期" -> "YYYY-MM-DD，例如2005-02-03（可留空）";
+                    case "入学年份" -> "四位年份，例如2024（可留空）";
+                    case "学年" -> "例如2024-2025（可留空）";
+                    default -> null;
+                };
+                if (hint!=null) placeholder(text,hint);
+            }
         }
         form.removeAll();
         form.setLayout(new GridBagLayout());

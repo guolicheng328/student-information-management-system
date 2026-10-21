@@ -23,7 +23,7 @@ public class Project2GuiSmoke {
     static void idle() throws Exception {
         long end=System.currentTimeMillis()+30000;
         while (System.currentTimeMillis()<end) {
-            boolean[] busy={false};edt(() -> {for (Component c:components(frame)) if (c instanceof JComponent j && Boolean.TRUE.equals(j.getClientProperty("sims.loading"))) busy[0]=true;});
+            boolean[] busy={false};edt(() -> {for (Component c:components(frame)) if (c instanceof JComponent j && (Boolean.TRUE.equals(j.getClientProperty("sims.loading")) || Boolean.TRUE.equals(j.getClientProperty("sims.busy")))) busy[0]=true;});
             if(!busy[0]) { Thread.sleep(120);return; }Thread.sleep(30);
         }throw new AssertionError("Swing worker timed out");
     }

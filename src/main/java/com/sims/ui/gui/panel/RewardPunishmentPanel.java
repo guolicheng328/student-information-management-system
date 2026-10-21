@@ -48,6 +48,7 @@ public class RewardPunishmentPanel extends JPanel {
         UiKit.stylePanel(this);
         add(buildTop(), BorderLayout.NORTH);
         add(UiKit.scroll(table), BorderLayout.CENTER);
+        UiKit.enableSort(table);scopeBar.setOnChange(this::refresh);
         reloadCombos();
         refresh();
     }
@@ -70,6 +71,7 @@ public class RewardPunishmentPanel extends JPanel {
         JButton query = UiKit.button("查询");
         query.addActionListener(e -> refresh());
         bar.add(query);
+        JButton reset=UiKit.ghostButton("重置");reset.addActionListener(e -> { scopeBar.reset();typeCombo.setSelectedItem(ALL);yearCombo.setSelectedItem(ALL);refresh(); });bar.add(reset);
         return bar;
     }
 
@@ -83,7 +85,7 @@ public class RewardPunishmentPanel extends JPanel {
         edit.addActionListener(e -> showEditDialog());
         bar.add(edit);
         JButton del = UiKit.button("删除奖惩记录", UiTheme.RED);
-        del.addActionListener(e -> deleteSelected());
+        del.addActionListener(e -> deleteSelected(del));
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
         JButton chart = UiKit.ghostButton("图表统计");
@@ -239,6 +241,7 @@ public class RewardPunishmentPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要修改的记录", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        row=table.convertRowIndexToModel(row);
         String id = (String) model.getValueAt(row, 0);
 
         JDialog dialog = new JDialog((JFrame) null, "修改奖惩记录", true);
@@ -323,21 +326,17 @@ public class RewardPunishmentPanel extends JPanel {
         return s == null ? "" : s.getClassName();
     }
 
-    private void deleteSelected() {
+    private void deleteSelected(javax.swing.AbstractButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要删除的记录", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        row=table.convertRowIndexToModel(row);
         String id = (String) model.getValueAt(row, 0);
         if (JOptionPane.showConfirmDialog(this, "确定删除该奖惩记录？", "删除", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            try {
-                services.rewardPunishmentService().delete(id);
-                refresh();
-            } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
-            }
+            UiKit.run(this,trigger,"正在删除…",() -> { services.rewardPunishmentService().delete(id);return null; },ignored -> { reloadCombos();refresh(); });
         }
     }
-    public void refreshView() { reloadCombos(); refresh(); }
+    public void refreshView() { scopeBar.reloadAll();reloadCombos(); refresh(); }
 }

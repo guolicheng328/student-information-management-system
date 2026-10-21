@@ -118,6 +118,7 @@ public class StudentService {
             throw new IllegalArgumentException("学号不能为空");
         }
         validateFields(id,name,gender,ethnicity,politicalStatus,birthDate,major,className,college,phone,enrollYear,enrollmentStatus);
+        ProfileRules.student(birthDate,enrollYear);
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("姓名不能为空");
         }
@@ -150,6 +151,7 @@ public class StudentService {
         Student existing = studentDao.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("学号 " + id + " 不存在，无法修改"));
         validateFields(id,name,gender,ethnicity,politicalStatus,birthDate,major,className,college,phone,enrollYear,enrollmentStatus);
+        ProfileRules.student(birthDate,enrollYear);
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("姓名不能为空");
         }

@@ -81,7 +81,7 @@ public class ReportPanel extends JPanel {
         refresh.addActionListener(e -> refreshStats());
         bar.add(refresh);
         JButton export = UiKit.button("导出统计报表 CSV");
-        export.addActionListener(e -> exportStats());
+        export.addActionListener(e -> exportStats(export));
         bar.add(export);
         p.add(bar, BorderLayout.NORTH);
         p.add(UiKit.scroll(statsTable), BorderLayout.CENTER);
@@ -106,23 +106,16 @@ public class ReportPanel extends JPanel {
         });
     }
 
-    private void exportStats() {
-        List<GroupStats> list = currentStats();
-        List<String[]> rows = new ArrayList<>();
-        for (GroupStats g : list) {
-            rows.add(new String[]{g.getName(), String.valueOf(g.getStudentCount()),
-                    String.valueOf(g.getGradeCount()), FMT.format(g.getAverageScore()),
-                    FMT.format(g.getAverageGpa()), FMT.format(g.getPassRate() * 100)});
-        }
-        String dim = (String) groupCombo.getSelectedItem();
-        File out = new File(exportsDir(), "统计报表_" + dim + ".csv");
-        try {
-            CsvExporter.write(out, STAT_COLS, rows);
-            JOptionPane.showMessageDialog(this, "统计报表已导出：\n" + out.getAbsolutePath(), "导出成功",
-                    JOptionPane.INFORMATION_MESSAGE);
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
-        }
+    private void exportStats(javax.swing.AbstractButton trigger) {
+        String dimension=(String)groupCombo.getSelectedItem();
+        File out=new File(exportsDir(),"统计报表_"+dimension+".csv");
+        if (!confirmOverwrite(List.of(out))) return;
+        UiKit.run(this,trigger,"正在导出…",() -> {
+            List<GroupStats> list=services.transaction(() -> "按班级".equals(dimension)?services.reportService().statsByClass():"按学院".equals(dimension)?services.reportService().statsByCollege():services.reportService().statsByMajor());
+            List<String[]> rows=new ArrayList<>();java.text.DecimalFormat format=new java.text.DecimalFormat("#.##");
+            for (GroupStats g:list) rows.add(new String[]{g.getName(),String.valueOf(g.getStudentCount()),String.valueOf(g.getGradeCount()),format.format(g.getAverageScore()),format.format(g.getAverageGpa()),format.format(g.getPassRate()*100)});
+            CsvExporter.write(out,STAT_COLS,rows);return out;
+        },file -> JOptionPane.showMessageDialog(this,"已导出：\n"+file.getAbsolutePath(),"导出成功",JOptionPane.INFORMATION_MESSAGE));
     }
 
     // ============ 成绩单 ============
@@ -137,7 +130,7 @@ public class ReportPanel extends JPanel {
         preview.addActionListener(e -> refreshTranscript());
         bar.add(preview);
         JButton export = UiKit.button("导出成绩单 CSV");
-        export.addActionListener(e -> exportTranscript());
+        export.addActionListener(e -> exportTranscript(export));
         bar.add(export);
         p.add(bar, BorderLayout.NORTH);
         p.add(UiKit.scroll(transcriptTable), BorderLayout.CENTER);
@@ -179,19 +172,10 @@ public class ReportPanel extends JPanel {
         });
     }
 
-    private void exportTranscript() {
-        String sid = selectedStudentId();
-        if (sid.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        try {
-            File out = services.reportService().exportTranscript(sid, exportsDir());
-            JOptionPane.showMessageDialog(this, "成绩单已导出：\n" + out.getAbsolutePath(), "导出成功",
-                    JOptionPane.INFORMATION_MESSAGE);
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
-        }
+    private void exportTranscript(javax.swing.AbstractButton trigger) {
+        String sid=selectedStudentId();
+        if (sid.isEmpty()) { JOptionPane.showMessageDialog(this,"请先选择学生");return; }
+        runExport(trigger,() -> services.reportService().exportTranscript(sid,exportsDir()));
     }
 
     // ============ 数据导出 ============
@@ -216,7 +200,7 @@ public class ReportPanel extends JPanel {
 
         JButton all = UiKit.button("导出全部数据（学生 / 课程 / 成绩 / 选课 / 奖惩 / 班级）");
         all.setAlignmentX(LEFT_ALIGNMENT);
-        all.addActionListener(e -> exportAll());
+        all.addActionListener(e -> exportAll(all));
         p.add(all);
         p.add(javax.swing.Box.createVerticalStrut(10));
 
@@ -224,13 +208,13 @@ public class ReportPanel extends JPanel {
         row.setBackground(UiTheme.BACKGROUND);
         row.setAlignmentX(LEFT_ALIGNMENT);
         JButton stu = UiKit.ghostButton("导出学生");
-        stu.addActionListener(e -> runExport(() -> services.reportService().exportStudents(exportsDir())));
+        stu.addActionListener(e -> runExport(stu,() -> services.reportService().exportStudents(exportsDir())));
         JButton cou = UiKit.ghostButton("导出课程");
-        cou.addActionListener(e -> runExport(() -> services.reportService().exportCourses(exportsDir())));
+        cou.addActionListener(e -> runExport(cou,() -> services.reportService().exportCourses(exportsDir())));
         JButton gra = UiKit.ghostButton("导出成绩");
-        gra.addActionListener(e -> runExport(() -> services.reportService().exportGrades(exportsDir())));
+        gra.addActionListener(e -> runExport(gra,() -> services.reportService().exportGrades(exportsDir())));
         JButton enr = UiKit.ghostButton("导出选课");
-        enr.addActionListener(e -> runExport(() -> services.reportService().exportEnrollments(exportsDir())));
+        enr.addActionListener(e -> runExport(enr,() -> services.reportService().exportEnrollments(exportsDir())));
         row.add(stu);
         row.add(cou);
         row.add(gra);
@@ -239,24 +223,20 @@ public class ReportPanel extends JPanel {
         return p;
     }
 
-    private void exportAll() {
-        try {
-            List<File> files = services.reportService().exportAll(exportsDir());
-            JOptionPane.showMessageDialog(this, "已导出 " + files.size() + " 个文件：\n"
-                    + fileList(files), "导出成功", JOptionPane.INFORMATION_MESSAGE);
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
-        }
+    private void exportAll(javax.swing.AbstractButton trigger) {
+        List<File> expected=List.of("students_export.csv","courses_export.csv","grades_export.csv","enrollments_export.csv","rewards_export.csv","classes_export.csv").stream().map(name -> new File(exportsDir(),name)).toList();
+        if (!confirmOverwrite(expected)) return;
+        UiKit.run(this,trigger,"正在导出…",() -> services.reportService().exportAll(exportsDir()),files ->
+                JOptionPane.showMessageDialog(this,"已导出 "+files.size()+" 个文件：\n"+fileList(files),"导出成功",JOptionPane.INFORMATION_MESSAGE));
     }
 
-    private void runExport(java.util.concurrent.Callable<File> action) {
-        try {
-            File f = action.call();
-            JOptionPane.showMessageDialog(this, "已导出：\n" + f.getAbsolutePath(), "导出成功",
-                    JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
-        }
+    private void runExport(javax.swing.AbstractButton trigger,java.util.concurrent.Callable<File> action) {
+        UiKit.run(this,trigger,"正在导出…",action,file ->
+                JOptionPane.showMessageDialog(this,"已导出：\n"+file.getAbsolutePath(),"导出成功",JOptionPane.INFORMATION_MESSAGE));
+    }
+    private boolean confirmOverwrite(List<File> files) {
+        long count=files.stream().filter(File::exists).count();
+        return count==0 || JOptionPane.showConfirmDialog(this,"有 "+count+" 个同名导出文件，是否覆盖？","覆盖导出",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION;
     }
 
     private static String fileList(List<File> files) {
@@ -268,9 +248,7 @@ public class ReportPanel extends JPanel {
     }
 
     private static File exportsDir() {
-        File dir = new File("exports");
-        dir.mkdirs();
-        return dir;
+        return new File(System.getProperty("sims.exports.dir","exports"));
     }
     public void refreshView() { reloadStudentCombo();refreshStats();refreshTranscript(); }
 }

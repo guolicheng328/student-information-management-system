@@ -99,7 +99,7 @@ public class GradePanel extends JPanel {
         JButton history=UiKit.ghostButton("更正记录");history.addActionListener(e -> showCorrectionHistory());bar.add(history);
 
         JButton del = UiKit.button("删除成绩", UiTheme.RED);
-        del.addActionListener(e -> deleteSelected());
+        del.addActionListener(e -> deleteSelected(del));
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
 
@@ -281,7 +281,7 @@ public class GradePanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    private void deleteSelected() {
+    private void deleteSelected(javax.swing.AbstractButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "请先选择要删除的成绩记录", "提示", JOptionPane.INFORMATION_MESSAGE);
@@ -293,8 +293,7 @@ public class GradePanel extends JPanel {
         String semester = (String) model.getValueAt(modelRow, 0);
         if (JOptionPane.showConfirmDialog(this, "确定删除该成绩记录？", "删除成绩",
                 JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            services.gradeService().deleteGrade(sid, courseId, semester);
-            refresh();
+            UiKit.run(this,trigger,"正在删除…",() -> { services.gradeService().deleteGrade(sid,courseId,semester);return null; },ignored -> refresh());
         }
     }
 

@@ -63,7 +63,7 @@ public class ClassOverviewPanel extends JPanel {
         bar.add(chart);
         JButton add=UiKit.button("新增班级");add.addActionListener(e -> editClass(false));bar.add(add);
         JButton edit=UiKit.ghostButton("编辑班级");edit.addActionListener(e -> editClass(true));bar.add(edit);
-        JButton delete=UiKit.ghostButton("删除班级资料");delete.addActionListener(e -> deleteClass());bar.add(delete);
+        JButton delete=UiKit.ghostButton("删除班级资料");delete.addActionListener(e -> deleteClass(delete));bar.add(delete);
         return bar;
     }
 
@@ -153,10 +153,9 @@ public class ClassOverviewPanel extends JPanel {
         cancel.addActionListener(e -> dialog.dispose());footer.add(save);footer.add(cancel);dialog.add(footer,BorderLayout.SOUTH);
         dialog.pack();dialog.setLocationRelativeTo(this);dialog.setVisible(true);
     }
-    private void deleteClass() {
+    private void deleteClass(javax.swing.AbstractButton trigger) {
         String selected=(String)classCombo.getSelectedItem();if (selected==null) return;
         if (javax.swing.JOptionPane.showConfirmDialog(this,"删除该班级的班主任、辅导员和联系方式资料？学生档案保留。","删除班级资料",javax.swing.JOptionPane.OK_CANCEL_OPTION)!=javax.swing.JOptionPane.OK_OPTION) return;
-        try { services.classInfoService().delete(selected);reloadCombo();refresh(); }
-        catch (RuntimeException ex) { javax.swing.JOptionPane.showMessageDialog(this,ex.getMessage(),"删除失败",javax.swing.JOptionPane.ERROR_MESSAGE); }
+        UiKit.run(this,trigger,"正在删除…",() -> { services.classInfoService().delete(selected);return null; },ignored -> { reloadCombo();refresh(); });
     }
 }

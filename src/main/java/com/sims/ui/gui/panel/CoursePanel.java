@@ -76,7 +76,7 @@ public class CoursePanel extends JPanel {
         edit.addActionListener(e -> showEditDialog());
         bar.add(edit);
         JButton del = UiKit.button("删除课程", UiTheme.RED);
-        del.addActionListener(e -> deleteSelected());
+        del.addActionListener(e -> deleteSelected(del));
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
         JButton chart = UiKit.ghostButton("图表统计");
@@ -295,7 +295,7 @@ public class CoursePanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    private void deleteSelected() {
+    private void deleteSelected(javax.swing.AbstractButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要删除的课程", "提示", JOptionPane.INFORMATION_MESSAGE);
@@ -306,13 +306,7 @@ public class CoursePanel extends JPanel {
         var impact=services.courseService().deletionImpact(courseId);
         if (JOptionPane.showConfirmDialog(this, "确定删除课程？将删除 "+impact.grades()+" 条成绩、"+impact.enrollments()+" 条选课，审计记录保留。", "删除课程",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION) {
-            try {
-                services.courseService().deleteCourse(courseId);
-                reloadCombos();
-                refresh();
-            } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
-            }
+            UiKit.run(this,trigger,"正在删除…",() -> { services.courseService().deleteCourse(courseId);return null; },ignored -> { reloadCombos();refresh(); });
         }
     }
     public void refreshView() { reloadCombos(); refresh(); }

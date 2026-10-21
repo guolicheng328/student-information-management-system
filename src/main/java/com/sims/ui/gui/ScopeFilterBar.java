@@ -25,6 +25,7 @@ public class ScopeFilterBar extends JPanel {
 
     public ScopeFilterBar(Services services) {
         this.services = services;
+        collegeCombo.setName("scopeCollege");majorCombo.setName("scopeMajor");classCombo.setName("scopeClass");
         setLayout(new FlowLayout(FlowLayout.LEFT, 6, 4));
         setBackground(UiTheme.BACKGROUND);
         add(new JLabel("学院："));
@@ -34,8 +35,8 @@ public class ScopeFilterBar extends JPanel {
         add(new JLabel("班级："));
         add(classCombo);
 
-        collegeCombo.addActionListener(e -> { if (!updating) { reloadMajors(); reloadClasses(); onChange.run(); } });
-        majorCombo.addActionListener(e -> { if (!updating) { reloadClasses(); onChange.run(); } });
+        collegeCombo.addActionListener(e -> { if (!updating) updateChildren(true); });
+        majorCombo.addActionListener(e -> { if (!updating) updateChildren(false); });
         classCombo.addActionListener(e -> { if (!updating) onChange.run(); });
         reloadAll();
     }
@@ -52,6 +53,23 @@ public class ScopeFilterBar extends JPanel {
         reloadMajors();
         reloadClasses();
         updating = false;
+    }
+
+    private void updateChildren(boolean includeMajors) {
+        updating=true;
+        try { if (includeMajors) reloadMajors();reloadClasses(); }
+        finally { updating=false; }
+        onChange.run();
+    }
+
+    /** Reset the actual group selections, rather than reloading and preserving them. */
+    public void reset() {
+        updating=true;
+        try {
+            collegeCombo.setSelectedItem(ALL);reloadMajors();majorCombo.setSelectedItem(ALL);
+            reloadClasses();classCombo.setSelectedItem(ALL);
+        } finally { updating=false; }
+        onChange.run();
     }
 
     public String selectedCollege() { return val(collegeCombo); }

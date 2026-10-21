@@ -52,6 +52,7 @@ public class RewardPunishmentService {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
         validateFields(studentId,type,title,level,amount,academicYear,date);
+        ProfileRules.reward(academicYear,date);
         if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
         RewardPunishment r = new RewardPunishment(nextId(), studentId.trim(), type.trim(),
                 title.trim(), nullToEmpty(level), nullToEmpty(amount), nullToEmpty(academicYear),
@@ -81,6 +82,7 @@ public class RewardPunishmentService {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
         validateFields(studentId,type,title,level,amount,academicYear,date);
+        ProfileRules.reward(academicYear,date);
         if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
         r.setStudentId(studentId.trim());
         r.setType(type.trim());

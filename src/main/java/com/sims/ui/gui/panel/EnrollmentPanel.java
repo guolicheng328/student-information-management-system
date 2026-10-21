@@ -89,10 +89,10 @@ public class EnrollmentPanel extends JPanel {
         enroll.addActionListener(e -> showEnrollDialog());
         bar.add(enroll);
         JButton toggle = UiKit.button("切换已修/未修");
-        toggle.addActionListener(e -> toggleCompleted());
+        toggle.addActionListener(e -> toggleCompleted(toggle));
         bar.add(toggle);
         JButton remove = UiKit.button("取消选课", UiTheme.RED);
-        remove.addActionListener(e -> removeSelected());
+        remove.addActionListener(e -> removeSelected(remove));
         bar.add(remove);
         UiKit.requireSelection(enrollTable,toggle,remove);
         JButton chart = UiKit.ghostButton("图表统计");
@@ -293,32 +293,34 @@ public class EnrollmentPanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    private void toggleCompleted() {
+    private void toggleCompleted(javax.swing.AbstractButton trigger) {
         int row = enrollTable.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "请先在选课明细中选择一条记录", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        row=enrollTable.convertRowIndexToModel(row);
         String semester = (String) enrollModel.getValueAt(row, 0);
         String courseId = (String) enrollModel.getValueAt(row, 1);
         boolean completed = "已修".equals(enrollModel.getValueAt(row, 5));
-        services.enrollmentService().setCompleted(selectedStudentId(), courseId, semester, !completed);
-        refresh();
+        String student=selectedStudentId();
+        UiKit.run(this,trigger,"正在更新…",() -> { services.enrollmentService().setCompleted(student,courseId,semester,!completed);return null; },ignored -> refresh());
     }
 
-    private void removeSelected() {
+    private void removeSelected(javax.swing.AbstractButton trigger) {
         int row = enrollTable.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "请先在选课明细中选择一条记录", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        row=enrollTable.convertRowIndexToModel(row);
         String semester = (String) enrollModel.getValueAt(row, 0);
         String courseId = (String) enrollModel.getValueAt(row, 1);
         if (JOptionPane.showConfirmDialog(this, "确定取消该选课记录？", "取消选课",
                 JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            services.enrollmentService().deleteEnrollment(selectedStudentId(), courseId, semester);
-            refresh();
+            String student=selectedStudentId();
+            UiKit.run(this,trigger,"正在取消…",() -> { services.enrollmentService().deleteEnrollment(student,courseId,semester);return null; },ignored -> refresh());
         }
     }
-    public void refreshView() { refresh(); }
+    public void refreshView() { scopeBar.reloadAll();reloadStudentCombo();refresh(); }
 }

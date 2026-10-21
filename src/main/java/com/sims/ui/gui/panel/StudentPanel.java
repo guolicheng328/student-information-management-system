@@ -94,7 +94,7 @@ public class StudentPanel extends JPanel {
         bar.add(search);
         JButton reset = UiKit.ghostButton("重置");
         reset.addActionListener(e -> {
-            scopeBar.reloadAll();
+            scopeBar.reset();
             genderCombo.setSelectedItem(ALL);
             page = 1;
             refresh();
@@ -113,7 +113,7 @@ public class StudentPanel extends JPanel {
         edit.addActionListener(e -> showEditDialog());
         bar.add(edit);
         JButton del = UiKit.button("删除学生信息", UiTheme.RED);
-        del.addActionListener(e -> showDeleteDialog());
+        del.addActionListener(e -> showDeleteDialog(del));
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
         JButton log = UiKit.ghostButton("删除记录（审计）");
@@ -327,7 +327,8 @@ public class StudentPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要修改的学生", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        String id = (String) model.getValueAt(table.convertRowIndexToModel(row), 0);
+        row=table.convertRowIndexToModel(row);
+        String id = (String) model.getValueAt(row, 0);
 
         JDialog dialog = new JDialog((JFrame) null, "编辑 / 修改学生信息", true);
         dialog.setLayout(new BorderLayout());
@@ -421,7 +422,7 @@ public class StudentPanel extends JPanel {
 
     // ============ 删除 / 审计 ============
 
-    private void showDeleteDialog() {
+    private void showDeleteDialog(javax.swing.AbstractButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要删除的学生", "提示", JOptionPane.INFORMATION_MESSAGE);
@@ -453,15 +454,11 @@ public class StudentPanel extends JPanel {
         if (detail.getText() != null && !detail.getText().trim().isEmpty()) {
             reason += " - " + detail.getText().trim();
         }
-        try {
-            services.studentService().deleteStudent(studentId, reason);
-            scopeBar.reloadAll();
-            refresh();
-            JOptionPane.showMessageDialog(this, "已删除学生【" + studentName + "】，原因：" + reason, "删除成功",
-                    JOptionPane.INFORMATION_MESSAGE);
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "提示", JOptionPane.WARNING_MESSAGE);
-        }
+        String confirmedReason=reason;
+        UiKit.run(this,trigger,"正在删除…",() -> { services.studentService().deleteStudent(studentId,confirmedReason);return null; },ignored -> {
+            scopeBar.reloadAll();refresh();
+            JOptionPane.showMessageDialog(this,"已删除学生【"+studentName+"】，原因："+confirmedReason,"删除成功",JOptionPane.INFORMATION_MESSAGE);
+        });
     }
 
     private void showDeleteLog() {
