@@ -1,6 +1,8 @@
 /target/
 /data/
 /derby.log
+/.m2/
+/exports/
 *.lck
 .idea/
 *.iml

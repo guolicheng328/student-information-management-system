@@ -37,6 +37,7 @@ public class MainFrame extends JFrame {
 
     public MainFrame(Services services) {
         setTitle("学生信息管理系统 Student Information Management System");
+        setIconImages(AppIcon.images());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1180, 780));
         setSize(1380, 860);

@@ -39,6 +39,7 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 ## 本轮优化
 
+- 用蓝色学生档案卡替换Java默认窗口图标，提供16至256像素共8种尺寸；有主窗口所有者的弹窗继承图标。
 - 修复课程类别筛选空选项；支持全部、必修课、选修课及组合筛选和重置。
 - 修复分组重置、排序后编辑/删除行定位，以及重新进入选课页时学生选项未更新的问题。
 - 删除、选课状态切换、统计报表/成绩单/全量导出放到后台，显示处理中并阻止重复操作，失败恢复控件。
@@ -76,6 +77,9 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 - [架构与第一部分衔接](docs/architecture-project2.md)
 - [评分标准逐项检查及未完成材料](docs/rubric-checklist.md)
 - [真实AI协作日志](docs/ai-usage-log.md)
+- [Project 2模拟开发对话](docs/模拟开发对话-Project2.md)（按用户转述的新任务要求创作，包含方案质疑与修改；非原始聊天或Git证据）
+- [AI协作过程问答摘要](docs/AI协作过程问答摘要.md)（按实际开发任务归纳的问题与答复，便于阅读；不是原始聊天记录）
+- [基于真实会话的AI协作对话整理稿](docs/AI协作对话整理稿.md)（用户提问节选、AI输出概述与实际改进证据；不是原始聊天导出）
 - [五分钟演示提纲](docs/demo-outline.md)
 
 ## Git与正式提交
