@@ -23,4 +23,9 @@ public interface StudentDao {
     void delete(String id);
 
     void saveAll(List<Student> students);
+default List<Student> search(String keyword) {
+        String key=keyword==null?"":keyword.trim();
+        return findAll().stream().filter(s -> key.isEmpty() || s.getId().contains(key)
+                || s.getName().contains(key) || s.getMajor().contains(key) || s.getClassName().contains(key)).toList();
+    }
 }

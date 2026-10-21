@@ -44,24 +44,27 @@ public abstract class AbstractFileDao<T> {
         if (!file.exists()) {
             return result;
         }
-        try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
-            String line;
+        try {
             boolean first = true;
-            while ((line = reader.readLine()) != null) {
+            for (String line:CsvUtil.records(Files.readAllLines(file.toPath(),StandardCharsets.UTF_8))) {
                 if (first) {          // 跳过表头
                     first = false;
+                    if (!CsvUtil.split(line.replace("\uFEFF","")).equals(CsvUtil.split(header())))
+                        throw new IllegalStateException("数据文件表头不匹配："+fileName());
                     continue;
                 }
                 if (line.trim().isEmpty()) {
                     continue;
                 }
-                T item = fromLine(CsvUtil.split(line));
+                List<String> fields=CsvUtil.split(line);
+                if (fields.size()!=CsvUtil.split(header()).size()) throw new IllegalStateException("数据字段数量错误："+fileName());
+                T item = fromLine(fields);
                 if (item != null) {
                     result.add(item);
-                }
+                } else throw new IllegalStateException("数据格式错误，拒绝跳过记录："+fileName());
             }
         } catch (IOException e) {
-            LOG.log(Level.WARNING, "读取数据文件失败: " + fileName(), e);
+            throw new IllegalStateException("读取数据文件失败："+fileName(),e);
         }
         return result;
     }
@@ -69,16 +72,24 @@ public abstract class AbstractFileDao<T> {
     /** 覆盖写全部实体 */
     public void saveAll(List<T> items) {
         File file = DataDir.file(fileName());
-        try (BufferedWriter writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
+        java.nio.file.Path temporary=null;
+        try {
+            temporary=Files.createTempFile(file.toPath().getParent(),"sims-",".tmp");
+            try (BufferedWriter writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
             writer.write(header());
             writer.newLine();
             for (T item : items) {
                 writer.write(toLine(item));
                 writer.newLine();
             }
+            }
+            try { Files.move(temporary,file.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+            catch (java.nio.file.AtomicMoveNotSupportedException ex) { Files.move(temporary,file.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
         } catch (IOException e) {
             LOG.log(Level.SEVERE, "写入数据文件失败: " + fileName(), e);
             throw new IllegalStateException("无法保存数据到 " + fileName(), e);
+        } finally {
+            if (temporary!=null) try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
         }
     }
 

@@ -18,9 +18,11 @@ import java.util.stream.Collectors;
 public class RewardPunishmentService {
 
     private final RewardPunishmentDao dao;
+    private final DaoFactory factory;
     private final StudentDao studentDao;
 
     public RewardPunishmentService(DaoFactory factory) {
+        this.factory=factory;
         this.dao = factory.rewardPunishmentDao();
         this.studentDao = factory.studentDao();
     }
@@ -36,28 +38,34 @@ public class RewardPunishmentService {
     /** 新增奖惩记录（自动生成编号） */
     public RewardPunishment add(String studentId, String type, String title, String level,
                                 String amount, String academicYear, String date, String note) {
+        return factory.transaction(() -> {
         if (studentId == null || studentId.trim().isEmpty()) {
             throw new IllegalArgumentException("学号不能为空");
         }
         if (studentDao.findById(studentId.trim()).isEmpty()) {
             throw new IllegalArgumentException("学号 " + studentId.trim() + " 不存在");
         }
-        if (type == null || type.trim().isEmpty()) {
+        if (type == null || !allTypes().contains(type.trim())) {
             throw new IllegalArgumentException("类型不能为空（处分/奖学金/竞赛获奖）");
         }
         if (title == null || title.trim().isEmpty()) {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
+        validateFields(studentId,type,title,level,amount,academicYear,date);
+        if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
         RewardPunishment r = new RewardPunishment(nextId(), studentId.trim(), type.trim(),
                 title.trim(), nullToEmpty(level), nullToEmpty(amount), nullToEmpty(academicYear),
                 nullToEmpty(date), nullToEmpty(note));
         dao.save(r);
         return r;
+    
+        });
     }
 
     /** 修改奖惩记录（编号为主键不可改） */
     public RewardPunishment update(String id, String studentId, String type, String title, String level,
                                    String amount, String academicYear, String date, String note) {
+        return factory.transaction(() -> {
         RewardPunishment r = dao.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("记录编号 " + id + " 不存在"));
         if (studentId == null || studentId.trim().isEmpty()) {
@@ -66,12 +74,14 @@ public class RewardPunishmentService {
         if (studentDao.findById(studentId.trim()).isEmpty()) {
             throw new IllegalArgumentException("学号 " + studentId.trim() + " 不存在");
         }
-        if (type == null || type.trim().isEmpty()) {
+        if (type == null || !allTypes().contains(type.trim())) {
             throw new IllegalArgumentException("类型不能为空");
         }
         if (title == null || title.trim().isEmpty()) {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
+        validateFields(studentId,type,title,level,amount,academicYear,date);
+        if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
         r.setStudentId(studentId.trim());
         r.setType(type.trim());
         r.setTitle(title.trim());
@@ -82,20 +92,30 @@ public class RewardPunishmentService {
         r.setNote(nullToEmpty(note));
         dao.update(r);
         return r;
+    
+        });
     }
 
     public void delete(String id) {
+        factory.transaction(() -> {
         if (dao.findById(id).isEmpty()) {
             throw new IllegalArgumentException("记录编号 " + id + " 不存在");
         }
         dao.delete(id);
+    
+        return null;
+        });
     }
 
     /** 级联删除某学生全部奖惩记录 */
     public void deleteByStudent(String studentId) {
+        factory.transaction(() -> {
         getAll().stream()
                 .filter(r -> r.getStudentId().equals(studentId))
                 .forEach(r -> dao.delete(r.getId()));
+    
+        return null;
+        });
     }
 
     /** 按学院/专业/班级（学生分组）+ 类型 + 学年筛选 */
@@ -148,5 +168,8 @@ public class RewardPunishmentService {
 
     private static String nullToEmpty(String v) {
         return v == null ? "" : v.trim();
+    }
+    private static void validateFields(String... values) {
+        for (String value:values) if (value!=null && value.trim().length()>120) throw new IllegalArgumentException("每个字段最多120个字符");
     }
 }

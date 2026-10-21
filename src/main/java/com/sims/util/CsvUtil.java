@@ -19,7 +19,10 @@ public final class CsvUtil {
             if (i > 0) {
                 sb.append('|');
             }
-            sb.append(parts[i] == null ? "" : parts[i].toString());
+            String value=parts[i]==null?"":parts[i].toString();
+            if (value.indexOf('|')>=0 || value.indexOf('"')>=0 || value.indexOf('\n')>=0 || value.indexOf('\r')>=0)
+                sb.append('"').append(value.replace("\"","\"\"")).append('"');
+            else sb.append(value);
         }
         return sb.toString();
     }
@@ -29,9 +32,30 @@ public final class CsvUtil {
         if (line == null || line.isEmpty()) {
             return result;
         }
-        for (String part : line.split(SEP, -1)) {
-            result.add(part.trim());
+        StringBuilder cell=new StringBuilder(); boolean quoted=false,wasQuoted=false;
+        for (int i=0;i<line.length();i++) {
+            char c=line.charAt(i);
+            if (quoted) {
+                if (c=='"' && i+1<line.length() && line.charAt(i+1)=='"') { cell.append('"'); i++; }
+                else if (c=='"') quoted=false;
+                else cell.append(c);
+            } else if (c=='"' && cell.length()==0) { quoted=true; wasQuoted=true; }
+            else if (c=='|') { result.add(wasQuoted?cell.toString():cell.toString().trim()); cell.setLength(0); wasQuoted=false; }
+            else cell.append(c);
         }
+        if (quoted) throw new IllegalArgumentException("CSV引号未闭合");
+        result.add(wasQuoted?cell.toString():cell.toString().trim());
+        return result;
+    }
+
+    public static List<String> records(List<String> physicalLines) {
+        List<String> result=new ArrayList<>(); StringBuilder record=new StringBuilder();
+        for (String line:physicalLines) {
+            if (record.length()>0) record.append('\n'); record.append(line);
+            try { split(record.toString()); result.add(record.toString()); record.setLength(0); }
+            catch (IllegalArgumentException unfinished) { }
+        }
+        if (record.length()>0) throw new IllegalArgumentException("CSV文件末尾存在未闭合引号");
         return result;
     }
 }

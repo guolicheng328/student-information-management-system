@@ -1,0 +1,8 @@
+CREATE TABLE grade_changes (
+ change_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ student_id VARCHAR(120) NOT NULL, course_id VARCHAR(120) NOT NULL,
+ semester VARCHAR(120) NOT NULL, old_score DOUBLE NOT NULL CHECK (old_score BETWEEN 0 AND 100),
+ new_score DOUBLE NOT NULL CHECK (new_score BETWEEN 0 AND 100),
+ reason VARCHAR(2048) NOT NULL CHECK (LENGTH(TRIM(reason)) > 0), changed_at VARCHAR(120) NOT NULL
+);
+UPDATE sims_schema SET version=2;

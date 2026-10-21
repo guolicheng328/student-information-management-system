@@ -6,19 +6,20 @@ import com.sims.dao.GradeDao;
 import com.sims.dao.StudentDao;
 import com.sims.model.Course;
 import com.sims.model.Grade;
-import com.sims.model.Student;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
+import com.sims.model.Student;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
  * 成绩管理服务：成绩明细维护、绩点/学分折算、学期均分与涨幅统计。
  */
 public class GradeService {
+    private final DaoFactory factory;
 
     private final GradeDao gradeDao;
     private final StudentDao studentDao;
@@ -26,6 +27,7 @@ public class GradeService {
     private final GpaPolicy gpaPolicy;
 
     public GradeService(DaoFactory factory, GpaPolicy gpaPolicy) {
+        this.factory = factory;
         this.gradeDao = factory.gradeDao();
         this.studentDao = factory.studentDao();
         this.courseDao = factory.courseDao();
@@ -41,30 +43,12 @@ public class GradeService {
 
     /** 某学生的成绩明细 */
     public List<Grade> getByStudent(String studentId) {
-        return getAll().stream()
-                .filter(g -> g.getStudentId().equals(studentId))
-                .collect(Collectors.toList());
+        return gradeDao.byStudent(studentId,null);
     }
 
     /** 某学生某学期的成绩明细 */
     public List<Grade> getByStudentAndSemester(String studentId, String semester) {
-        return getAll().stream()
-                .filter(g -> g.getStudentId().equals(studentId) && g.getSemester().equals(semester))
-                .collect(Collectors.toList());
-    }
-
-    /** 按学院/专业/班级（学生分组）+ 学期筛选成绩 */
-    public List<Grade> queryByGroup(String college, String major, String className, String semester) {
-        Set<String> ids = studentDao.findAll().stream()
-                .filter(s -> eq(college, s.getCollege()))
-                .filter(s -> eq(major, s.getMajor()))
-                .filter(s -> eq(className, s.getClassName()))
-                .map(Student::getId)
-                .collect(Collectors.toSet());
-        return getAll().stream()
-                .filter(g -> ids.contains(g.getStudentId()))
-                .filter(g -> eq(semester, g.getSemester()))
-                .collect(Collectors.toList());
+        return gradeDao.byStudent(studentId,semester);
     }
 
     /**
@@ -73,6 +57,29 @@ public class GradeService {
      * @throws IllegalArgumentException 学生/课程不存在、成绩越界、学期为空
      */
     public Grade saveGrade(String studentId, String courseId, String semester, double score) {
+        return saveWithReason(studentId,courseId,semester,score,"重新录入成绩");
+    }
+
+    public Grade correctGrade(String studentId,String courseId,String semester,double score,String reason) {
+        return factory.transaction(() -> {
+            if (gradeDao.find(studentId,courseId,semester).isEmpty()) throw new IllegalArgumentException("原成绩不存在");
+            if (reason==null || reason.isBlank() || reason.trim().length()>2048)
+                throw new IllegalArgumentException("请填写1至2048个字符的更正原因");
+            return saveWithReason(studentId,courseId,semester,score,reason.trim());
+        });
+    }
+
+    public java.util.Optional<Grade> findGrade(String student,String course,String semester) {
+        return gradeDao.find(student,course,semester);
+    }
+
+    public List<com.sims.model.GradeChange> changes(String studentId) {
+        return factory.gradeChangeDao().findAll().stream()
+                .filter(c -> studentId==null || studentId.equals(c.studentId())).toList();
+    }
+
+    private Grade saveWithReason(String studentId,String courseId,String semester,double score,String reason) {
+        return factory.transaction(() -> {
         if (studentDao.findById(studentId).isEmpty()) {
             throw new IllegalArgumentException("学号 " + studentId + " 不存在");
         }
@@ -82,34 +89,21 @@ public class GradeService {
         if (semester == null || semester.trim().isEmpty()) {
             throw new IllegalArgumentException("学期不能为空");
         }
-        if (score < 0 || score > 100) {
+        if (!Double.isFinite(score) || score < 0 || score > 100) {
             throw new IllegalArgumentException("成绩必须在 0-100 之间");
         }
-        Grade g = new Grade(studentId, courseId, semester.trim(), score);
+        String term=SemesterRules.normalize(semester);
+        var old=gradeDao.find(studentId,courseId,term);
+        if (old.isPresent() && Double.compare(old.get().getScore(),score)!=0)
+            factory.gradeChangeDao().add(com.sims.model.GradeChange.now(studentId,courseId,term,old.get().getScore(),score,reason));
+        Grade g = new Grade(studentId, courseId, term, score);
         gradeDao.save(g);
         return g;
+        });
     }
 
     public void deleteGrade(String studentId, String courseId, String semester) {
         gradeDao.delete(studentId, courseId, semester);
-    }
-
-    /**
-     * 修改成绩：仅更新“已存在”的成绩记录（覆盖保护——不会像录入那样自动创建新记录）。
-     * 与 {@link #saveGrade} 的区别在于：记录不存在时抛出异常而非插入。
-     *
-     * @throws IllegalArgumentException 记录不存在 / 成绩越界
-     */
-    public Grade updateGrade(String studentId, String courseId, String semester, double score) {
-        Grade existing = gradeDao.find(studentId, courseId, semester)
-                .orElseThrow(() -> new IllegalArgumentException("未找到该成绩记录（" + studentId + " / "
-                        + courseId + " / " + semester + "），请先“录入成绩”，修改不会自动新建记录"));
-        if (score < 0 || score > 100) {
-            throw new IllegalArgumentException("成绩必须在 0-100 之间");
-        }
-        existing.setScore(score);
-        gradeDao.update(existing);
-        return existing;
     }
 
     /** 级联删除某学生全部成绩 */
@@ -232,8 +226,22 @@ public class GradeService {
         }
         return l - e;
     }
-
-    private static boolean eq(String filter, String value) {
+public List<Grade> queryByGroup(String college, String major, String className, String semester) {
+        Set<String> ids = studentDao.findAll().stream()
+                .filter(s -> eq(college, s.getCollege()))
+                .filter(s -> eq(major, s.getMajor()))
+                .filter(s -> eq(className, s.getClassName()))
+                .map(Student::getId)
+                .collect(Collectors.toSet());
+        return getAll().stream()
+                .filter(g -> ids.contains(g.getStudentId()))
+                .filter(g -> eq(semester, g.getSemester()))
+                .collect(Collectors.toList());
+    }
+private static boolean eq(String filter, String value) {
         return filter == null || filter.isEmpty() || filter.equals(value);
+    }
+public Grade updateGrade(String studentId,String courseId,String semester,double score) {
+        return correctGrade(studentId,courseId,semester,score,"修改成绩（原CUI接口）");
     }
 }

@@ -34,16 +34,18 @@ public class ReportService {
     private final EnrollmentService enrollmentService;
     private final RewardPunishmentService rewardPunishmentService;
     private final GpaPolicy gpaPolicy;
+    private final ClassInfoService classInfoService;
 
     public ReportService(StudentService studentService, CourseService courseService,
                          GradeService gradeService, EnrollmentService enrollmentService,
-                         RewardPunishmentService rewardPunishmentService, GpaPolicy gpaPolicy) {
+                         RewardPunishmentService rewardPunishmentService, GpaPolicy gpaPolicy,ClassInfoService classInfoService) {
         this.studentService = studentService;
         this.courseService = courseService;
         this.gradeService = gradeService;
         this.enrollmentService = enrollmentService;
         this.rewardPunishmentService = rewardPunishmentService;
         this.gpaPolicy = gpaPolicy;
+        this.classInfoService=classInfoService;
     }
 
     // ============ 仪表盘汇总指标 ============
@@ -299,9 +301,9 @@ public class ReportService {
         List<String[]> rows = new ArrayList<>();
         for (Student s : studentService.getAll()) {
             rows.add(new String[]{s.getId(), s.getName(), s.getGender(), s.getMajor(),
-                    s.getClassName(), s.getCollege(), s.getPhone(), s.getEnrollYear()});
+                    s.getClassName(), s.getCollege(), s.getPhone(), s.getEnrollYear(),s.getEthnicity(),s.getPoliticalStatus(),s.getBirthDate(),s.getEnrollmentStatus()});
         }
-        CsvExporter.write(f, new String[]{"学号", "姓名", "性别", "专业", "班级", "学院", "联系方式", "入学年份"}, rows);
+        CsvExporter.write(f, new String[]{"学号", "姓名", "性别", "专业", "班级", "学院", "联系方式", "入学年份","民族","政治面貌","出生日期","学籍状态"}, rows);
         return f;
     }
 
@@ -347,13 +349,21 @@ public class ReportService {
         files.add(exportCourses(dir));
         files.add(exportGrades(dir));
         files.add(exportEnrollments(dir));
+        List<String[]> rewards=new ArrayList<>();
+        for (RewardPunishment r:rewardPunishmentService.getAll()) rewards.add(new String[]{r.getId(),r.getStudentId(),r.getType(),r.getTitle(),r.getLevel(),r.getAmount(),r.getAcademicYear(),r.getDate(),r.getNote()});
+        File rewardFile=new File(dir,"rewards_export.csv");
+        CsvExporter.write(rewardFile,new String[]{"编号","学号","类型","名称/奖项","等级","金额/学分","学年","日期","备注"},rewards);files.add(rewardFile);
+        List<String[]> classes=new ArrayList<>();
+        for (com.sims.model.ClassInfo c:classInfoService.getAll()) classes.add(new String[]{c.getClassName(),c.getHeadTeacher(),c.getCounselor(),c.getPhone()});
+        File classFile=new File(dir,"classes_export.csv");
+        CsvExporter.write(classFile,new String[]{"班级名称","班主任","辅导员","联系电话"},classes);files.add(classFile);
         return files;
     }
 
     /** 导出单个学生的成绩单 */
     public File exportTranscript(String studentId, File dir) throws IOException {
         Student s = studentService.findById(studentId).orElse(null);
-        String safeName = s == null ? studentId : (studentId + "_" + s.getName());
+        String safeName = (s == null ? studentId : (studentId + "_" + s.getName())).replaceAll("[^\\p{L}\\p{N}_-]","_");
         File f = new File(dir, "成绩单_" + safeName + ".csv");
         List<String[]> rows = new ArrayList<>();
         for (Grade g : gradeService.getByStudent(studentId)) {

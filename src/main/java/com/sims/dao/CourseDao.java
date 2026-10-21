@@ -22,4 +22,10 @@ public interface CourseDao {
     void delete(String courseId);
 
     void saveAll(List<Course> courses);
+default List<Course> filter(String semester, com.sims.model.CourseCategory category, String keyword) {
+        String key=keyword==null?"":keyword.trim();
+        return findAll().stream().filter(c -> semester==null || semester.isBlank() || semester.equals(c.getSemester()))
+                .filter(c -> category==null || category==c.getCategory())
+                .filter(c -> key.isEmpty() || c.getCourseId().contains(key) || c.getCourseName().contains(key) || c.getTeacher().contains(key)).toList();
+    }
 }

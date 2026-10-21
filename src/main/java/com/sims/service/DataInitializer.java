@@ -53,14 +53,20 @@ public final class DataInitializer {
 
     /** 若学生数据为空则写入演示数据 */
     public static void seedIfEmpty(Services services) {
-        if (!services.studentService().getAll().isEmpty()) {
-            return;
+        services.transaction(() -> {
+        if (!services.studentService().getAll().isEmpty() || !services.courseService().getAll().isEmpty()
+                || !services.gradeService().getAll().isEmpty() || !services.enrollmentService().getAll().isEmpty()
+                || !services.classInfoService().getAll().isEmpty() || !services.rewardPunishmentService().getAll().isEmpty()
+                || !services.studentService().getDeleteLog().isEmpty() || !services.gradeService().changes(null).isEmpty()) {
+            return null;
         }
         seedStudents(services);
         seedClasses(services);
         seedCourses(services);
         seedEnrollmentsAndGrades(services);
         seedRewardPunishments(services);
+        return null;
+        });
     }
 
     private static void seedStudents(Services services) {
@@ -101,7 +107,7 @@ public final class DataInitializer {
         int i = 0;
         while (result.size() < count) {
             String surname = SURNAMES[i % SURNAMES.length];
-            String[] g = GIVEN[(i * 5 + 3) % GIVEN.length];
+            String[] g = GIVEN[(i / SURNAMES.length + i * 5 + 3) % GIVEN.length];
             String name = surname + g[0];
             if (used.add(name)) {
                 result.add(new String[]{name, g[1]});

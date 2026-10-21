@@ -17,9 +17,11 @@ import java.util.stream.Collectors;
 public class ClassInfoService {
 
     private final ClassInfoDao dao;
+    private final DaoFactory factory;
     private final StudentDao studentDao;
 
     public ClassInfoService(DaoFactory factory) {
+        this.factory=factory;
         this.dao = factory.classInfoDao();
         this.studentDao = factory.studentDao();
     }
@@ -40,33 +42,45 @@ public class ClassInfoService {
     }
 
     public ClassInfo add(String className, String headTeacher, String counselor, String phone) {
+        return factory.transaction(() -> {
         if (className == null || className.trim().isEmpty()) {
             throw new IllegalArgumentException("班级名称不能为空");
         }
         if (dao.findByClassName(className.trim()).isPresent()) {
             throw new IllegalArgumentException("班级 " + className.trim() + " 已存在");
         }
+        validateFields(className,headTeacher,counselor,phone);
         ClassInfo c = new ClassInfo(className.trim(), nullToEmpty(headTeacher),
                 nullToEmpty(counselor), nullToEmpty(phone));
         dao.save(c);
         return c;
+    
+        });
     }
 
     public ClassInfo update(String className, String headTeacher, String counselor, String phone) {
+        return factory.transaction(() -> {
         ClassInfo c = dao.findByClassName(className)
                 .orElseThrow(() -> new IllegalArgumentException("班级 " + className + " 不存在"));
+        validateFields(className,headTeacher,counselor,phone);
         c.setHeadTeacher(nullToEmpty(headTeacher));
         c.setCounselor(nullToEmpty(counselor));
         c.setPhone(nullToEmpty(phone));
         dao.update(c);
         return c;
+    
+        });
     }
 
     public void delete(String className) {
+        factory.transaction(() -> {
         if (dao.findByClassName(className).isEmpty()) {
             throw new IllegalArgumentException("班级 " + className + " 不存在");
         }
         dao.delete(className);
+    
+        return null;
+        });
     }
 
     /** 某班级的学生名单（按学号排序） */
@@ -79,5 +93,8 @@ public class ClassInfoService {
 
     private static String nullToEmpty(String v) {
         return v == null ? "" : v.trim();
+    }
+    private static void validateFields(String... values) {
+        for (String value:values) if (value!=null && value.trim().length()>120) throw new IllegalArgumentException("每个字段最多120个字符");
     }
 }

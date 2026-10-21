@@ -22,4 +22,7 @@ public interface EnrollmentDao {
     void delete(String studentId, String courseId, String semester);
 
     void saveAll(List<Enrollment> enrollments);
+default List<Enrollment> byStudent(String student) {
+        return findAll().stream().filter(e -> e.getStudentId().equals(student)).toList();
+    }
 }

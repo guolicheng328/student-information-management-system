@@ -8,22 +8,24 @@ import com.sims.model.Course;
 import com.sims.model.CourseCategory;
 import com.sims.model.CreditStats;
 import com.sims.model.Enrollment;
-import com.sims.model.Student;
 
 import java.util.List;
 import java.util.Set;
+import com.sims.model.Student;
 import java.util.stream.Collectors;
 
 /**
  * 学生课程服务：选课登记、已修/未修标记、学分总体统计与安排表数据。
  */
 public class EnrollmentService {
+    private final DaoFactory factory;
 
     private final EnrollmentDao enrollmentDao;
     private final StudentDao studentDao;
     private final CourseDao courseDao;
 
     public EnrollmentService(DaoFactory factory) {
+        this.factory = factory;
         this.enrollmentDao = factory.enrollmentDao();
         this.studentDao = factory.studentDao();
         this.courseDao = factory.courseDao();
@@ -36,27 +38,12 @@ public class EnrollmentService {
 
     /** 某学生的选课记录 */
     public List<Enrollment> getByStudent(String studentId) {
-        return getAll().stream()
-                .filter(e -> e.getStudentId().equals(studentId))
-                .collect(Collectors.toList());
-    }
-
-    /** 按学院/专业/班级（学生分组）+ 学期筛选选课记录 */
-    public List<Enrollment> queryByGroup(String college, String major, String className, String semester) {
-        Set<String> ids = studentDao.findAll().stream()
-                .filter(s -> eq(college, s.getCollege()))
-                .filter(s -> eq(major, s.getMajor()))
-                .filter(s -> eq(className, s.getClassName()))
-                .map(Student::getId)
-                .collect(Collectors.toSet());
-        return getAll().stream()
-                .filter(e -> ids.contains(e.getStudentId()))
-                .filter(e -> eq(semester, e.getSemester()))
-                .collect(Collectors.toList());
+        return enrollmentDao.byStudent(studentId);
     }
 
     /** 选课登记（默认未修状态） */
     public Enrollment enroll(String studentId, String courseId, String semester) {
+        return factory.transaction(() -> {
         if (studentDao.findById(studentId).isEmpty()) {
             throw new IllegalArgumentException("学号 " + studentId + " 不存在");
         }
@@ -69,17 +56,21 @@ public class EnrollmentService {
         if (enrollmentDao.find(studentId, courseId, semester.trim()).isPresent()) {
             throw new IllegalArgumentException("该生已登记此课程，请勿重复登记");
         }
-        Enrollment e = new Enrollment(studentId, courseId, semester.trim(), false);
+        Enrollment e = new Enrollment(studentId, courseId, SemesterRules.normalize(semester), false);
         enrollmentDao.save(e);
         return e;
+        });
     }
 
     /** 标记为已修 / 未修 */
     public void setCompleted(String studentId, String courseId, String semester, boolean completed) {
+        factory.transaction(() -> {
         Enrollment e = enrollmentDao.find(studentId, courseId, semester)
                 .orElseThrow(() -> new IllegalArgumentException("未找到该选课记录，请先登记课程"));
         e.setCompleted(completed);
         enrollmentDao.save(e);
+        return null;
+        });
     }
 
     /** 取消选课记录 */
@@ -118,8 +109,19 @@ public class EnrollmentService {
         }
         return stats;
     }
-
-    private static boolean eq(String filter, String value) {
+public List<Enrollment> queryByGroup(String college, String major, String className, String semester) {
+        Set<String> ids = studentDao.findAll().stream()
+                .filter(s -> eq(college, s.getCollege()))
+                .filter(s -> eq(major, s.getMajor()))
+                .filter(s -> eq(className, s.getClassName()))
+                .map(Student::getId)
+                .collect(Collectors.toSet());
+        return getAll().stream()
+                .filter(e -> ids.contains(e.getStudentId()))
+                .filter(e -> eq(semester, e.getSemester()))
+                .collect(Collectors.toList());
+    }
+private static boolean eq(String filter, String value) {
         return filter == null || filter.isEmpty() || filter.equals(value);
     }
 }

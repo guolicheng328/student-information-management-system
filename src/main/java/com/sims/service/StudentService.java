@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
  */
 public class StudentService {
 
+    private final DaoFactory factory;
     private final StudentDao studentDao;
     private final DeleteLogDao deleteLogDao;
     private final GradeService gradeService;         // 级联删除成绩
@@ -24,6 +25,7 @@ public class StudentService {
 
     public StudentService(DaoFactory factory, GradeService gradeService,
                           EnrollmentService enrollmentService, RewardPunishmentService rewardPunishmentService) {
+        this.factory=factory;
         this.studentDao = factory.studentDao();
         this.deleteLogDao = factory.deleteLogDao();
         this.gradeService = gradeService;
@@ -40,13 +42,7 @@ public class StudentService {
 
     /** 按姓名/学号关键字搜索（GUI 兼容保留） */
     public List<Student> search(String keyword) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return getAll();
-        }
-        String kw = keyword.trim();
-        return getAll().stream()
-                .filter(s -> s.getName().contains(kw) || s.getId().contains(kw))
-                .collect(Collectors.toList());
+        return studentDao.search(keyword);
     }
 
     /** 多字段筛选（GUI 兼容保留） */
@@ -117,9 +113,11 @@ public class StudentService {
                               String politicalStatus, String birthDate, String major,
                               String className, String college, String phone,
                               String enrollYear, String enrollmentStatus) {
+        return factory.transaction(() -> {
         if (id == null || id.trim().isEmpty()) {
             throw new IllegalArgumentException("学号不能为空");
         }
+        validateFields(id,name,gender,ethnicity,politicalStatus,birthDate,major,className,college,phone,enrollYear,enrollmentStatus);
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("姓名不能为空");
         }
@@ -132,12 +130,15 @@ public class StudentService {
                 nullToEmpty(enrollYear), nullToEmpty(enrollmentStatus));
         studentDao.save(s);
         return s;
+    
+        });
     }
 
     /** 修改学生（旧签名，GUI 兼容，新字段置空） */
     public Student updateStudent(String id, String name, String gender, String major,
                                  String className, String college, String phone, String enrollYear) {
-        return updateStudent(id, name, gender, "", "", "", major, className, college, phone, enrollYear, "");
+        Student old=findById(id).orElseThrow(() -> new IllegalArgumentException("学生不存在"));
+        return updateStudent(id,name,gender,old.getEthnicity(),old.getPoliticalStatus(),old.getBirthDate(),major,className,college,phone,enrollYear,old.getEnrollmentStatus());
     }
 
     /** 修改学生（完整签名，CUI 使用；学号为主键不可修改） */
@@ -145,8 +146,10 @@ public class StudentService {
                                  String politicalStatus, String birthDate, String major,
                                  String className, String college, String phone,
                                  String enrollYear, String enrollmentStatus) {
+        return factory.transaction(() -> {
         Student existing = studentDao.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("学号 " + id + " 不存在，无法修改"));
+        validateFields(id,name,gender,ethnicity,politicalStatus,birthDate,major,className,college,phone,enrollYear,enrollmentStatus);
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("姓名不能为空");
         }
@@ -163,13 +166,16 @@ public class StudentService {
         existing.setEnrollmentStatus(nullToEmpty(enrollmentStatus));
         studentDao.update(existing);
         return existing;
+    
+        });
     }
 
     /** 删除学生信息：必须提供删除原因，并级联删除成绩/选课/奖惩记录。 */
     public void deleteStudent(String id, String reason) {
+        factory.transaction(() -> {
         Student student = studentDao.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("学号 " + id + " 不存在，无法删除"));
-        if (reason == null || reason.trim().isEmpty()) {
+        if (reason == null || reason.trim().isEmpty() || reason.trim().length()>2048) {
             throw new IllegalArgumentException("删除学生必须填写删除原因（判定）");
         }
         gradeService.deleteByStudent(id);
@@ -177,6 +183,9 @@ public class StudentService {
         rewardPunishmentService.deleteByStudent(id);
         studentDao.delete(id);
         deleteLogDao.add(new DeleteRecord(student.getId(), student.getName(), reason.trim()));
+    
+        return null;
+        });
     }
 
     /** 查看删除记录（审计） */
@@ -205,5 +214,12 @@ public class StudentService {
 
     private static String nullToEmpty(String v) {
         return v == null ? "" : v.trim();
+    }
+    public com.sims.model.DeletionImpact deletionImpact(String id) {
+        return new com.sims.model.DeletionImpact(gradeService.getByStudent(id).size(),enrollmentService.getByStudent(id).size());
+    }
+    private static void validateFields(String... fields) {
+        for (String value:fields) if (value!=null && value.trim().length()>120)
+            throw new IllegalArgumentException("每个字段最多120个字符");
     }
 }
