@@ -7,8 +7,6 @@
   "files": {
     ".gitattributes": "d3974ea41cd4216956445494c992617fcad443a9527328f9b54d9e422ed02921",
     ".gitignore": "318c0e99e1d49b80dfb5af000f4e2eee8b4f575f43fce5e1b31e3d29077e2be2",
-    "README.md": "50b53f136d24636eea1f90c94b5ed47056b90865bfa3faf2ea7cfb60fade4643",
-    "docs/ai-usage-log.md": "f99b613168aef22677ae6a056d0090e665bab0a02f63fd8ee01d7ef5ba446e78",
     "docs/architecture-project2.md": "d910f0dba2b3592c2f30cd03d7de7c60ff4fcc0cdd103e2c2be313242583fd3c",
     "docs/demo-outline.md": "98cd62e92739a1f47a619298ea8d5c2216759c4295d35aaf163af4330ac26e6a",
     "docs/licenses/derby-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
@@ -102,7 +100,6 @@
     "src/main/java/com/sims/ui/gui/panel/DashboardPanel.java": "37b9e260cdf523930864ef0cf2700c15f6e7a6e64103fac027e3bd5c9272b9df",
     "src/main/java/com/sims/ui/gui/panel/EnrollmentPanel.java": "f71571303faf0daa00dc8163be1e91d09422c18d2f0a40f62eed2825b2768fb8",
     "src/main/java/com/sims/ui/gui/panel/GradePanel.java": "fc1861aaa580c7cfe045683c120b764a6d6bac052272c77cf44ff1fc34e81927",
-    "src/main/java/com/sims/ui/gui/panel/ReportPanel.java": "70e5ef665dc90640032ab968014194d98468206230f11437af7fe7b293c9a3ea",
     "src/main/java/com/sims/ui/gui/panel/RewardPunishmentPanel.java": "4a940f7e31b6a1d0df49646155c76c37ea58b2707e6212b878cc97717e576247",
     "src/main/java/com/sims/ui/gui/panel/StudentPanel.java": "175b454022aabcf62af86d2da0ea2529fb8731d9e4dce82805ea5cf5192ba1e3",
     "src/main/java/com/sims/util/CsvExporter.java": "035a536df6a5f43a03bb52be5f31d146ed4a6112bac3dd36942c976522bc3a6e",
@@ -124,7 +121,6 @@
     "src/test/java/com/sims/ServiceTest.java": "7f013c168025d29b638c8ab3e37534e3b4b3ec5a358d1705c2a515173d90c7e7",
     "start-cui.cmd": "46418110250570fdeecd20ea70ff320db9f159e8563d344615e7b737832be396",
     "start-gui.cmd": "d4760e7e336faa84ed4f0576fa3ca73eac1fb822bedf59ecf20ffa12a3ee6206",
-    "target/student-information-system.jar": "b3634aea7057e4496015e8d14c6ff99671c93395a06d90264e99b26435525725",
     "tools/CsvOverwriteUiRegression.java": "d1c8218054e7658270ba0ca0aa364c8bef849bb9b2f71e7e9283b420a34e0daf",
     "tools/Project2GuiSmoke.java": "1829939e06d4ea6934d5be42dea2a586f63a5eb16061d09bc84e95d3bf757bf4",
     "tools/Project2ProcessProbe.java": "16e6a7e0438cb88a321ca184083672cdcb97750271b4bc84a13eed5680aff3d7",
@@ -186,6 +182,12 @@
     "verification/ui/student-create.png": "acc8b8c1f29553d434994496421cfe7490f64b84ce809880a35e82041ad80a88",
     "verification/ui/students-compact.png": "595994218cef464ead01b9bd2850666756c6b2543953d0078bd3e7fb47f8c6e7",
     "verification/ui/students.png": "86d94c1ecd0b5eb963dffea3cb212842167f64510c8801873ac64767958d87c6",
-    "预览第二部分.cmd": "24ed7577492c1af108b6d7f802703c8dbd4879e9b9d8a75eb863dba8d8a9cd53"
+    "预览第二部分.cmd": "24ed7577492c1af108b6d7f802703c8dbd4879e9b9d8a75eb863dba8d8a9cd53",
+    "README.md": "af94bc859c607e968bd43ef4e8f5a0d881722731a004a5577576977e8de81546",
+    "docs/ai-usage-log.md": "692f265a2027fec3b20eb72a27d094386895961601f6f10ab67134a86209f650",
+    "src/main/java/com/sims/ui/gui/panel/ReportPanel.java": "724f24ba94c2e43e5ab17b1229e2b5512a66606f45ac94fb09af7e1163109a97",
+    "target/student-information-system.jar": "36d98f3edc45c957c825c66b973b532e51145d792a205c91cd90ae5f61764b4e",
+    "tools/ReportStudentComboUiRegression.java": "1b316b98096406ec2d527aefcd087cffd74c8e72b5d10131db7e875be7c7ce10",
+    "verification/report-student-combo-ui.log": "8af03251701feff9d8222f22ed89d2e902ef85eb3ec2a2058b3fb9a77cef4585"
   }
 }

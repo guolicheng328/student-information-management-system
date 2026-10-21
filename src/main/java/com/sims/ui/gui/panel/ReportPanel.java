@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * 报表与导出页：统计报表（按专业/班级/学院）、成绩单预览与导出、全量数据导出（CSV）。
@@ -37,8 +38,9 @@ public class ReportPanel extends JPanel {
     private static final String[] TRAN_COLS = {"学期", "课程编号", "课程名称", "学分", "类别", "成绩", "绩点", "学分绩点"};
     private static final int[] TRAN_NUM = {3, 5, 6, 7};
 
-    private final UiKit.Loader statsLoader=new UiKit.Loader(),transcriptLoader=new UiKit.Loader();
+    private final UiKit.Loader statsLoader=new UiKit.Loader(),transcriptLoader=new UiKit.Loader(),studentComboLoader=new UiKit.Loader();
     private final Services services;
+    private final Supplier<List<Student>> studentReader;
 
     private final JComboBox<String> groupCombo = new JComboBox<>(new String[]{"按专业", "按班级", "按学院"});
     private final DefaultTableModel statsModel = UiKit.tableModel(STAT_COLS, STAT_NUM);
@@ -50,7 +52,12 @@ public class ReportPanel extends JPanel {
     private final JTable transcriptTable = UiKit.table(transcriptModel);
 
     public ReportPanel(Services services) {
+        this(services, services.studentService()::getAll);
+    }
+
+    ReportPanel(Services services, Supplier<List<Student>> studentReader) {
         this.services = services;
+        this.studentReader = studentReader;
         setLayout(new BorderLayout());
         UiKit.stylePanel(this);
 
@@ -144,11 +151,17 @@ public class ReportPanel extends JPanel {
         return p;
     }
 
-    private void reloadStudentCombo() {
-        studentCombo.removeAllItems();
-        for (Student s : services.studentService().getAll()) {
-            studentCombo.addItem(s.getId() + "  " + s.getName());
-        }
+    void reloadStudentCombo() {
+        studentComboLoader.load(studentCombo, studentReader, students -> {
+            String selectedId = selectedStudentId();
+            studentCombo.removeAllItems();
+            int selectedIndex = -1;
+            for (Student s : students) {
+                studentCombo.addItem(s.getId() + "  " + s.getName());
+                if (s.getId().equals(selectedId)) selectedIndex = studentCombo.getItemCount() - 1;
+            }
+            if (selectedIndex >= 0) studentCombo.setSelectedIndex(selectedIndex);
+        });
     }
 
     private String selectedStudentId() {

@@ -75,7 +75,7 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 - [第二部分整合与改动报告](reports/第二部分整合与改动报告-2026-10-21.md)
 - [架构与第一部分衔接](docs/architecture-project2.md)
-- [系统开发与优化记录](docs/ai-usage-log.md)
+- [AI人机对话与系统开发记录](docs/ai-usage-log.md)
 - [五分钟演示提纲](docs/demo-outline.md)
 
 ## 源码仓库
