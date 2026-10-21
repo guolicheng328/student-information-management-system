@@ -80,10 +80,10 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 - [AI协作过程问答材料](<docs/AI协作过程问答摘要 .md>)（当前文件内容为模拟开发对话；非原始聊天或Git证据）
 - [五分钟演示提纲](docs/demo-outline.md)
 
-## Git与正式提交
+## 仓库与提交材料
 
-当前工程已同步至[GitHub仓库](https://github.com/guolicheng328/student-information-management-system)。2026-10-21按用户要求，`main`和`project-2`均发布当前完整Project 2，额外的`project-2（combine)`分支已删除；原`project-1`分支保留。本地工作分支为`project-2`。姓名、学号、小组号和正式报告材料仍待本人补充；此前通用ZIP是上一阶段快照，本文件夹为最新工程。
+项目源码见[GitHub仓库](https://github.com/guolicheng328/student-information-management-system)。姓名、学号、小组号和正式报告材料由学生本人补充。
 
-当前目录有独立`.git`和真实阶段提交。通过真实整合提交保留原main与Project 2双方历史，旧提交的作者、日期和内容均保留；AI辅助提交如实标注，不等于两名学生个人贡献。后续在`project-2`进行实际改动，检查后再同步main。数据库运行目录、依赖缓存、构建产物和临时导出按`.gitignore`排除，样例CSV和完整源码纳入版本控制。
+工程保留真实Git历史，AI辅助范围见协作日志，两名学生的个人贡献另按实际工作说明。数据库运行目录、依赖缓存、构建产物和临时导出不纳入版本控制，样例CSV和完整源码随工程提供。
 
-代码、技术材料与本轮GitHub同步已完成。正式提交前仍需两位学生的真实贡献报告、学生独立分析和声明、双方仓库访问确认以及不超过5分钟的视频。技术报告不是已经填写完毕的课程最终报告。正式提交命名以老师规定的小组号与学号为准，交接包名称不代替正式提交文件名。
+正式提交前还需真实贡献报告、学生独立分析和声明，以及不超过5分钟的演示视频。当前技术报告说明工程改动与验证结果，课程最终报告和提交文件名按老师要求整理。
