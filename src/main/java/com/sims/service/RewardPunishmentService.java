@@ -6,7 +6,6 @@ import com.sims.dao.StudentDao;
 import com.sims.model.RewardPunishment;
 import com.sims.model.Student;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -16,6 +15,8 @@ import java.util.stream.Collectors;
  * 奖惩信息服务：处分 / 奖学金 / 竞赛获奖 记录的增删改查与分组筛选。
  */
 public class RewardPunishmentService {
+    private static final List<String> TYPES=List.of(RewardPunishment.TYPE_PUNISHMENT,
+            RewardPunishment.TYPE_SCHOLARSHIP,RewardPunishment.TYPE_COMPETITION);
 
     private final RewardPunishmentDao dao;
     private final DaoFactory factory;
@@ -45,16 +46,14 @@ public class RewardPunishmentService {
         if (studentDao.findById(studentId.trim()).isEmpty()) {
             throw new IllegalArgumentException("学号 " + studentId.trim() + " 不存在");
         }
-        if (type == null || !allTypes().contains(type.trim())) {
-            throw new IllegalArgumentException("类型不能为空（处分/奖学金/竞赛获奖）");
-        }
+        validateType(type);
         if (title == null || title.trim().isEmpty()) {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
         validateFields(studentId,type,title,level,amount,academicYear,date);
         String checkedAmount=ProfileRules.rewardAmount(type.trim(),amount);
         ProfileRules.reward(academicYear,date);
-        if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
+        validateNote(note);
         RewardPunishment r = new RewardPunishment(nextId(), studentId.trim(), type.trim(),
                 title.trim(), nullToEmpty(level), checkedAmount, nullToEmpty(academicYear),
                 nullToEmpty(date), nullToEmpty(note));
@@ -76,16 +75,14 @@ public class RewardPunishmentService {
         if (studentDao.findById(studentId.trim()).isEmpty()) {
             throw new IllegalArgumentException("学号 " + studentId.trim() + " 不存在");
         }
-        if (type == null || !allTypes().contains(type.trim())) {
-            throw new IllegalArgumentException("类型不能为空");
-        }
+        validateType(type);
         if (title == null || title.trim().isEmpty()) {
             throw new IllegalArgumentException("名称/奖项不能为空");
         }
         validateFields(studentId,type,title,level,amount,academicYear,date);
         String checkedAmount=ProfileRules.rewardAmount(type.trim(),amount);
         ProfileRules.reward(academicYear,date);
-        if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
+        validateNote(note);
         r.setStudentId(studentId.trim());
         r.setType(type.trim());
         r.setTitle(title.trim());
@@ -140,8 +137,7 @@ public class RewardPunishmentService {
 
     /** 三种类型（下拉选项） */
     public List<String> allTypes() {
-        return Arrays.asList(RewardPunishment.TYPE_PUNISHMENT,
-                RewardPunishment.TYPE_SCHOLARSHIP, RewardPunishment.TYPE_COMPETITION);
+        return TYPES;
     }
 
     /** 全部学年（去重排序，供下拉） */
@@ -173,7 +169,14 @@ public class RewardPunishmentService {
     private static String nullToEmpty(String v) {
         return v == null ? "" : v.trim();
     }
-    private static void validateFields(String... values) {
+    static void validateType(String type) {
+        if (type == null || !TYPES.contains(type.trim()))
+            throw new IllegalArgumentException("类型必须为处分、奖学金或竞赛获奖");
+    }
+    static void validateNote(String note) {
+        if (note!=null && note.length()>2048) throw new IllegalArgumentException("备注最多2048个字符");
+    }
+    static void validateFields(String... values) {
         for (String value:values) if (value!=null && value.trim().length()>120) throw new IllegalArgumentException("每个字段最多120个字符");
     }
 }

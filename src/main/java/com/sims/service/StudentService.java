@@ -220,7 +220,7 @@ public class StudentService {
     public com.sims.model.DeletionImpact deletionImpact(String id) {
         return new com.sims.model.DeletionImpact(gradeService.getByStudent(id).size(),enrollmentService.getByStudent(id).size());
     }
-    private static void validateFields(String... fields) {
+    static void validateFields(String... fields) {
         for (String value:fields) if (value!=null && value.trim().length()>120)
             throw new IllegalArgumentException("每个字段最多120个字符");
     }
