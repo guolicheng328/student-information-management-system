@@ -8,9 +8,11 @@ import com.sims.model.Course;
 import com.sims.model.Grade;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeMap;
 import com.sims.model.Student;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -168,41 +170,49 @@ public class GradeService {
                 .map(Grade::getSemester)
                 .filter(s -> s != null && !s.isEmpty())
                 .distinct()
-                .sorted()
+                .sorted(SemesterRules.CHRONOLOGICAL)
                 .collect(Collectors.toList());
     }
 
     /** 各学期平均分；studentId 为 null 时统计全体学生（总体） */
     public Map<String, Double> averageBySemester(String studentId) {
         List<Grade> grades = studentId == null ? getAll() : getByStudent(studentId);
-        Map<String, List<Grade>> bySemester = grades.stream()
-                .collect(Collectors.groupingBy(Grade::getSemester, LinkedHashMap::new, Collectors.toList()));
+        Map<String, List<Grade>> bySemester = groupByTerm(grades);
         Map<String, Double> result = new LinkedHashMap<>();
-        bySemester.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .forEach(e -> result.put(e.getKey(),
-                        e.getValue().stream().mapToDouble(Grade::getScore).average().orElse(0.0)));
+        bySemester.forEach((term, rows) -> result.put(term,
+                rows.stream().mapToDouble(Grade::getScore).average().orElse(0.0)));
         return result;
     }
 
     /** 各学期加权 GPA（某学生） */
     public Map<String, Double> gpaBySemester(String studentId) {
         List<Grade> grades = getByStudent(studentId);
-        Map<String, List<Grade>> bySemester = grades.stream()
-                .collect(Collectors.groupingBy(Grade::getSemester, LinkedHashMap::new, Collectors.toList()));
+        Map<String, List<Grade>> bySemester = groupByTerm(grades);
         Map<String, Double> result = new LinkedHashMap<>();
-        bySemester.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .forEach(e -> {
+        bySemester.forEach((term, rows) -> {
                     double credit = 0.0;
                     double points = 0.0;
-                    for (Grade g : e.getValue()) {
+                    for (Grade g : rows) {
                         double c = courseDao.findById(g.getCourseId()).map(Course::getCredit).orElse(0.0);
                         credit += c;
                         points += c * toGradePoint(g.getScore());
                     }
-                    result.put(e.getKey(), credit == 0 ? 0.0 : points / credit);
+                    result.put(term, credit == 0 ? 0.0 : points / credit);
                 });
+        return result;
+    }
+
+    /** Merge short and full labels for the same actual term without changing stored records. */
+    private static Map<String, List<Grade>> groupByTerm(List<Grade> grades) {
+        Map<SemesterRules.Term, List<Grade>> groups = new TreeMap<>();
+        Map<SemesterRules.Term, String> labels = new HashMap<>();
+        for (Grade grade : grades) {
+            SemesterRules.Term term = SemesterRules.parse(grade.getSemester());
+            groups.computeIfAbsent(term, ignored -> new ArrayList<>()).add(grade);
+            labels.merge(term, grade.getSemester(), SemesterRules::preferredLabel);
+        }
+        Map<String, List<Grade>> result = new LinkedHashMap<>();
+        groups.forEach((term, rows) -> result.put(labels.get(term), rows));
         return result;
     }
 
@@ -219,12 +229,24 @@ public class GradeService {
     /** 学期对比：两学期平均分之差（后学期 − 前学期） */
     public double semesterComparison(String studentId, String later, String earlier) {
         Map<String, Double> bySemester = averageBySemester(studentId);
-        Double l = bySemester.get(later);
-        Double e = bySemester.get(earlier);
+        Double l = valueForTerm(bySemester, later);
+        Double e = valueForTerm(bySemester, earlier);
         if (l == null || e == null) {
             return 0.0;
         }
         return l - e;
+    }
+    private static Double valueForTerm(Map<String, Double> averages, String label) {
+        if (label == null) return null;
+        SemesterRules.Term term;
+        try {
+            term = SemesterRules.parse(label);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+        return averages.entrySet().stream()
+                .filter(entry -> SemesterRules.parse(entry.getKey()).equals(term))
+                .map(Map.Entry::getValue).findFirst().orElse(null);
     }
 public List<Grade> queryByGroup(String college, String major, String className, String semester) {
         Set<String> ids = studentDao.findAll().stream()

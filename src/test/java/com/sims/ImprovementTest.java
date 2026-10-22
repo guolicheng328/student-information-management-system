@@ -129,6 +129,41 @@ public class ImprovementTest {
         assertTrue(s.courseService().getAll().isEmpty());
         assertEquals("2026-1",SemesterRules.normalize(" 2026-1 "));
     }
+    @Test public void mixedSemesterFormatsKeepTrendAndImprovementChronological() {
+        s.studentService().addStudent("S1","林晓","女","软件工程","1班","信息学院","123","2025");
+        s.courseService().addCourse("C1","第一学期课程","",2,CourseCategory.COMPULSORY,"","","2025-2026-1");
+        s.courseService().addCourse("C2","第二学期课程","",2,CourseCategory.COMPULSORY,"","","2025-2");
+        s.gradeService().saveGrade("S1","C1","2025-2026-1",60);
+        s.gradeService().saveGrade("S1","C2","2025-2",90);
+
+        List<String> chronological=List.of("2025-2026-1","2025-2");
+        assertEquals(new SemesterRules.Term(2025,2),SemesterRules.parse("2025-2026-2"));
+        assertEquals(SemesterRules.parse("2025-2026-2"),SemesterRules.parse("2025-2"));
+        assertEquals(chronological,s.gradeService().allSemesters());
+        assertEquals(chronological,s.courseService().allSemesters());
+        assertEquals(chronological,new ArrayList<>(s.gradeService().averageBySemester("S1").keySet()));
+        assertEquals(chronological,new ArrayList<>(s.gradeService().averageBySemester(null).keySet()));
+        assertEquals(chronological,new ArrayList<>(s.gradeService().gpaBySemester("S1").keySet()));
+        assertEquals(chronological,new ArrayList<>(s.reportService().coursesBySemester().keySet()));
+        assertEquals(30,s.gradeService().overallImprovement("S1"),0);
+        assertEquals(30,s.gradeService().overallImprovement(null),0);
+        assertEquals(30,s.gradeService().semesterComparison("S1","2025-2","2025-2026-1"),0);
+    }
+    @Test public void equivalentSemesterFormatsContributeToOneTrendPoint() {
+        s.studentService().addStudent("S1","林晓","女","软件工程","1班","信息学院","123","2025");
+        s.courseService().addCourse("C1","课程一","",2,CourseCategory.COMPULSORY,"","","2025-2026-1");
+        s.courseService().addCourse("C2","课程二","",2,CourseCategory.COMPULSORY,"","","2025-1");
+        s.gradeService().saveGrade("S1","C1","2025-2026-1",60);
+        s.gradeService().saveGrade("S1","C2","2025-1",100);
+
+        Map<String,Double> averages=s.gradeService().averageBySemester("S1");
+        assertEquals(List.of("2025-2026-1"),new ArrayList<>(averages.keySet()));
+        assertEquals(80,averages.get("2025-2026-1"),0);
+        assertEquals(1,s.gradeService().gpaBySemester("S1").size());
+        assertEquals(Map.of("2025-2026-1",2),s.reportService().coursesBySemester());
+        assertEquals(0,s.gradeService().overallImprovement("S1"),0);
+        assertEquals(0,s.gradeService().semesterComparison("S1","2025-1","2025-2026-1"),0);
+    }
     @Test public void nestedFailureCannotBeSwallowedToCommitStudent() {
         assertThrows(IllegalStateException.class,() -> s.transaction(() -> {
             s.studentService().addStudent("partial","名字","","","","","","");

@@ -54,13 +54,13 @@ public class CourseService {
         return courseDao.filter(semester,category,keyword);
     }
 
-    /** 全部学期编号（去重、按字典序） */
+    /** 全部学期编号（去重、按实际学期顺序） */
     public List<String> allSemesters() {
         return getAll().stream()
                 .map(Course::getSemester)
                 .filter(s -> s != null && !s.isEmpty())
                 .distinct()
-                .sorted()
+                .sorted(SemesterRules.CHRONOLOGICAL)
                 .collect(Collectors.toList());
     }
 

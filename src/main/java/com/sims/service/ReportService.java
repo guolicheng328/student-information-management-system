@@ -13,10 +13,12 @@ import java.io.IOException;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -232,7 +234,23 @@ public class ReportService {
     }
 
     public Map<String, Integer> coursesBySemester() {
-        return sortMap(countByCourse(courseService.getAll(), Course::getSemester, "未知"));
+        Map<SemesterRules.Term, Integer> counts = new TreeMap<>();
+        Map<SemesterRules.Term, String> labels = new HashMap<>();
+        Map<String, Integer> invalid = new TreeMap<>();
+        for (Course course : courseService.getAll()) {
+            String label = nvl(course.getSemester(), "未知");
+            try {
+                SemesterRules.Term term = SemesterRules.parse(label);
+                counts.merge(term, 1, Integer::sum);
+                labels.merge(term, label, SemesterRules::preferredLabel);
+            } catch (IllegalArgumentException ex) {
+                invalid.merge(label, 1, Integer::sum);
+            }
+        }
+        Map<String, Integer> result = new LinkedHashMap<>();
+        counts.forEach((term, count) -> result.put(labels.get(term), count));
+        result.putAll(invalid);
+        return result;
     }
 
     public Map<String, Integer> rewardsByType() {

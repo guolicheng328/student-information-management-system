@@ -3,6 +3,7 @@ package com.sims.ui.gui.panel;
 import com.sims.model.Course;
 import com.sims.model.Grade;
 import com.sims.model.Student;
+import com.sims.service.SemesterRules;
 import com.sims.service.Services;
 import com.sims.ui.gui.ScopeFilterBar;
 import com.sims.ui.gui.UiKit;
@@ -32,6 +33,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
@@ -425,17 +427,21 @@ public class GradePanel extends JPanel {
         }
         Map<String, Double> mine = services.gradeService().averageBySemester(sid);
         Map<String, Double> all = services.gradeService().averageBySemester(null);
-        List<String> sems = new ArrayList<>(new LinkedHashMap<String, Double>() {{
-            putAll(mine);
-            putAll(all);
-        }}.keySet());
-        if (sems.isEmpty()) {
+        Map<SemesterRules.Term, String> labels = new TreeMap<>();
+        mine.keySet().forEach(label -> labels.merge(SemesterRules.parse(label), label, SemesterRules::preferredLabel));
+        all.keySet().forEach(label -> labels.merge(SemesterRules.parse(label), label, SemesterRules::preferredLabel));
+        if (labels.isEmpty()) {
             JOptionPane.showMessageDialog(this, "暂无成绩数据", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        List<String> sems = new ArrayList<>(labels.values());
+        Map<SemesterRules.Term, Double> personalValues = new LinkedHashMap<>();
+        mine.forEach((label, value) -> personalValues.put(SemesterRules.parse(label), value));
+        Map<SemesterRules.Term, Double> overallValues = new LinkedHashMap<>();
+        all.forEach((label, value) -> overallValues.put(SemesterRules.parse(label), value));
         BarChartPanel chart = new BarChartPanel("学期对比：个人平均分 vs 全体平均分", sems);
-        List<Double> mv = sems.stream().map(s -> mine.getOrDefault(s, 0.0)).collect(Collectors.toList());
-        List<Double> av = sems.stream().map(s -> all.getOrDefault(s, 0.0)).collect(Collectors.toList());
+        List<Double> mv = labels.keySet().stream().map(term -> personalValues.getOrDefault(term, 0.0)).collect(Collectors.toList());
+        List<Double> av = labels.keySet().stream().map(term -> overallValues.getOrDefault(term, 0.0)).collect(Collectors.toList());
         chart.addSeries("个人", mv, UiTheme.PRIMARY);
         chart.addSeries("全体", av, UiTheme.ACCENT);
         showChartDialog(chart);
