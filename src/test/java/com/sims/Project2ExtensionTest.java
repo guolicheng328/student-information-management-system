@@ -93,6 +93,19 @@ public class Project2ExtensionTest {
         Path exports=temp.newFolder("exports").toPath();var files=s.reportService().exportAll(exports.toFile());assertEquals(6,files.size());
         String csv=Files.readString(exports.resolve("students_export.csv"));assertTrue(csv.startsWith("\uFEFF"));assertTrue(csv.contains("\"民族\""));assertTrue(csv.contains("\"回族\""));
         assertEquals(2,Files.readAllLines(exports.resolve("rewards_export.csv")).size());
+        try (var contents=Files.list(exports)) { assertEquals(6,contents.count()); }
+    }
+    @Test public void batchExportRejectsInvalidDestinationBeforeReplacingAnyFile() throws Exception {
+        fixture();
+        Path exports=temp.newFolder("invalid-exports").toPath();
+        Path students=exports.resolve("students_export.csv");
+        Files.writeString(students,"original students");
+        Files.createDirectory(exports.resolve("grades_export.csv"));
+        assertThrows(java.io.IOException.class,() -> s.reportService().exportAll(exports.toFile()));
+        assertEquals("original students",Files.readString(students));
+        assertFalse(Files.exists(exports.resolve("courses_export.csv")));
+        assertFalse(Files.exists(exports.resolve("enrollments_export.csv")));
+        try (var contents=Files.list(exports)) { assertEquals(2,contents.count()); }
     }
     @Test public void targetContainingOnlyClassMetadataIsProtectedFromImportAndDemo() {
         s.classInfoService().add("已有班级","老师","辅导员","123");

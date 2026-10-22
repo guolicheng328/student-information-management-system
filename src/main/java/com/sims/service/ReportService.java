@@ -10,6 +10,8 @@ import com.sims.util.CsvExporter;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -190,16 +192,26 @@ public class ReportService {
 
     // ============ 图表统计（各模块） ============
 
+    public static final String GENDER_MISSING = "未填写";
+    public static final String GENDER_UNKNOWN = "未知";
+
+    public static String genderCategory(String value) {
+        if (value == null || value.isBlank()) return GENDER_MISSING;
+        return switch (value.strip()) {
+            case "男" -> "男";
+            case "女" -> "女";
+            default -> GENDER_UNKNOWN;
+        };
+    }
+
     public Map<String, Integer> studentGenderDistribution() {
         Map<String, Integer> m = new LinkedHashMap<>();
         m.put("男", 0);
         m.put("女", 0);
+        m.put(GENDER_MISSING, 0);
+        m.put(GENDER_UNKNOWN, 0);
         for (Student s : studentService.getAll()) {
-            if ("女".equals(s.getGender())) {
-                m.merge("女", 1, Integer::sum);
-            } else {
-                m.merge("男", 1, Integer::sum);
-            }
+            m.merge(genderCategory(s.getGender()), 1, Integer::sum);
         }
         return m;
     }
@@ -372,25 +384,49 @@ public class ReportService {
         return f;
     }
 
-    /** 导出全部业务表（学生/课程/成绩/选课） */
+    /** 导出全部六张业务表；先完整暂存，发布失败时恢复原文件。 */
     public List<File> exportAll(File dir) throws IOException {
         return exportAll(dir,CsvExportService.Mode.RAW);
     }
     public List<File> exportAll(File dir,CsvExportService.Mode mode) throws IOException {
-        List<File> files = new ArrayList<>();
-        files.add(exportStudents(dir,mode));
-        files.add(exportCourses(dir,mode));
-        files.add(exportGrades(dir,mode));
-        files.add(exportEnrollments(dir,mode));
-        List<String[]> rewards=new ArrayList<>();
-        for (RewardPunishment r:rewardPunishmentService.getAll()) rewards.add(new String[]{r.getId(),r.getStudentId(),r.getType(),r.getTitle(),r.getLevel(),r.getAmount(),r.getAcademicYear(),r.getDate(),r.getNote()});
-        File rewardFile=new File(dir,"rewards_export.csv");
-        CsvExporter.write(rewardFile,new String[]{"编号","学号","类型","名称/奖项","等级","金额/学分","学年","日期","备注"},rewards,mode);files.add(rewardFile);
-        List<String[]> classes=new ArrayList<>();
-        for (com.sims.model.ClassInfo c:classInfoService.getAll()) classes.add(new String[]{c.getClassName(),c.getHeadTeacher(),c.getCounselor(),c.getPhone()});
-        File classFile=new File(dir,"classes_export.csv");
-        CsvExporter.write(classFile,new String[]{"班级名称","班主任","辅导员","联系电话"},classes,mode);files.add(classFile);
-        return files;
+        Path directory=dir.toPath().toAbsolutePath().normalize();
+        Files.createDirectories(directory);
+        Path staging=Files.createTempDirectory(directory,".sims-export-");
+        boolean keepBackups=false;
+        try {
+            File stageDir=staging.toFile();
+            List<File> staged=new ArrayList<>();
+            staged.add(exportStudents(stageDir,mode));
+            staged.add(exportCourses(stageDir,mode));
+            staged.add(exportGrades(stageDir,mode));
+            staged.add(exportEnrollments(stageDir,mode));
+            List<String[]> rewards=new ArrayList<>();
+            for (RewardPunishment r:rewardPunishmentService.getAll()) rewards.add(new String[]{r.getId(),r.getStudentId(),r.getType(),r.getTitle(),r.getLevel(),r.getAmount(),r.getAcademicYear(),r.getDate(),r.getNote()});
+            File rewardFile=new File(stageDir,"rewards_export.csv");
+            CsvExporter.write(rewardFile,new String[]{"编号","学号","类型","名称/奖项","等级","金额/学分","学年","日期","备注"},rewards,mode);staged.add(rewardFile);
+            List<String[]> classes=new ArrayList<>();
+            for (com.sims.model.ClassInfo c:classInfoService.getAll()) classes.add(new String[]{c.getClassName(),c.getHeadTeacher(),c.getCounselor(),c.getPhone()});
+            File classFile=new File(stageDir,"classes_export.csv");
+            CsvExporter.write(classFile,new String[]{"班级名称","班主任","辅导员","联系电话"},classes,mode);staged.add(classFile);
+            List<Path> sources=staged.stream().map(File::toPath).toList();
+            List<Path> targets=staged.stream().map(file -> directory.resolve(file.getName())).toList();
+            CsvExportService.publishBatch(sources,targets);
+            return targets.stream().map(Path::toFile).toList();
+        } catch (CsvExportService.BatchRollbackException ex) {
+            keepBackups=true;
+            throw ex;
+        } finally {
+            if (!keepBackups) cleanupStaging(staging);
+        }
+    }
+
+    private static void cleanupStaging(Path staging) {
+        try (var files=Files.list(staging)) {
+            for (Path file:files.toList()) Files.deleteIfExists(file);
+            Files.deleteIfExists(staging);
+        } catch (IOException ex) {
+            staging.toFile().deleteOnExit();
+        }
     }
 
     /** Resolve the actual sanitized destination before writing so the GUI can confirm overwrites. */

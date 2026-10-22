@@ -3,6 +3,7 @@ package com.sims.ui.gui.panel;
 import com.sims.model.DeleteRecord;
 import com.sims.model.Student;
 import com.sims.service.Services;
+import com.sims.service.ReportService;
 import com.sims.ui.gui.ScopeFilterBar;
 import com.sims.ui.gui.UiKit;
 import com.sims.ui.gui.UiTheme;
@@ -38,7 +39,8 @@ public class StudentPanel extends JPanel {
     private static final String ALL = "全部";
     private static final String[] SORT_KEYS = {"学号", "姓名", "性别", "民族", "政治面貌", "专业", "班级", "学院",
             "入学年份", "学籍状态", "GPA", "平均分"};
-    private static final String[] GENDERS = {ALL, "男", "女"};
+    private static final String[] GENDERS = {ALL, "男", "女", ReportService.GENDER_MISSING, ReportService.GENDER_UNKNOWN};
+    private static final String[] GENDER_INPUTS = {"", "男", "女"};
     private static final String[] STATUSES = {"在读", "休学", "毕业"};
     private static final String[] POLITICAL = {"共青团员", "群众", "中共党员", "其他"};
 
@@ -178,7 +180,7 @@ public class StudentPanel extends JPanel {
         loader.load(this,() -> services.transaction(() -> {
             java.util.List<Object[]> rows=new java.util.ArrayList<>();
             for (Student value:services.studentService().filterByGroup(college,major,clazz)) {
-                if (gender!=null && !gender.equals(value.getGender())) continue;
+                if (gender!=null && !gender.equals(ReportService.genderCategory(value.getGender()))) continue;
                 rows.add(new Object[]{value.getId(),value.getName(),value.getGender(),value.getEthnicity(),value.getPoliticalStatus(),value.getBirthDate(),value.getMajor(),value.getClassName(),value.getCollege(),value.getPhone(),value.getEnrollYear(),value.getEnrollmentStatus(),services.gradeService().gpa(value.getId()),services.gradeService().averageScore(value.getId())});
             }
             int column=java.util.Arrays.asList(COLS).indexOf(sort);
@@ -216,7 +218,7 @@ public class StudentPanel extends JPanel {
 
         JTextField id = new JTextField();
         JTextField name = new JTextField();
-        JComboBox<String> gender = new JComboBox<>(new String[]{"男", "女"});
+        JComboBox<String> gender = new JComboBox<>(GENDER_INPUTS);
         JTextField ethnicity = new JTextField();
         JComboBox<String> political = new JComboBox<>(POLITICAL);
         JTextField birthDate = new JTextField();
@@ -229,7 +231,7 @@ public class StudentPanel extends JPanel {
 
         form.add(new JLabel("学号 *")); form.add(id);
         form.add(new JLabel("姓名 *")); form.add(name);
-        form.add(new JLabel("性别")); form.add(gender);
+        form.add(new JLabel("性别（可留空）")); form.add(gender);
         form.add(new JLabel("民族")); form.add(ethnicity);
         form.add(new JLabel("政治面貌")); form.add(political);
         form.add(new JLabel("出生日期")); form.add(birthDate);
@@ -305,8 +307,11 @@ public class StudentPanel extends JPanel {
         JTextField idField = new JTextField(id);
         idField.setEditable(false);
         JTextField name = new JTextField((String) model.getValueAt(row, 1));
-        JComboBox<String> gender = new JComboBox<>(new String[]{"男", "女"});
-        gender.setSelectedItem(model.getValueAt(row, 2));
+        JComboBox<String> gender = new JComboBox<>(GENDER_INPUTS);
+        String storedGender = (String) model.getValueAt(row, 2);
+        if (storedGender != null && !storedGender.isEmpty() && !"男".equals(storedGender) && !"女".equals(storedGender))
+            gender.addItem(storedGender);
+        gender.setSelectedItem(storedGender == null ? "" : storedGender);
         JTextField ethnicity = new JTextField((String) model.getValueAt(row, 3));
         JComboBox<String> political = new JComboBox<>(POLITICAL);
         political.setSelectedItem(model.getValueAt(row, 4));
@@ -321,7 +326,7 @@ public class StudentPanel extends JPanel {
 
         form.add(new JLabel("学号（不可修改）")); form.add(idField);
         form.add(new JLabel("姓名 *")); form.add(name);
-        form.add(new JLabel("性别")); form.add(gender);
+        form.add(new JLabel("性别（可留空）")); form.add(gender);
         form.add(new JLabel("民族")); form.add(ethnicity);
         form.add(new JLabel("政治面貌")); form.add(political);
         form.add(new JLabel("出生日期")); form.add(birthDate);

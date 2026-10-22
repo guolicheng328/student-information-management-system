@@ -39,6 +39,8 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 ## 本轮优化
 
+- 学生性别统计明确区分“男、女、未填写、未知”，新增学生时性别默认留空，筛选可查看缺失或异常值；详情见[性别统计缺失值修正](reports/性别统计缺失值修正-2026-10-22.md)。
+- CSV 导出先写同目录临时文件，完整写入后再替换目标；六表批量导出先全部暂存并备份旧文件，可捕获的发布失败会回退已替换文件。验证与限制见[CSV导出中途失败保护改动说明](reports/CSV导出中途失败保护改动说明-2026-10-22.md)。
 - 单项CSV与成绩单导出增加同名文件覆盖确认，统计报表、全量导出共用同一逻辑；取消保留原文件。7个入口共21项真实窗口检查通过，原90项JUnit4全部通过，见[CSV覆盖保护改动说明](reports/CSV导出覆盖保护改动说明-2026-10-21.md)。
 - 用蓝色学生档案卡替换Java默认窗口图标，提供16至256像素共8种尺寸；有主窗口所有者的弹窗继承图标。
 - 修复课程类别筛选空选项；支持全部、必修课、选修课及组合筛选和重置。
@@ -63,7 +65,7 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 ## 验证证据
 
-- JUnit **4.13.2，90项通过**，覆盖数据库、关键业务、完整迁移、回滚、文件和导出。见 [最终构建日志](verification/csv-overwrite-build.log)。
+- 当前 JUnit **4.13.2，107项通过**，覆盖数据库、关键业务、完整迁移、回滚、文件、导出和性别统计。最近两轮验证见 [CSV导出中途失败保护改动说明](reports/CSV导出中途失败保护改动说明-2026-10-22.md)及[性别统计缺失值修正](reports/性别统计缺失值修正-2026-10-22.md)；此前90项阶段构建记录见 [CSV覆盖保护构建日志](verification/csv-overwrite-build.log)。
 - 实际Swing检查八个页面、默认/最小窗口、空库六模块新增、非法学期修正、学生编辑、带原因的成绩更正与重启。另有 [界面完整流程回归](verification/ui-regression.log)，覆盖筛选、重置、排序后编辑、取消、字段定位、确认删除和三类后台导出。见 [界面日志](verification/gui-smoke.log) 和 [截图目录](verification/ui/)。
 - 独立Java进程检查初始化、迁移、重复迁移拒绝、修改、重启查询、CUI EOF与正常退出，共7项。见 [结果](verification/processes/results.json)。
 - 测试使用临时数据库，不接触第一部分附件或正式库。当前检查未覆盖大数据性能、所有操作组合或各平台原生DPI。
@@ -72,6 +74,8 @@ java -Dsims.storage=derby -jar target/student-information-system.jar cui
 
 - [本轮优化完成报告](reports/第二部分优化完成报告-2026-10-21.md)
 - [CSV导出覆盖保护改动说明](reports/CSV导出覆盖保护改动说明-2026-10-21.md)
+- [CSV导出中途失败保护改动说明](reports/CSV导出中途失败保护改动说明-2026-10-22.md)
+- [性别统计缺失值修正](reports/性别统计缺失值修正-2026-10-22.md)
 
 - [第二部分整合与改动报告](reports/第二部分整合与改动报告-2026-10-21.md)
 - [架构与第一部分衔接](docs/architecture-project2.md)
