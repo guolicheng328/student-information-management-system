@@ -95,17 +95,6 @@ public class ReportPanel extends JPanel {
         return p;
     }
 
-    private List<GroupStats> currentStats() {
-        String sel = (String) groupCombo.getSelectedItem();
-        if ("按班级".equals(sel)) {
-            return services.reportService().statsByClass();
-        }
-        if ("按学院".equals(sel)) {
-            return services.reportService().statsByCollege();
-        }
-        return services.reportService().statsByMajor();
-    }
-
     private void refreshStats() {
         String selection=(String)groupCombo.getSelectedItem();statsModel.setRowCount(0);
         statsLoader.load(this,() -> "按班级".equals(selection)?services.reportService().statsByClass():"按学院".equals(selection)?services.reportService().statsByCollege():services.reportService().statsByMajor(),rows -> {
@@ -191,8 +180,8 @@ public class ReportPanel extends JPanel {
         if (sid.isEmpty()) { JOptionPane.showMessageDialog(this,"请先选择学生");return; }
         com.sims.service.CsvExportService.Mode mode=UiKit.chooseCsvExportMode(this);if(mode==null)return;
         File directory=exportsDir();
-        File target=services.reportService().transcriptExportFile(sid,directory);
-        runExport(trigger,target,() -> services.reportService().exportTranscript(sid,directory,mode));
+        UiKit.run(this,trigger,"正在读取…",() -> services.reportService().transcriptExportFile(sid,directory),
+                target -> runExport(trigger,target,() -> services.reportService().exportTranscriptToFile(sid,target,mode)));
     }
 
     // ============ 数据导出 ============

@@ -22,9 +22,8 @@ import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 /**
  * 学生管理页：级联下拉查询（学院/专业/班级）、排序、分页、增加、编辑、删除（需原因+审计）。
@@ -117,10 +116,10 @@ public class StudentPanel extends JPanel {
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
         JButton log = UiKit.ghostButton("删除记录（审计）");
-        log.addActionListener(e -> showDeleteLog());
+        log.addActionListener(e -> showDeleteLog(log));
         bar.add(log);
         JButton chart = UiKit.ghostButton("图表统计");
-        chart.addActionListener(e -> showCharts());
+        chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> refresh());
@@ -169,38 +168,6 @@ public class StudentPanel extends JPanel {
     private String selectedGender() {
         Object sel = genderCombo.getSelectedItem();
         return sel == null || ALL.equals(sel) ? null : sel.toString();
-    }
-
-    private List<Student> sortedFiltered() {
-        List<Student> list = services.studentService().filterByGroup(
-                scopeBar.selectedCollege(), scopeBar.selectedMajor(), scopeBar.selectedClass());
-        String gender = selectedGender();
-        if (gender != null) {
-            list = list.stream().filter(s -> gender.equals(s.getGender())).collect(Collectors.toList());
-        }
-        list.sort(comparator());
-        return list;
-    }
-
-    private Comparator<Student> comparator() {
-        String key = (String) sortCombo.getSelectedItem();
-        Comparator<Student> cmp;
-        switch (key == null ? "学号" : key) {
-            case "姓名": cmp = Comparator.comparing(Student::getName); break;
-            case "性别": cmp = Comparator.comparing(Student::getGender); break;
-            case "民族": cmp = Comparator.comparing(Student::getEthnicity); break;
-            case "政治面貌": cmp = Comparator.comparing(Student::getPoliticalStatus); break;
-            case "专业": cmp = Comparator.comparing(Student::getMajor); break;
-            case "班级": cmp = Comparator.comparing(Student::getClassName); break;
-            case "学院": cmp = Comparator.comparing(Student::getCollege); break;
-            case "入学年份": cmp = Comparator.comparing(Student::getEnrollYear); break;
-            case "学籍状态": cmp = Comparator.comparing(Student::getEnrollmentStatus); break;
-            case "GPA": cmp = Comparator.comparingDouble(s -> services.gradeService().gpa(s.getId())); break;
-            case "平均分": cmp = Comparator.comparingDouble(s -> services.gradeService().averageScore(s.getId())); break;
-            case "学号":
-            default: cmp = Comparator.comparing(Student::getId);
-        }
-        return desc ? cmp.reversed() : cmp;
     }
 
     private void refresh() {
@@ -413,14 +380,22 @@ public class StudentPanel extends JPanel {
 
     // ============ 图表 ============
 
-    private void showCharts() {
-        ChartKit.showDialog(this, "学生统计图表",
-                ChartKit.pie("学生性别分布", services.reportService().studentGenderDistribution()),
-                ChartKit.bar("各专业学生人数", services.reportService().studentsByMajor(), UiTheme.PRIMARY),
-                ChartKit.pie("学籍状态分布", services.reportService().studentsByEnrollmentStatus()));
+    private record StudentCharts(Map<String, Integer> genders, Map<String, Integer> majors,
+                                 Map<String, Integer> statuses) { }
+    private void showCharts(JButton trigger) {
+        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() ->
+                new StudentCharts(services.reportService().studentGenderDistribution(),
+                        services.reportService().studentsByMajor(),
+                        services.reportService().studentsByEnrollmentStatus())), data ->
+                ChartKit.showDialog(this, "学生统计图表",
+                        ChartKit.pie("学生性别分布", data.genders()),
+                        ChartKit.bar("各专业学生人数", data.majors(), UiTheme.PRIMARY),
+                        ChartKit.pie("学籍状态分布", data.statuses())));
     }
 
     // ============ 删除 / 审计 ============
+
+    private record StudentDeletionPreview(int grades, int enrollments, long rewards) { }
 
     private void showDeleteDialog(javax.swing.AbstractButton trigger) {
         int row = table.getSelectedRow();
@@ -432,10 +407,18 @@ public class StudentPanel extends JPanel {
         String studentId = (String) model.getValueAt(row, 0);
         String studentName = (String) model.getValueAt(row, 1);
 
+        UiKit.run(this, trigger, "正在检查…", () -> services.transaction(() -> {
+            var impact=services.studentService().deletionImpact(studentId);
+            long rewards=services.rewardPunishmentService().getAll().stream()
+                    .filter(r -> studentId.equals(r.getStudentId())).count();
+            return new StudentDeletionPreview(impact.grades(), impact.enrollments(), rewards);
+        }), preview -> confirmDeleteStudent(trigger, studentId, studentName, preview));
+    }
+
+    private void confirmDeleteStudent(javax.swing.AbstractButton trigger, String studentId,
+                                      String studentName, StudentDeletionPreview preview) {
         JPanel p = new JPanel(new GridLayout(2, 1, 6, 10));
-        var impact=services.studentService().deletionImpact(studentId);
-        long rewards=services.rewardPunishmentService().getAll().stream().filter(r -> studentId.equals(r.getStudentId())).count();
-        p.add(new JLabel("<html>确定删除学生【"+studentName+"（"+studentId+"）】？<br>将同时删除 "+impact.grades()+" 条成绩、"+impact.enrollments()+" 条选课、"+rewards+" 条奖惩；审计记录保留。</html>"));
+        p.add(new JLabel("<html>确定删除学生【"+studentName+"（"+studentId+"）】？<br>将同时删除 "+preview.grades()+" 条成绩、"+preview.enrollments()+" 条选课、"+preview.rewards()+" 条奖惩；审计记录保留。</html>"));
         JComboBox<String> reasons = new JComboBox<>(DELETE_REASONS);
         JTextField detail = new JTextField(20);
         detail.setToolTipText("可补充说明");
@@ -461,8 +444,10 @@ public class StudentPanel extends JPanel {
         });
     }
 
-    private void showDeleteLog() {
-        List<DeleteRecord> logs = services.studentService().getDeleteLog();
+    private void showDeleteLog(JButton trigger) {
+        UiKit.run(this, trigger, "正在读取…", () -> services.studentService().getDeleteLog(), this::showDeleteLogDialog);
+    }
+    private void showDeleteLogDialog(List<DeleteRecord> logs) {
         DefaultTableModel m = UiKit.tableModel(new String[]{"学号", "姓名", "删除原因", "删除时间"});
         for (DeleteRecord r : logs) {
             m.addRow(new Object[]{r.getStudentId(), r.getStudentName(), r.getReason(), r.getTime()});

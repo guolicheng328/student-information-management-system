@@ -405,7 +405,11 @@ public class ReportService {
         return exportTranscript(studentId,dir,CsvExportService.Mode.RAW);
     }
     public File exportTranscript(String studentId, File dir,CsvExportService.Mode mode) throws IOException {
-        File f = transcriptExportFile(studentId,dir);
+        return exportTranscriptToFile(studentId,transcriptExportFile(studentId,dir),mode);
+    }
+
+    /** The GUI confirms this exact target before dispatching the background export. */
+    public File exportTranscriptToFile(String studentId, File f,CsvExportService.Mode mode) throws IOException {
         List<String[]> rows = new ArrayList<>();
         for (Grade g : gradeService.getByStudent(studentId)) {
             Course c = courseService.findById(g.getCourseId()).orElse(null);

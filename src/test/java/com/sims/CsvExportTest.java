@@ -45,6 +45,18 @@ public class CsvExportTest {
         assertThrows(IllegalArgumentException.class,() -> CsvExportService.write(file,List.of(List.of("bad"))));
         assertFalse(Files.exists(file));
     }
+    @Test public void confirmedTranscriptTargetStaysTheWriteTargetIfStudentNameChanges() throws Exception {
+        try (Services services=new Services(DaoFactory.file())) {
+            services.studentService().addStudent("S1","原名","女","软件工程","1班","信息学院","","2025");
+            java.io.File directory=temp.newFolder("transcripts");
+            java.io.File confirmed=services.reportService().transcriptExportFile("S1",directory);
+            services.studentService().updateStudent("S1","新名","女","软件工程","1班","信息学院","","2025");
+            java.io.File written=services.reportService().exportTranscriptToFile("S1",confirmed,CsvExportService.Mode.RAW);
+            assertEquals(confirmed,written);
+            assertTrue(confirmed.isFile());
+            assertFalse(services.reportService().transcriptExportFile("S1",directory).isFile());
+        }
+    }
     @Test public void damagedFileIsReportedWithoutSilentlyReplacingItsContents() throws Exception {
         try (Services s=new Services(DaoFactory.file())) {
             Path file=Path.of(System.getProperty("sims.data.dir"),"students.csv"); Files.createDirectories(file.getParent());

@@ -23,6 +23,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 奖惩信息页：处分 / 奖学金 / 竞赛获奖 记录的增删改查。
@@ -33,7 +34,7 @@ public class RewardPunishmentPanel extends JPanel {
     private static final String[] COLS = {"编号", "学号", "姓名", "类型", "名称/奖项", "等级", "金额/学分", "学年", "日期", "事由/备注"};
     private static final String ALL = "全部";
 
-    private final UiKit.Loader loader=new UiKit.Loader();
+    private final UiKit.Loader loader=new UiKit.Loader(), comboLoader=new UiKit.Loader();
     private final Services services;
     private final ScopeFilterBar scopeBar;
     private final JComboBox<String> typeCombo = new JComboBox<>();
@@ -79,17 +80,17 @@ public class RewardPunishmentPanel extends JPanel {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
         JButton add = UiKit.button("＋ 新增奖惩记录");
-        add.addActionListener(e -> showAddDialog());
+        add.addActionListener(e -> showAddDialog(add));
         bar.add(add);
         JButton edit = UiKit.button("修改奖惩记录", UiTheme.GREEN);
-        edit.addActionListener(e -> showEditDialog());
+        edit.addActionListener(e -> showEditDialog(edit));
         bar.add(edit);
         JButton del = UiKit.button("删除奖惩记录", UiTheme.RED);
         del.addActionListener(e -> deleteSelected(del));
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
         JButton chart = UiKit.ghostButton("图表统计");
-        chart.addActionListener(e -> showCharts());
+        chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> {
@@ -102,25 +103,32 @@ public class RewardPunishmentPanel extends JPanel {
     }
 
     private void reloadCombos() {
+        comboLoader.load(typeCombo, () -> services.transaction(() ->
+                new RewardOptions(services.rewardPunishmentService().allTypes(),
+                        services.rewardPunishmentService().allAcademicYears())), this::applyCombos);
+    }
+    private record RewardOptions(List<String> types, List<String> years) { }
+    private void applyCombos(RewardOptions options) {
         String prevType = (String) typeCombo.getSelectedItem();
         typeCombo.removeAllItems();
         typeCombo.addItem(ALL);
-        for (String t : services.rewardPunishmentService().allTypes()) {
+        for (String t : options.types()) {
             typeCombo.addItem(t);
         }
-        if (prevType != null) {
+        if (options.types().contains(prevType)) {
             typeCombo.setSelectedItem(prevType);
         }
 
         String prevYear = (String) yearCombo.getSelectedItem();
         yearCombo.removeAllItems();
         yearCombo.addItem(ALL);
-        for (String y : services.rewardPunishmentService().allAcademicYears()) {
+        for (String y : options.years()) {
             yearCombo.addItem(y);
         }
-        if (prevYear != null) {
+        if (options.years().contains(prevYear)) {
             yearCombo.setSelectedItem(prevYear);
         }
+        refresh();
     }
 
     private String selectedType() {
@@ -145,15 +153,19 @@ public class RewardPunishmentPanel extends JPanel {
         }),rows -> { model.setRowCount(0);rows.forEach(model::addRow); });
     }
 
-    private void showCharts() {
-        ChartKit.showDialog(this, "奖惩统计图表",
-                ChartKit.pie("奖惩类型分布", services.reportService().rewardsByType()),
-                ChartKit.bar("各班级奖惩记录数", services.reportService().rewardsByClass(), UiTheme.ACCENT));
+    private record RewardCharts(Map<String, Integer> types, Map<String, Integer> classes) { }
+    private void showCharts(JButton trigger) {
+        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() ->
+                new RewardCharts(services.reportService().rewardsByType(),
+                        services.reportService().rewardsByClass())), data ->
+                ChartKit.showDialog(this, "奖惩统计图表",
+                        ChartKit.pie("奖惩类型分布", data.types()),
+                        ChartKit.bar("各班级奖惩记录数", data.classes(), UiTheme.ACCENT)));
     }
 
-    private JComboBox<String> studentCombo() {
+    private JComboBox<String> studentCombo(List<Student> students) {
         JComboBox<String> combo = new JComboBox<>();
-        for (Student s : services.studentService().getAll()) {
+        for (Student s : students) {
             combo.addItem(s.getId() + "  " + s.getName() + "（" + s.getClassName() + "）");
         }
         return combo;
@@ -174,13 +186,16 @@ public class RewardPunishmentPanel extends JPanel {
         update.run();
     }
 
-    private void showAddDialog() {
+    private void showAddDialog(JButton trigger) {
+        UiKit.run(this, trigger, "正在读取…", () -> services.studentService().getAll(), this::openAddDialog);
+    }
+    private void openAddDialog(List<Student> students) {
         JDialog dialog = new JDialog((JFrame) null, "新增奖惩记录", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(9, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
 
-        JComboBox<String> stu = studentCombo();
+        JComboBox<String> stu = studentCombo(students);
         JComboBox<String> type = new JComboBox<>(new String[]{"奖学金", "竞赛获奖", "处分"});
         JTextField title = new JTextField();
         JTextField level = new JTextField();
@@ -251,31 +266,43 @@ public class RewardPunishmentPanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    private void showEditDialog() {
+    private void showEditDialog(JButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "请先在表格中选择要修改的记录", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         row=table.convertRowIndexToModel(row);
-        String id = (String) model.getValueAt(row, 0);
+        Object[] values = new Object[model.getColumnCount()];
+        for (int i=0; i<values.length; i++) values[i]=model.getValueAt(row,i);
+        UiKit.run(this, trigger, "正在读取…", () -> services.studentService().getAll(),
+                students -> openEditDialog(values,students));
+    }
+
+    private void openEditDialog(Object[] values, List<Student> students) {
+        String id = (String) values[0];
 
         JDialog dialog = new JDialog((JFrame) null, "修改奖惩记录", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(9, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
 
-        JComboBox<String> stu = studentCombo();
-        stu.setSelectedItem(model.getValueAt(row, 1) + "  " + model.getValueAt(row, 2) + "（" + currentClassName(model.getValueAt(row, 1)) + "）");
+        JComboBox<String> stu = studentCombo(students);
+        for (int i=0; i<stu.getItemCount(); i++) {
+            if (stu.getItemAt(i).split("\\s+")[0].equals(values[1])) {
+                stu.setSelectedIndex(i);
+                break;
+            }
+        }
         JComboBox<String> type = new JComboBox<>(new String[]{"奖学金", "竞赛获奖", "处分"});
-        type.setSelectedItem(model.getValueAt(row, 3));
-        JTextField title = new JTextField((String) model.getValueAt(row, 4));
-        JTextField level = new JTextField((String) model.getValueAt(row, 5));
-        JTextField amount = new JTextField((String) model.getValueAt(row, 6));
+        type.setSelectedItem(values[3]);
+        JTextField title = new JTextField((String) values[4]);
+        JTextField level = new JTextField((String) values[5]);
+        JTextField amount = new JTextField((String) values[6]);
         configureAmountInput(type,amount);
-        JTextField year = new JTextField((String) model.getValueAt(row, 7));
-        JTextField date = new JTextField((String) model.getValueAt(row, 8));
-        JTextField note = new JTextField((String) model.getValueAt(row, 9));
+        JTextField year = new JTextField((String) values[7]);
+        JTextField date = new JTextField((String) values[8]);
+        JTextField note = new JTextField((String) values[9]);
 
         form.add(new JLabel("学生 *"));
         form.add(stu);
@@ -336,11 +363,6 @@ public class RewardPunishmentPanel extends JPanel {
         dialog.pack();
         dialog.setLocationRelativeTo(getTopLevelAncestor());
         dialog.setVisible(true);
-    }
-
-    private String currentClassName(Object studentId) {
-        Student s = services.studentService().findById((String) studentId).orElse(null);
-        return s == null ? "" : s.getClassName();
     }
 
     private void deleteSelected(javax.swing.AbstractButton trigger) {

@@ -25,7 +25,7 @@ public class ClassOverviewPanel extends JPanel {
 
     private static final String[] COLS = {"学号", "姓名", "性别", "班级", "联系方式"};
 
-    private final UiKit.Loader loader=new UiKit.Loader();
+    private final UiKit.Loader loader=new UiKit.Loader(), comboLoader=new UiKit.Loader();
     private final Services services;
     private final JComboBox<String> classCombo = new JComboBox<>();
     private final JLabel headTeacher = value();
@@ -59,10 +59,10 @@ public class ClassOverviewPanel extends JPanel {
         });
         bar.add(reload);
         JButton chart = UiKit.ghostButton("图表统计");
-        chart.addActionListener(e -> showCharts());
+        chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
-        JButton add=UiKit.button("新增班级");add.addActionListener(e -> editClass(false));bar.add(add);
-        JButton edit=UiKit.ghostButton("编辑班级");edit.addActionListener(e -> editClass(true));bar.add(edit);
+        JButton add=UiKit.button("新增班级");add.addActionListener(e -> openClassDialog(false,null));bar.add(add);
+        JButton edit=UiKit.ghostButton("编辑班级");edit.addActionListener(e -> editClass(edit));bar.add(edit);
         JButton delete=UiKit.ghostButton("删除班级资料");delete.addActionListener(e -> deleteClass(delete));bar.add(delete);
         return bar;
     }
@@ -103,20 +103,25 @@ public class ClassOverviewPanel extends JPanel {
         return l;
     }
 
-    private void showCharts() {
-        ChartKit.showDialog(this, "班级统计图表",
-                ChartKit.bar("各班级学生人数", services.reportService().studentsByClass(), UiTheme.PRIMARY));
+    private void showCharts(JButton trigger) {
+        UiKit.run(this, trigger, "正在统计…", () -> services.reportService().studentsByClass(), data ->
+                ChartKit.showDialog(this, "班级统计图表",
+                        ChartKit.bar("各班级学生人数", data, UiTheme.PRIMARY)));
     }
 
     private void reloadCombo() {
+        comboLoader.load(classCombo, () -> services.classInfoService().allClassNames(), this::applyCombo);
+    }
+    private void applyCombo(List<String> names) {
         String prev = (String) classCombo.getSelectedItem();
         classCombo.removeAllItems();
-        for (String c : services.classInfoService().allClassNames()) {
+        for (String c : names) {
             classCombo.addItem(c);
         }
-        if (prev != null) {
+        if (names.contains(prev)) {
             classCombo.setSelectedItem(prev);
         }
+        refresh();
     }
 
     private record ClassView(ClassInfo info,List<Student> roster) { }
@@ -129,10 +134,16 @@ public class ClassOverviewPanel extends JPanel {
         });
     }
     public void refreshView() { reloadCombo(); refresh(); }
-    private void editClass(boolean editing) {
+    private void editClass(JButton trigger) {
         String selected=(String)classCombo.getSelectedItem();
-        ClassInfo current=editing && selected!=null?services.classInfoService().findByClassName(selected).orElse(null):null;
-        if (editing && current==null) { javax.swing.JOptionPane.showMessageDialog(this,"请先选择班级");return; }
+        if (selected==null) { javax.swing.JOptionPane.showMessageDialog(this,"请先选择班级");return; }
+        UiKit.run(this, trigger, "正在读取…", () -> services.classInfoService().findByClassName(selected).orElse(null),
+                current -> {
+                    if (current==null) javax.swing.JOptionPane.showMessageDialog(this,"班级资料已不存在，请刷新列表");
+                    else openClassDialog(true,current);
+                });
+    }
+    private void openClassDialog(boolean editing, ClassInfo current) {
         javax.swing.JDialog dialog=new javax.swing.JDialog(javax.swing.SwingUtilities.getWindowAncestor(this),editing?"编辑班级":"新增班级",java.awt.Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setLayout(new BorderLayout());
         JPanel form=new JPanel(new GridLayout(4,2));

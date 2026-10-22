@@ -20,6 +20,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -31,7 +32,7 @@ public class CoursePanel extends JPanel {
     private static final String[] COLS = {"课程编号", "课程名称", "授课老师", "学分", "课程类别", "授课学院", "上课日期", "开课学期"};
     private static final String ALL = "全部";
 
-    private final UiKit.Loader loader=new UiKit.Loader();
+    private final UiKit.Loader loader=new UiKit.Loader(), comboLoader=new UiKit.Loader();
     private final Services services;
     private final JComboBox<String> collegeCombo = new JComboBox<>();
     private final JComboBox<String> semesterCombo = new JComboBox<>();
@@ -80,7 +81,7 @@ public class CoursePanel extends JPanel {
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
         JButton chart = UiKit.ghostButton("图表统计");
-        chart.addActionListener(e -> showCharts());
+        chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> {
@@ -95,26 +96,34 @@ public class CoursePanel extends JPanel {
         return bar;
     }
 
+    private record CourseOptions(List<String> colleges, List<String> semesters) { }
     private void reloadCombos() {
+        comboLoader.load(collegeCombo, () -> services.transaction(() ->
+                new CourseOptions(services.courseService().allColleges(),
+                        services.courseService().allSemesters())), this::applyCombos);
+    }
+
+    private void applyCombos(CourseOptions options) {
         String prevCollege = (String) collegeCombo.getSelectedItem();
         collegeCombo.removeAllItems();
         collegeCombo.addItem(ALL);
-        for (String c : services.courseService().allColleges()) {
+        for (String c : options.colleges()) {
             collegeCombo.addItem(c);
         }
-        if (prevCollege != null && !ALL.equals(prevCollege)) {
+        if (options.colleges().contains(prevCollege)) {
             collegeCombo.setSelectedItem(prevCollege);
         }
 
         String prevSem = (String) semesterCombo.getSelectedItem();
         semesterCombo.removeAllItems();
         semesterCombo.addItem(ALL);
-        for (String s : services.courseService().allSemesters()) {
+        for (String s : options.semesters()) {
             semesterCombo.addItem(s);
         }
-        if (prevSem != null && !ALL.equals(prevSem)) {
+        if (options.semesters().contains(prevSem)) {
             semesterCombo.setSelectedItem(prevSem);
         }
+        refresh();
     }
 
     private void refresh() {
@@ -128,11 +137,17 @@ public class CoursePanel extends JPanel {
         });
     }
 
-    private void showCharts() {
-        ChartKit.showDialog(this, "课程统计图表",
-                ChartKit.bar("各学院课程数", services.reportService().coursesByCollege(), UiTheme.PRIMARY),
-                ChartKit.pie("课程类别分布", services.reportService().coursesByCategory()),
-                ChartKit.bar("各学期课程数", services.reportService().coursesBySemester(), UiTheme.ACCENT));
+    private record CourseCharts(Map<String, Integer> colleges, Map<String, Integer> categories,
+                                Map<String, Integer> semesters) { }
+    private void showCharts(JButton trigger) {
+        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() ->
+                new CourseCharts(services.reportService().coursesByCollege(),
+                        services.reportService().coursesByCategory(),
+                        services.reportService().coursesBySemester())), data ->
+                ChartKit.showDialog(this, "课程统计图表",
+                        ChartKit.bar("各学院课程数", data.colleges(), UiTheme.PRIMARY),
+                        ChartKit.pie("课程类别分布", data.categories()),
+                        ChartKit.bar("各学期课程数", data.semesters(), UiTheme.ACCENT)));
     }
 
     private void showAddDialog() {
@@ -148,7 +163,7 @@ public class CoursePanel extends JPanel {
         JComboBox<String> cat = new JComboBox<>(new String[]{"必修课", "选修课"});
         JTextField college = new JTextField();
         JTextField schedule = new JTextField();
-        JComboBox<String> sem = UiKit.semesterBox(services.courseService().allSemesters());
+        JComboBox<String> sem = UiKit.semesterBox(currentSemesterOptions());
 
         form.add(new JLabel("课程编号 *"));
         form.add(id);
@@ -233,7 +248,7 @@ public class CoursePanel extends JPanel {
         cat.setSelectedItem(model.getValueAt(modelRow, 4));
         JTextField college = new JTextField((String) model.getValueAt(modelRow, 5));
         JTextField schedule = new JTextField((String) model.getValueAt(modelRow, 6));
-        JComboBox<String> sem = UiKit.semesterBox(services.courseService().allSemesters());
+        JComboBox<String> sem = UiKit.semesterBox(currentSemesterOptions());
         sem.setSelectedItem(model.getValueAt(modelRow, 7));
 
         form.add(new JLabel("课程编号（不可修改）"));
@@ -303,11 +318,20 @@ public class CoursePanel extends JPanel {
         }
         int modelRow = table.convertRowIndexToModel(row);
         String courseId = (String) model.getValueAt(modelRow, 0);
-        var impact=services.courseService().deletionImpact(courseId);
-        if (JOptionPane.showConfirmDialog(this, "确定删除课程？将删除 "+impact.grades()+" 条成绩、"+impact.enrollments()+" 条选课，审计记录保留。", "删除课程",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION) {
-            UiKit.run(this,trigger,"正在删除…",() -> { services.courseService().deleteCourse(courseId);return null; },ignored -> { reloadCombos();refresh(); });
+        UiKit.run(this,trigger,"正在检查…",() -> services.courseService().deletionImpact(courseId), impact -> {
+            if (JOptionPane.showConfirmDialog(this, "确定删除课程？将删除 "+impact.grades()+" 条成绩、"+impact.enrollments()+" 条选课，审计记录保留。", "删除课程",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION) {
+                UiKit.run(this,trigger,"正在删除…",() -> { services.courseService().deleteCourse(courseId);return null; },ignored -> { reloadCombos();refresh(); });
+            }
+        });
+    }
+    private List<String> currentSemesterOptions() {
+        List<String> terms = new java.util.ArrayList<>();
+        for (int i=0; i<semesterCombo.getItemCount(); i++) {
+            String term=semesterCombo.getItemAt(i);
+            if (!ALL.equals(term)) terms.add(term);
         }
+        return terms;
     }
     public void refreshView() { reloadCombos(); refresh(); }
 }

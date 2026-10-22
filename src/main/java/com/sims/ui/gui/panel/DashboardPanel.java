@@ -7,7 +7,6 @@ import com.sims.ui.gui.UiTheme;
 import com.sims.ui.gui.chart.BarChartPanel;
 import com.sims.ui.gui.chart.ChartKit;
 import com.sims.ui.gui.chart.LineChartPanel;
-import com.sims.ui.gui.chart.PieChartPanel;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -147,26 +146,6 @@ public class DashboardPanel extends JPanel {
         return p;
     }
 
-    private JComponent histogram() {
-        Map<String, Integer> dist = services.reportService().scoreDistribution();
-        List<String> cats = new ArrayList<>(dist.keySet());
-        List<Double> vals = new ArrayList<>();
-        for (String c : cats) {
-            vals.add(dist.get(c).doubleValue());
-        }
-        BarChartPanel chart = new BarChartPanel("成绩分数段分布", cats);
-        chart.addSeries("人数", vals, UiTheme.ACCENT);
-        return sized(chart);
-    }
-
-    private JComponent pie() {
-        Map<String, Integer> pf = services.reportService().passFail();
-        PieChartPanel chart = new PieChartPanel("及格率占比");
-        chart.addSlice("及格", pf.getOrDefault("及格", 0), UiTheme.GREEN);
-        chart.addSlice("不及格", pf.getOrDefault("不及格", 0), UiTheme.RED);
-        return sized(chart);
-    }
-
     private JComponent bar(String title, Map<String, Double> data, String series, Color color) {
         List<String> cats = new ArrayList<>(data.keySet());
         List<Double> vals = new ArrayList<>();
@@ -175,13 +154,6 @@ public class DashboardPanel extends JPanel {
         }
         BarChartPanel chart = new BarChartPanel(title, cats);
         chart.addSeries(series, vals, color);
-        return sized(chart);
-    }
-
-    private JComponent trend() {
-        Map<String, Double> data = services.gradeService().averageBySemester(null);
-        LineChartPanel chart = new LineChartPanel("全体学生各学期平均分",
-                new ArrayList<>(data.keySet()), new ArrayList<>(data.values()));
         return sized(chart);
     }
 

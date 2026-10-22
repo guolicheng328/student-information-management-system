@@ -45,7 +45,8 @@ public class GradePanel extends JPanel {
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
     private static final String ALL = "全部学期";
 
-    private final UiKit.Loader loader=new UiKit.Loader();
+    private final UiKit.Loader loader=new UiKit.Loader(), comboLoader=new UiKit.Loader();
+    private boolean updatingCombos;
     private final Services services;
     private final ScopeFilterBar scopeBar;
     private final JComboBox<String> studentCombo = new JComboBox<>();
@@ -92,13 +93,13 @@ public class GradePanel extends JPanel {
         bar.add(UiKit.field("学期：",semesterCombo));
 
         JButton save = UiKit.button("录入成绩");
-        save.addActionListener(e -> showSaveDialog());
+        save.addActionListener(e -> showSaveDialog(save));
         bar.add(save);
 
         JButton edit = UiKit.button("修改成绩", UiTheme.GREEN);
         edit.addActionListener(e -> showEditDialog());
         bar.add(edit);
-        JButton history=UiKit.ghostButton("更正记录");history.addActionListener(e -> showCorrectionHistory());bar.add(history);
+        JButton history=UiKit.ghostButton("更正记录");history.addActionListener(e -> showCorrectionHistory(history));bar.add(history);
 
         JButton del = UiKit.button("删除成绩", UiTheme.RED);
         del.addActionListener(e -> deleteSelected(del));
@@ -127,50 +128,61 @@ public class GradePanel extends JPanel {
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(new JLabel("成绩分析："));
         JButton barChart = UiKit.button("成绩柱状图");
-        barChart.addActionListener(e -> showScoreBarChart());
+        barChart.addActionListener(e -> showScoreBarChart(barChart));
         bar.add(barChart);
         JButton compare = UiKit.button("学期对比");
-        compare.addActionListener(e -> showSemesterCompare());
+        compare.addActionListener(e -> showSemesterCompare(compare));
         bar.add(compare);
         JButton line = UiKit.button("变化折线");
-        line.addActionListener(e -> showTrendLine());
+        line.addActionListener(e -> showTrendLine(line));
         bar.add(line);
         JButton overall = UiKit.button("成绩总体涨幅");
-        overall.addActionListener(e -> showOverallImprovement());
+        overall.addActionListener(e -> showOverallImprovement(overall));
         bar.add(overall);
         return bar;
     }
 
     // ============ 数据 ============
 
+    private record GradeOptions(List<Student> students, List<String> semesters) { }
     private void reloadCombos() {
+        String college=scopeBar.selectedCollege(),major=scopeBar.selectedMajor(),clazz=scopeBar.selectedClass();
+        comboLoader.load(studentCombo, () -> services.transaction(() ->
+                new GradeOptions(services.studentService().filterByGroup(college,major,clazz),
+                        services.gradeService().allSemesters())), this::applyCombos);
+    }
+
+    private void applyCombos(GradeOptions options) {
         String prevStudent = selectedStudentId();
+        String prevSem = selectedSemester();
+        updatingCombos = true;
+        try {
         studentCombo.removeAllItems();
-        for (Student s : services.studentService().filterByGroup(
-                scopeBar.selectedCollege(), scopeBar.selectedMajor(), scopeBar.selectedClass())) {
+        for (Student s : options.students()) {
             studentCombo.addItem(s.getId() + "  " + s.getName());
         }
-        if (prevStudent != null) {
+        if (!prevStudent.isEmpty()) {
             for (int i = 0; i < studentCombo.getItemCount(); i++) {
-                if (studentCombo.getItemAt(i).startsWith(prevStudent)) {
+                if (studentCombo.getItemAt(i).split("\\s+")[0].equals(prevStudent)) {
                     studentCombo.setSelectedIndex(i);
                     break;
                 }
             }
         }
-        String prevSem = selectedSemester();
         semesterCombo.removeAllItems();
         semesterCombo.addItem(ALL);
-        for (String sem : services.gradeService().allSemesters()) {
+        for (String sem : options.semesters()) {
             semesterCombo.addItem(sem);
         }
-        if (prevSem != null && !prevSem.equals(ALL)) {
+        if (options.semesters().contains(prevSem)) {
             semesterCombo.setSelectedItem(prevSem);
         }
+        } finally { updatingCombos = false; }
+        refresh();
     }
 
     private void onSelectionChanged(ItemEvent e) {
-        if (e.getStateChange() == ItemEvent.SELECTED) {
+        if (!updatingCombos && e.getStateChange() == ItemEvent.SELECTED) {
             refresh();
         }
     }
@@ -205,32 +217,39 @@ public class GradePanel extends JPanel {
 
     // ============ 录入 / 删除 ============
 
-    private void showSaveDialog() {
+    private record GradeFormOptions(List<Course> courses, List<String> gradeSemesters) { }
+    private void showSaveDialog(JButton trigger) {
+        String selectedStudent = selectedStudentId(), selectedTerm = selectedSemester();
+        UiKit.run(this, trigger, "正在读取…", () -> services.transaction(() ->
+                new GradeFormOptions(services.courseService().getAll(),
+                        services.gradeService().allSemesters())),
+                options -> openSaveDialog(options, selectedStudent, selectedTerm));
+    }
+    private void openSaveDialog(GradeFormOptions options, String selectedStudent, String selectedTerm) {
         JDialog dialog = new JDialog((JFrame) null, "录入成绩", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(6, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
 
-        JTextField sid = new JTextField(selectedStudentId());
+        JTextField sid = new JTextField(selectedStudent);
         sid.setEditable(false);
         JComboBox<String> courseCombo = new JComboBox<>();
-        for (Course c : services.courseService().getAll()) {
+        for (Course c : options.courses()) {
             courseCombo.addItem(c.getCourseId() + "  " + c.getCourseName() + "（" + c.getCredit() + "学分）");
         }
-        JComboBox<String> semCombo = UiKit.semesterBox(services.courseService().allSemesters());
-        List<String> sems = services.courseService().allSemesters();
+        List<String> sems = options.courses().stream().map(Course::getSemester)
+                .filter(term -> term != null && !term.isEmpty()).distinct()
+                .sorted(SemesterRules.CHRONOLOGICAL).toList();
         if (sems.isEmpty()) {
-            sems = services.gradeService().allSemesters();
+            sems = options.gradeSemesters();
         }
-        for (String s : sems) {
-            semCombo.addItem(s);
-        }
-        if (selectedSemester() != null) {
-            semCombo.setSelectedItem(selectedSemester());
+        JComboBox<String> semCombo = UiKit.semesterBox(sems);
+        if (selectedTerm != null) {
+            semCombo.setSelectedItem(selectedTerm);
         }
         JTextField score = new JTextField();
 
-        UiKit.linkCoursesToSemester(courseCombo,semCombo,services.courseService().getAll());
+        UiKit.linkCoursesToSemester(courseCombo,semCombo,options.courses());
         form.add(new JLabel("学号"));
         form.add(sid);
         form.add(new JLabel("课程"));
@@ -383,50 +402,56 @@ public class GradePanel extends JPanel {
     // ============ 图表 ============
 
     /** 成绩柱状图：所选学生本学期各科成绩 */
-    private void showScoreBarChart() {
+    private record ScoreChartData(String title, List<String> labels, List<Double> scores) { }
+    private record ComparisonData(Map<String, Double> personal, Map<String, Double> overall) { }
+    private record TrendData(Map<String, Double> averages, String studentName) { }
+
+    private void showScoreBarChart(JButton trigger) {
         String sid = selectedStudentId();
         if (sid.isEmpty()) {
             JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         String semester = selectedSemester();
-        List<Grade> grades;
-        String titleSemester;
-        if (semester == null) {
-            // 未指定学期（全部学期）→ 展示该生全部成绩
-            grades = services.gradeService().getByStudent(sid);
-            titleSemester = "全部学期";
-        } else {
-            grades = services.gradeService().getByStudentAndSemester(sid, semester);
-            titleSemester = semester;
-        }
-        if (grades.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "该生当前没有成绩数据", "提示", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        List<String> cats = new ArrayList<>();
-        List<Double> vals = new ArrayList<>();
-        for (Grade g : grades) {
-            Course c = services.courseService().findById(g.getCourseId()).orElse(null);
-            cats.add(c == null ? g.getCourseId() : c.getCourseName());
-            vals.add(g.getScore());
-        }
-        Student stu = services.studentService().findById(sid).orElse(null);
-        String title = "成绩柱状图：" + (stu == null ? sid : stu.getName()) + " " + titleSemester;
-        BarChartPanel chart = new BarChartPanel(title, cats);
-        chart.addSeries("成绩", vals);
-        showChartDialog(chart);
+        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() -> {
+            List<Grade> grades = semester == null ? services.gradeService().getByStudent(sid)
+                    : services.gradeService().getByStudentAndSemester(sid, semester);
+            List<String> labels = new ArrayList<>();
+            List<Double> scores = new ArrayList<>();
+            for (Grade grade : grades) {
+                Course course = services.courseService().findById(grade.getCourseId()).orElse(null);
+                labels.add(course == null ? grade.getCourseId() : course.getCourseName());
+                scores.add(grade.getScore());
+            }
+            Student student = services.studentService().findById(sid).orElse(null);
+            String title = "成绩柱状图：" + (student == null ? sid : student.getName()) + " "
+                    + (semester == null ? "全部学期" : semester);
+            return new ScoreChartData(title, labels, scores);
+        }), data -> {
+            if (data.labels().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "该生当前没有成绩数据", "提示", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            BarChartPanel chart = new BarChartPanel(data.title(), data.labels());
+            chart.addSeries("成绩", data.scores());
+            showChartDialog(chart);
+        });
     }
 
     /** 学期对比：个人各学期均分 vs 总体各学期均分 */
-    private void showSemesterCompare() {
+    private void showSemesterCompare(JButton trigger) {
         String sid = selectedStudentId();
         if (sid.isEmpty()) {
             JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        Map<String, Double> mine = services.gradeService().averageBySemester(sid);
-        Map<String, Double> all = services.gradeService().averageBySemester(null);
+        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() ->
+                new ComparisonData(services.gradeService().averageBySemester(sid),
+                        services.gradeService().averageBySemester(null))), data ->
+                renderSemesterCompare(data.personal(), data.overall()));
+    }
+
+    private void renderSemesterCompare(Map<String, Double> mine, Map<String, Double> all) {
         Map<SemesterRules.Term, String> labels = new TreeMap<>();
         mine.keySet().forEach(label -> labels.merge(SemesterRules.parse(label), label, SemesterRules::preferredLabel));
         all.keySet().forEach(label -> labels.merge(SemesterRules.parse(label), label, SemesterRules::preferredLabel));
@@ -448,38 +473,54 @@ public class GradePanel extends JPanel {
     }
 
     /** 变化折线：个人各学期均分走势 + 涨幅标注 */
-    private void showTrendLine() {
+    private void showTrendLine(JButton trigger) {
         String sid = selectedStudentId();
         if (sid.isEmpty()) {
             JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        Map<String, Double> mine = services.gradeService().averageBySemester(sid);
+        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() -> {
+            Map<String, Double> averages = services.gradeService().averageBySemester(sid);
+            Student student = services.studentService().findById(sid).orElse(null);
+            return new TrendData(averages, student == null ? sid : student.getName());
+        }), data -> renderTrendLine(data));
+    }
+
+    private void renderTrendLine(TrendData data) {
+        Map<String, Double> mine = data.averages();
         if (mine.size() < 2) {
             JOptionPane.showMessageDialog(this, "需要至少两个学期的成绩才能绘制变化折线", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        Student stu = services.studentService().findById(sid).orElse(null);
         LineChartPanel chart = new LineChartPanel(
-                "成绩变化折线：" + (stu == null ? sid : stu.getName()),
+                "成绩变化折线：" + data.studentName(),
                 new ArrayList<>(mine.keySet()), new ArrayList<>(mine.values()));
-        double imp = services.gradeService().overallImprovement(sid);
+        double imp = improvement(mine);
         chart.setNote("成绩总体涨幅：" + (imp >= 0 ? "+" : "") + FMT.format(imp) + " 分");
         showChartDialog(chart);
     }
 
     /** 成绩总体涨幅：全体学生各学期均分走势 */
-    private void showOverallImprovement() {
-        Map<String, Double> all = services.gradeService().averageBySemester(null);
+    private void showOverallImprovement(JButton trigger) {
+        UiKit.run(this, trigger, "正在统计…", () -> services.gradeService().averageBySemester(null),
+                this::renderOverallImprovement);
+    }
+
+    private void renderOverallImprovement(Map<String, Double> all) {
         if (all.size() < 2) {
             JOptionPane.showMessageDialog(this, "需要至少两个学期的成绩才能计算总体涨幅", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        double imp = services.gradeService().overallImprovement(null);
+        double imp = improvement(all);
         LineChartPanel chart = new LineChartPanel("成绩总体涨幅（全体学生平均分走势）",
                 new ArrayList<>(all.keySet()), new ArrayList<>(all.values()));
         chart.setNote("总体涨幅：" + (imp >= 0 ? "+" : "") + FMT.format(imp) + " 分");
         showChartDialog(chart);
+    }
+
+    private static double improvement(Map<String, Double> averages) {
+        List<Double> values = new ArrayList<>(averages.values());
+        return values.isEmpty() ? 0.0 : values.get(values.size() - 1) - values.get(0);
     }
 
     private void showChartDialog(javax.swing.JComponent chart) {
@@ -490,10 +531,12 @@ public class GradePanel extends JPanel {
         dialog.setVisible(true);
     }
     public void refreshView() { reloadCombos(); refresh(); }
-    private void showCorrectionHistory() {
+    private void showCorrectionHistory(JButton trigger) {
         String sid=selectedStudentId();
         if (sid.isEmpty()) { javax.swing.JOptionPane.showMessageDialog(this,"请先选择学生");return; }
-        var rows=services.gradeService().changes(sid);
+        UiKit.run(this, trigger, "正在读取…", () -> services.gradeService().changes(sid), rows -> showCorrectionHistoryDialog(rows));
+    }
+    private void showCorrectionHistoryDialog(List<com.sims.model.GradeChange> rows) {
         DefaultTableModel history=UiKit.tableModel(new String[]{"学号","课程编号","学期","原成绩","新成绩","原因","时间"});
         for (var c:rows) history.addRow(new Object[]{c.studentId(),c.courseId(),c.semester(),c.oldScore(),c.newScore(),c.reason(),c.changedAt()});
         JDialog dialog=new JDialog(javax.swing.SwingUtilities.getWindowAncestor(this),"成绩更正记录",java.awt.Dialog.ModalityType.APPLICATION_MODAL);

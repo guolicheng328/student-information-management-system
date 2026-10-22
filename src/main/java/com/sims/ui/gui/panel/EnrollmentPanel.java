@@ -39,7 +39,8 @@ public class EnrollmentPanel extends JPanel {
     private static final String[] ARRANGE_COLS = {"课程类别", "已修学分", "未修学分", "计划学分"};
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
 
-    private final UiKit.Loader loader=new UiKit.Loader();
+    private final UiKit.Loader loader=new UiKit.Loader(), studentComboLoader=new UiKit.Loader();
+    private boolean updatingStudents;
     private final Services services;
     private final ScopeFilterBar scopeBar;
     private final JComboBox<String> studentCombo = new JComboBox<>();
@@ -64,7 +65,7 @@ public class EnrollmentPanel extends JPanel {
         add(buildToolbar(), BorderLayout.NORTH);
         add(buildCenter(), BorderLayout.CENTER);
         reloadStudentCombo();
-        studentCombo.addItemListener(e -> refresh());
+        studentCombo.addItemListener(e -> { if (!updatingStudents && e.getStateChange()==java.awt.event.ItemEvent.SELECTED) refresh(); });
         scopeBar.setOnChange(() -> {
             reloadStudentCombo();
             refresh();
@@ -86,7 +87,7 @@ public class EnrollmentPanel extends JPanel {
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(UiKit.field("学生：",studentCombo));
         JButton enroll = UiKit.button("选课登记");
-        enroll.addActionListener(e -> showEnrollDialog());
+        enroll.addActionListener(e -> showEnrollDialog(enroll));
         bar.add(enroll);
         JButton toggle = UiKit.button("切换已修/未修");
         toggle.addActionListener(e -> toggleCompleted(toggle));
@@ -96,7 +97,7 @@ public class EnrollmentPanel extends JPanel {
         bar.add(remove);
         UiKit.requireSelection(enrollTable,toggle,remove);
         JButton chart = UiKit.ghostButton("图表统计");
-        chart.addActionListener(e -> showCharts());
+        chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
         JButton refresh = UiKit.ghostButton("刷新");
         refresh.addActionListener(e -> refresh());
@@ -171,20 +172,28 @@ public class EnrollmentPanel extends JPanel {
     }
 
     private void reloadStudentCombo() {
+        String college=scopeBar.selectedCollege(),major=scopeBar.selectedMajor(),clazz=scopeBar.selectedClass();
+        studentComboLoader.load(studentCombo, () -> services.studentService().filterByGroup(college,major,clazz), this::applyStudentCombo);
+    }
+
+    private void applyStudentCombo(java.util.List<Student> students) {
         String prev = selectedStudentId();
+        updatingStudents = true;
+        try {
         studentCombo.removeAllItems();
-        for (Student s : services.studentService().filterByGroup(
-                scopeBar.selectedCollege(), scopeBar.selectedMajor(), scopeBar.selectedClass())) {
+        for (Student s : students) {
             studentCombo.addItem(s.getId() + "  " + s.getName());
         }
-        if (prev != null) {
+        if (!prev.isEmpty()) {
             for (int i = 0; i < studentCombo.getItemCount(); i++) {
-                if (studentCombo.getItemAt(i).startsWith(prev)) {
+                if (studentCombo.getItemAt(i).split("\\s+")[0].equals(prev)) {
                     studentCombo.setSelectedIndex(i);
                     break;
                 }
             }
         }
+        } finally { updatingStudents = false; }
+        refresh();
     }
 
     private String selectedStudentId() {
@@ -223,17 +232,22 @@ public class EnrollmentPanel extends JPanel {
         return null;
     }
 
-    private void showCharts() {
-        ChartKit.showDialog(this, "学分统计图表",
-                ChartKit.bar("全系学分构成（学分）", services.reportService().creditSummary(), UiTheme.PRIMARY));
+    private void showCharts(JButton trigger) {
+        UiKit.run(this, trigger, "正在统计…", () -> services.reportService().creditSummary(), data ->
+                ChartKit.showDialog(this, "学分统计图表",
+                        ChartKit.bar("全系学分构成（学分）", data, UiTheme.PRIMARY)));
     }
 
-    private void showEnrollDialog() {
+    private void showEnrollDialog(JButton trigger) {
         String sid = selectedStudentId();
         if (sid.isEmpty()) {
             JOptionPane.showMessageDialog(this, "请先选择学生", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        UiKit.run(this, trigger, "正在读取…", () -> services.courseService().getAll(),
+                courses -> openEnrollDialog(sid, courses));
+    }
+    private void openEnrollDialog(String sid, java.util.List<Course> courses) {
         JDialog dialog = new JDialog((JFrame) null, "选课登记", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));
@@ -242,15 +256,14 @@ public class EnrollmentPanel extends JPanel {
         JTextField stu = new JTextField(sid);
         stu.setEditable(false);
         JComboBox<String> courseCombo = new JComboBox<>();
-        for (Course c : services.courseService().getAll()) {
+        for (Course c : courses) {
             courseCombo.addItem(c.getCourseId() + "  " + c.getCourseName() + "（" + c.getCredit() + "学分）");
         }
-        JComboBox<String> semCombo = UiKit.semesterBox(services.courseService().allSemesters());
-        for (String s : services.courseService().allSemesters()) {
-            semCombo.addItem(s);
-        }
+        JComboBox<String> semCombo = UiKit.semesterBox(courses.stream().map(Course::getSemester)
+                .filter(term -> term != null && !term.isEmpty())
+                .distinct().sorted(com.sims.service.SemesterRules.CHRONOLOGICAL).toList());
 
-        UiKit.linkCoursesToSemester(courseCombo,semCombo,services.courseService().getAll());
+        UiKit.linkCoursesToSemester(courseCombo,semCombo,courses);
         form.add(new JLabel("学号"));
         form.add(stu);
         form.add(new JLabel("课程"));
