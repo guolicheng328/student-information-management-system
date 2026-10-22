@@ -22,8 +22,7 @@ public final class CsvImportService {
         var classes=read(source.resolve("classes.csv"),4,true,f -> new ClassInfo(required(f,0),f.get(1),f.get(2),f.get(3)),c -> List.of(c.getClassName()));
         var rewards=read(source.resolve("reward_punishments.csv"),9,true,f -> new RewardPunishment(required(f,0),required(f,1),required(f,2),required(f,3),f.get(4),f.get(5),f.get(6),f.get(7),f.get(8)),r -> List.of(r.getId()));
         var courses=read(source.resolve("courses.csv"),8,false,f->{
-            double credit=finite(f.get(3));
-            if (credit<=0) throw new IllegalArgumentException("学分必须大于0");
+            double credit=positiveCredit(f.get(3));
             CourseCategory category=CourseCategory.fromLabel(f.get(4));
             if (category==null) throw new IllegalArgumentException("未知课程类别");
             return new Course(required(f,0),required(f,1),f.get(2),credit,category,f.get(5),f.get(6),f.get(7));
@@ -69,6 +68,14 @@ public final class CsvImportService {
         double value=Double.parseDouble(raw);
         if (!Double.isFinite(value)) throw new IllegalArgumentException("数值必须为有限数"); return value;
     }
+    private static double positiveCredit(String raw) {
+        double credit;
+        try { credit=Double.parseDouble(raw); }
+        catch (NumberFormatException ex) { throw new IllegalArgumentException("学分“"+raw+"”不是有效数字",ex); }
+        if (!Double.isFinite(credit) || credit<=0)
+            throw new IllegalArgumentException("学分“"+raw+"”必须是大于0的有限数字");
+        return credit;
+    }
     private static <T> List<T> read(Path file,int count,boolean optional,Function<List<String>,T> parse,Function<T,List<String>> key) {
         if (optional && !Files.exists(file)) return List.of();
         try {
@@ -97,7 +104,7 @@ public final class CsvImportService {
                     T value=parse.apply(fields);
                     if (key!=null && !keys.add(key.apply(value))) throw new IllegalArgumentException("重复主键");
                     result.add(value);
-                } catch (RuntimeException ex) { throw new IllegalArgumentException(file.getFileName()+" 第"+(i+1)+"行："+ex.getMessage(),ex); }
+                } catch (RuntimeException ex) { throw new IllegalArgumentException(file.getFileName()+" 第"+(i+1)+"条CSV记录："+ex.getMessage(),ex); }
             }
             return result;
         } catch (IOException ex) { throw new IllegalArgumentException("无法完整读取CSV："+file,ex); }

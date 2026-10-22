@@ -33,35 +33,34 @@ public class FileCourseDao extends AbstractFileDao<Course> implements CourseDao 
 
     @Override
     protected Course fromLine(List<String> f) {
-        try {
-            Course c = new Course();
-            c.setCourseId(get(f, 0));
-            c.setCourseName(get(f, 1));
-            c.setTeacher(get(f, 2));
-            c.setCredit(parseDouble(get(f, 3)));
-            c.setCategory(CourseCategory.fromLabel(get(f, 4)));
-            c.setCollege(get(f, 5));
-            c.setSchedule(get(f, 6));
-            c.setSemester(get(f, 7));
-            if (c.getCourseId() == null || c.getCourseId().isEmpty()) {
-                return null;
-            }
-            return c;
-        } catch (Exception e) {
-            return null;
-        }
+        String courseId=get(f,0);
+        if (courseId.isBlank()) throw new IllegalArgumentException("课程编号为空");
+        Course c = new Course();
+        c.setCourseId(courseId);
+        c.setCourseName(get(f, 1));
+        c.setTeacher(get(f, 2));
+        c.setCredit(parseCredit(get(f, 3),courseId));
+        c.setCategory(CourseCategory.fromLabel(get(f, 4)));
+        c.setCollege(get(f, 5));
+        c.setSchedule(get(f, 6));
+        c.setSemester(get(f, 7));
+        return c;
     }
 
     private static String get(List<String> f, int i) {
         return i < f.size() ? f.get(i) : "";
     }
 
-    private static double parseDouble(String v) {
+    private static double parseCredit(String raw,String courseId) {
+        double credit;
         try {
-            return Double.parseDouble(v);
+            credit=Double.parseDouble(raw);
         } catch (NumberFormatException e) {
-            return 0;
+            throw new IllegalArgumentException("课程编号 "+courseId+" 的学分“"+raw+"”不是有效数字",e);
         }
+        if (!Double.isFinite(credit) || credit<=0)
+            throw new IllegalArgumentException("课程编号 "+courseId+" 的学分“"+raw+"”必须是大于0的有限数字");
+        return credit;
     }
 
     @Override

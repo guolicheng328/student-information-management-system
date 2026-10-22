@@ -132,4 +132,19 @@ public class DerbyIntegrationTest {
         assertThrows(IllegalArgumentException.class,()->CsvImportService.importInto(factory,source));
         assertTrue(factory.studentDao().findAll().isEmpty());
     }
+    @Test public void csvMigrationNamesInvalidCreditAndLeavesSourceAndDatabaseUnchanged() throws Exception {
+        Path source=temp.getRoot().toPath().resolve("invalid-credit-source"); Files.createDirectories(source);
+        for (String f:List.of("students.csv","courses.csv","enrollments.csv","grades.csv")) Files.copy(Path.of("sample-csv",f),source.resolve(f));
+        Path courses=source.resolve("courses.csv");
+        String bad="课程编号|课程名称|授课老师|学分|课程类别|授课学院|上课日期|开课学期\n"
+                +"C001|测试课程|老师|abc|必修课|学院|周一|2024-2025-1\n";
+        Files.writeString(courses,bad);
+        IllegalArgumentException ex=assertThrows(IllegalArgumentException.class,()->CsvImportService.importInto(factory,source));
+        assertTrue(ex.getMessage().contains("courses.csv 第2条CSV记录"));
+        assertTrue(ex.getMessage().contains("学分"));
+        assertTrue(ex.getMessage().contains("abc"));
+        assertEquals(bad,Files.readString(courses));
+        assertTrue(factory.studentDao().findAll().isEmpty());
+        assertTrue(factory.courseDao().findAll().isEmpty());
+    }
 }

@@ -34,7 +34,7 @@ public abstract class AbstractFileDao<T> {
     /** 实体 → 文本行 */
     protected abstract String toLine(T item);
 
-    /** 文本行 → 实体；解析失败时返回 null 并跳过该行（健壮性） */
+    /** 文本行 → 实体；解析失败时返回 null 或抛异常，读取会停止并报告记录位置。 */
     protected abstract T fromLine(List<String> fields);
 
     /** 加载全部实体 */
@@ -46,7 +46,9 @@ public abstract class AbstractFileDao<T> {
         }
         try {
             boolean first = true;
+            int recordNumber = 0;
             for (String line:CsvUtil.records(Files.readAllLines(file.toPath(),StandardCharsets.UTF_8))) {
+                recordNumber++;
                 if (first) {          // 跳过表头
                     first = false;
                     if (!CsvUtil.split(line.replace("\uFEFF","")).equals(CsvUtil.split(header())))
@@ -56,12 +58,16 @@ public abstract class AbstractFileDao<T> {
                 if (line.trim().isEmpty()) {
                     continue;
                 }
-                List<String> fields=CsvUtil.split(line);
-                if (fields.size()!=CsvUtil.split(header()).size()) throw new IllegalStateException("数据字段数量错误："+fileName());
-                T item = fromLine(fields);
-                if (item != null) {
+                try {
+                    List<String> fields=CsvUtil.split(line);
+                    if (fields.size()!=CsvUtil.split(header()).size())
+                        throw new IllegalArgumentException("字段数应为"+CsvUtil.split(header()).size());
+                    T item = fromLine(fields);
+                    if (item == null) throw new IllegalArgumentException("记录无法解析");
                     result.add(item);
-                } else throw new IllegalStateException("数据格式错误，拒绝跳过记录："+fileName());
+                } catch (RuntimeException ex) {
+                    throw new IllegalStateException("数据格式错误："+fileName()+" 第"+recordNumber+"条CSV记录："+ex.getMessage(),ex);
+                }
             }
         } catch (IOException e) {
             throw new IllegalStateException("读取数据文件失败："+fileName(),e);
