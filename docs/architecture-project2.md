@@ -1,43 +1,28 @@
-# 第二部分架构与第一部分衔接
+# Project 2 architecture and continuity with Project 1
 
-更新：2026-10-21。本文说明系统实际架构、数据存储和关键业务规则。
+The Project 2 baseline is the Project 1 folder supplied on 21 October 2026. Its source files remain unchanged. Project 2 retains the original Person/Student inheritance model, six business modules, five-point GPA calculation, college → major → class filtering, and console interface. It adds the Swing application, Derby persistence, audits, exports, and background GUI operations.
 
-## 基础与演进
-
-本轮基线是用户提供的 `student-information-management-system-project-1`，不是之前四模块的数据库草案。原件未改动，接收时文件的 SHA256 见 `project-1-source-sha256.json`。独立 Git 仓库的第一笔提交保存收到的源码、测试和样例文件；后续提交才添加数据库与界面改造。
-
-保留第一部分的 Person/Student 继承关系、Course、Grade、Enrollment、RewardPunishment、ClassInfo、GroupStats，保留五分制 GPA、学分加权 GPA、算术平均分、手动已修状态、按学院→专业→班级筛选，以及 CUI 的六个业务模块。GUI 在此基础上增加完整的 Derby 数据访问与原版本升级、事务审计、异步操作和统一界面。
-
-## 分层
+## Layers and responsibilities
 
 ```mermaid
 flowchart TB
-  App[App 启动与生命周期] --> GUI[Swing MainFrame 及八个页面]
-  App --> CUI[ConsoleApp 保留命令行]
-  GUI --> Services[Services 服务装配]
+  App[App startup and lifecycle] --> GUI[Swing MainFrame and eight pages]
+  App --> CUI[ConsoleApp]
+  GUI --> Services[Business services]
   CUI --> Services
-  Services --> Business[学生 课程 成绩 选课 奖惩 班级 报表服务]
-  Business --> Contracts[DAO 接口]
-  Contracts --> JDBC[JDBC DAO]
-  Contracts --> File[File DAO]
-  JDBC --> Derby[DerbyDatabase 事务与自动升级]
+  Services --> DAO[DAO interfaces and DaoFactory]
+  DAO --> JDBC[JDBC implementations]
+  DAO --> File[CSV implementations]
+  JDBC --> Derby[DerbyDatabase transactions and migrations]
   Derby --> DB[(Apache Derby Embedded)]
-  File --> CSV[第一部分 CSV 文件]
+  File --> CSV[(Pipe-delimited CSV files)]
 ```
 
-UI 不使用 SQL 或 JDBC Connection。Services 统一装配业务依赖；DaoFactory 选择文件/Derby 实现。默认 GUI 使用 Derby，默认 CUI 使用文件；可显式用 `-Dsims.storage=derby` 运行 CUI，以便验证同一业务的存储切换。
+The GUI does not execute SQL directly. `Services` assembles business operations, and `DaoFactory` selects JDBC or file implementations. The GUI defaults to Derby; the CUI defaults to files. Set `-Dsims.storage=derby` to run the CUI against Derby.
 
-## 设计模式及实际用途
+The DAO/factory combination isolates persistence. `GpaPolicy` and `FivePointGpaPolicy` apply the strategy pattern to grade-point conversion. `AbstractJdbcDao` and `AbstractFileDao` provide shared template operations for queries, updates, and file handling. These patterns serve concrete reuse and testability rather than a count target.
 
-| 模式 | 类与用途 |
-|---|---|
-| DAO 与工厂 | StudentDao 等接口隔离存储，DaoFactory 装配 File/JDBC 实现，让第一部分业务继续运行 |
-| 策略 | GpaPolicy/FivePointGpaPolicy 隔离绩点折算政策，GradeService 和 ReportService 复用同一政策 |
-| 模板方法 | AbstractJdbcDao 固定参数化查询、upsert、update-only、批量替换流程，具体 DAO 只映射列与实体；AbstractFileDao 统一文件读写 |
-
-以上模式均有代码用途；不为数量额外引入 Observer/Mediator。MainFrame 负责导航，业务服务负责规则，DAO 负责存储；这是分层结构，不将其误称为已经完整实现所有 MVC 细节。
-
-## 核心类图
+## Core class model
 
 ```mermaid
 classDiagram
@@ -61,7 +46,6 @@ classDiagram
     +studentService() StudentService
     +gradeService() GradeService
     +rewardPunishmentService() RewardPunishmentService
-    +classInfoService() ClassInfoService
     +transaction(Supplier)
     +close()
   }
@@ -83,15 +67,6 @@ classDiagram
   class JdbcStudentDao {
     +findById(String) Optional
     +search(String) List
-    #read(ResultSet) Student
-    #values(Student) Object[]
-  }
-  class AbstractJdbcDao {
-    <<abstract>>
-    #DerbyDatabase db
-    +save(Object)
-    +update(Object) boolean
-    +saveAll(List)
   }
   class DerbyDatabase {
     -Connection connection
@@ -102,11 +77,9 @@ classDiagram
   }
   Person <|-- Student
   Services *-- StudentService
-  Services o-- DaoFactory
   StudentService --> StudentDao
   StudentDao <|.. JdbcStudentDao
-  AbstractJdbcDao <|-- JdbcStudentDao
-  AbstractJdbcDao --> DerbyDatabase
+  JdbcStudentDao --> DerbyDatabase
   Student "1" --> "0..*" Grade : studentId
   Student "1" --> "0..*" Enrollment : studentId
   Student "1" --> "0..*" RewardPunishment : studentId
@@ -114,26 +87,17 @@ classDiagram
   Course "1" --> "0..*" Enrollment : courseId
 ```
 
-图是核心类视图，完整学生字段仍以 Student.java 为准。ClassInfo 通过班级名称与 Student 的班级字符串匹配名单；保留第一部分语义，没有将二者虚构成数据库外键关系。课程仍是一条带学期的 Course，没有新增 CourseOffering 模型。
+`ClassInfo` matches students by class name, following the original model; it is not represented as a database foreign key. A `Course` includes its semester; there is no separate course-offering entity.
 
-## 数据库与事务
+## Persistence and business rules
 
-- `schema-v1.sql`：学生、课程、成绩、选课、删除日志及版本表。
-- `schema-v2.sql`：新增成绩更正日志，保留旧数据。
-- `schema-v3.sql`：为学生新增四列，并创建班级与奖惩表。全新数据库顺序执行三个脚本，旧 v1/v2 自动升级；拒绝覆盖不属于本系统或未知高版本的数据库。
-- 学生删除事务依次删除成绩、选课、奖惩与学生，追加删除日志；其中一步失败全部回滚。成绩更正与更正日志也在一个事务中。
-- 审计日志保留原编号和真实时间，不设置会阻止历史保留的学生外键，不伪造操作人。
-- 保留第一部分 `update` 返回 false 的“只更新已有记录”契约，JDBC 实现不会通过 update 意外插入新记录。
+- `schema-v1.sql` creates students, courses, grades, enrollments, deletion history, and schema metadata.
+- `schema-v2.sql` adds grade correction history.
+- `schema-v3.sql` adds extended student fields, classes, and award/action records.
+- `schema-v4.sql` updates award/action types to English while preserving existing records. Opening an older supported database upgrades it automatically. Unknown schemas and higher versions are rejected.
+- Student deletion removes related grades, enrollments, and award/action records and appends a deletion audit within one transaction. Grade correction and its audit are also one transaction.
+- Courses with related grades or enrollments cannot change credits, category, or semester. This protects historical GPA and credit totals. Names, instructors, colleges, and schedules can be corrected.
+- `ProfileRules` validates supplied birth dates, admission years, award dates, academic years, and type-specific amounts; optional fields may remain blank. `SemesterRules` orders both long and short semester formats by actual year and term.
+- CSV migration applies the same core validation before database writes. CSV export stages complete files before replacement and provides overwrite confirmation. Raw exports retain field values; the Excel-safe option changes risky formula-like cells.
 
-## 业务保护
-
-已有关联成绩或选课的课程不能修改学分、类别、学期，防止历史 GPA 和学分发生隐式变化；名称、老师、学院、课表可以更正。GUI 修改成绩要求原因，原分、新分、原因与时间持久化。GUI 新增成绩遇到已有记录会提示使用更正入口；CUI 保留原接口并使用默认审计说明。
-
-八个 GUI 页面保留所有原功能；主要表格、仪表盘和统计读取使用 SwingWorker，丢弃旧查询结果；新增/编辑表单在事件线程读取输入，后台保存，失败保留表单。确认后的删除、选课状态变更及三类报表导出也使用后台任务。部分下拉选项与图表弹窗的数据准备仍执行短同步操作；尚未验证大规模数据的性能上限。
-
-
-## 输入校验与界面任务
-
-ProfileRules验证新建/编辑时填写的出生日期、四位入学年份、奖惩日期与连续学年，空值仍允许；不强制联系方式为大陆11位手机号。FieldValidationException只包含字段名与业务消息，不依赖Swing。UiKit在错误时保留输入、标记并聚焦对应字段。
-
-UiKit.run负责确认后的后台变更和导出，进入时冻结当前视图控件并显示处理中，重复派发直接拒绝；成功/失败都恢复控件原状态。完成后才刷新模型，避免把需要选中记录的按钮错误恢复为可用。筛选读取继续由Loader忽略旧查询结果。所有后台任务的参数均在界面线程先取快照。
+Read-heavy GUI actions use background workers. Results from superseded requests are discarded, and failed loads restore the prior selection and control state. Form values are captured on the event thread, then saved in the background where appropriate. This design was tested with JUnit and Swing-specific checks; it is not a guarantee of performance for every dataset size.

@@ -1,15 +1,12 @@
 package com.sims.model;
 
-/**
- * 班级实体：班级名称（主键）、班主任、辅导员、联系电话。
- * 用于「班级概览」模块。
- */
+
 public class ClassInfo {
 
-    private String className;   // 班级名称（主键，如"计科2301"）
-    private String headTeacher; // 班主任
-    private String counselor;   // 辅导员
-    private String phone;       // 联系电话
+    private String className;
+    private String headTeacher;
+    private String counselor;
+    private String phone;
 
     public ClassInfo() {
     }
@@ -35,6 +32,6 @@ public class ClassInfo {
 
     @Override
     public String toString() {
-        return className + "（班主任：" + headTeacher + "）";
+        return className + " (homeroom teacher: " + headTeacher + ")";
     }
 }

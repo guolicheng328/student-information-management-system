@@ -1,17 +1,14 @@
 package com.sims.model;
 
-/**
- * 分组统计结果（用于统计报表与仪表盘）：按专业/班级/学院等维度汇总
- * 学生人数、成绩条数、平均分、加权 GPA、及格率。
- */
+
 public class GroupStats {
 
-    private String name;          // 分组名称（专业名/班级名/学院名）
-    private int studentCount;     // 学生人数
-    private int gradeCount;       // 成绩条数
-    private double averageScore;  // 平均分
-    private double averageGpa;    // 加权 GPA
-    private double passRate;      // 及格率（0-1）
+    private String name;
+    private int studentCount;
+    private int gradeCount;
+    private double averageScore;
+    private double averageGpa;
+    private double passRate;
 
     public GroupStats() {
     }

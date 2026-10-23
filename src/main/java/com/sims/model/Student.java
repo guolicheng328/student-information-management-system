@@ -1,26 +1,23 @@
 package com.sims.model;
 
-/**
- * 学生实体 —— 继承 {@link Person}，封装学生基础信息。
- * 新增字段：民族、政治面貌、出生日期、学籍状态（在读/休学/毕业）。
- */
+
 public class Student extends Person {
 
-    private String gender;          // 性别
-    private String major;           // 专业
-    private String className;       // 班级
-    private String college;         // 所属学院
-    private String phone;           // 联系方式
-    private String enrollYear;      // 入学年份
-    private String ethnicity;       // 民族
-    private String politicalStatus; // 政治面貌
-    private String birthDate;       // 出生日期
-    private String enrollmentStatus; // 学籍状态（在读/休学/毕业）
+    private String gender;
+    private String major;
+    private String className;
+    private String college;
+    private String phone;
+    private String enrollYear;
+    private String ethnicity;
+    private String politicalStatus;
+    private String birthDate;
+    private String enrollmentStatus;
 
     public Student() {
     }
 
-    /** 兼容旧调用（GUI/测试），新字段默认为空 */
+
     public Student(String id, String name, String gender, String major,
                    String className, String college, String phone, String enrollYear) {
         this(id, name, gender, "", "", "", major, className, college, phone, enrollYear, "");
@@ -44,7 +41,7 @@ public class Student extends Person {
 
     @Override
     public String getRole() {
-        return "学生";
+        return "Student";
     }
 
     public String getGender() { return gender; }

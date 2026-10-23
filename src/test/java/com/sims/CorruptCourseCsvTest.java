@@ -32,10 +32,10 @@ public class CorruptCourseCsvTest {
     @After public void close() { System.clearProperty("sims.data.dir"); }
 
     @Test public void invalidCreditReportsCourseAndRecordWithoutChangingOriginalFile() throws Exception {
-        String original="课程编号|课程名称|授课老师|学分|课程类别|授课学院|上课日期|开课学期\n"
-                +"C1|正常课程|老师|3|必修课|学院|周一|2025-2026-1\n"
-                +"C2|损坏课程|老师|abc|选修课|学院|周二|2025-2026-1\n"
-                +"C3|后续课程|老师|5|必修课|学院|周三|2025-2026-1\n";
+        String original="Course ID|Course name|Teacher|Credits|Category|College|Schedule|Semester\n"
+                +"C1|Valid course|Teacher|3|Required|College|Monday|2025-2026-1\n"
+                +"C2|Corrupt course|Teacher|abc|Elective|College|Tuesday|2025-2026-1\n"
+                +"C3|Later course|Teacher|5|Required|College|Wednesday|2025-2026-1\n";
         Files.writeString(courses,original,StandardCharsets.UTF_8);
         FileTime originalTime=FileTime.fromMillis(1_700_000_000_000L);
         Files.setLastModifiedTime(courses,originalTime);
@@ -43,12 +43,12 @@ public class CorruptCourseCsvTest {
 
         IllegalStateException readError=assertThrows(IllegalStateException.class,dao::findAll);
         assertTrue(readError.getMessage().contains("courses.csv"));
-        assertTrue(readError.getMessage().contains("第3条CSV记录"));
+        assertTrue(readError.getMessage().contains("row 3 CSV record"));
         assertTrue(readError.getMessage().contains("C2"));
-        assertTrue(readError.getMessage().contains("学分"));
+        assertTrue(readError.getMessage().contains("Credits"));
         assertTrue(readError.getMessage().contains("abc"));
 
-        Course extra=new Course("C4","新课程","老师",2,CourseCategory.ELECTIVE,"学院","周四","2025-2026-1");
+        Course extra=new Course("C4","New course","Teacher",2,CourseCategory.ELECTIVE,"College","Thursday","2025-2026-1");
         assertThrows(IllegalStateException.class,() -> dao.save(extra));
         assertArrayEquals(originalBytes,Files.readAllBytes(courses));
         assertEquals(originalTime,Files.getLastModifiedTime(courses));
@@ -56,11 +56,11 @@ public class CorruptCourseCsvTest {
 
     @Test public void missingZeroNegativeAndNonFiniteCreditsAreRejected() throws Exception {
         for (String invalid:List.of("","0","-2","NaN","Infinity","abc")) {
-            String text="课程编号|课程名称|授课老师|学分|课程类别|授课学院|上课日期|开课学期\n"
-                    +"C9|课程|老师|"+invalid+"|必修课|学院|周一|2025-2026-1\n";
+            String text="Course ID|Course name|Teacher|Credits|Category|College|Schedule|Semester\n"
+                    +"C9|Course|Teacher|"+invalid+"|Required|College|Monday|2025-2026-1\n";
             Files.writeString(courses,text,StandardCharsets.UTF_8);
             IllegalStateException ex=assertThrows(IllegalStateException.class,dao::findAll);
-            assertTrue(ex.getMessage().contains("第2条CSV记录"));
+            assertTrue(ex.getMessage().contains("row 2 CSV record"));
             assertTrue(ex.getMessage().contains("C9"));
             assertEquals(text,Files.readString(courses,StandardCharsets.UTF_8));
         }

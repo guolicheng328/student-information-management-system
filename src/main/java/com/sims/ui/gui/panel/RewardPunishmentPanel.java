@@ -25,14 +25,11 @@ import java.awt.GridLayout;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 奖惩信息页：处分 / 奖学金 / 竞赛获奖 记录的增删改查。
- * 查询维度：学院/专业/班级 + 类型 + 学年（级联下拉，与 CUI 一致）。
- */
+
 public class RewardPunishmentPanel extends JPanel {
 
-    private static final String[] COLS = {"编号", "学号", "姓名", "类型", "名称/奖项", "等级", "金额/学分", "学年", "日期", "事由/备注"};
-    private static final String ALL = "全部";
+    private static final String[] COLS = {"Record ID", "Student ID", "Name", "Type", "Title / award", "Level", "Amount / credits", "Academic year", "Date", "Reason / notes"};
+    private static final String ALL = "All";
 
     private final UiKit.Loader loader=new UiKit.Loader(), comboLoader=new UiKit.Loader();
     private final Services services;
@@ -67,32 +64,32 @@ public class RewardPunishmentPanel extends JPanel {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(scopeBar);
-        bar.add(UiKit.field("类型：",typeCombo));
-        bar.add(UiKit.field("学年：",yearCombo));
-        JButton query = UiKit.button("查询");
+        bar.add(UiKit.field("Type:",typeCombo));
+        bar.add(UiKit.field("Academic year:",yearCombo));
+        JButton query = UiKit.button("Search");
         query.addActionListener(e -> refresh());
         bar.add(query);
-        JButton reset=UiKit.ghostButton("重置");reset.addActionListener(e -> { scopeBar.reset();typeCombo.setSelectedItem(ALL);yearCombo.setSelectedItem(ALL);refresh(); });bar.add(reset);
+        JButton reset=UiKit.ghostButton("Reset");reset.addActionListener(e -> { scopeBar.reset();typeCombo.setSelectedItem(ALL);yearCombo.setSelectedItem(ALL);refresh(); });bar.add(reset);
         return bar;
     }
 
     private JPanel actionBar() {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        JButton add = UiKit.button("＋ 新增奖惩记录");
+        JButton add = UiKit.button("+ Add award / discipline record");
         add.addActionListener(e -> showAddDialog(add));
         bar.add(add);
-        JButton edit = UiKit.button("修改奖惩记录", UiTheme.GREEN);
+        JButton edit = UiKit.button("Edit award / discipline record", UiTheme.GREEN);
         edit.addActionListener(e -> showEditDialog(edit));
         bar.add(edit);
-        JButton del = UiKit.button("删除奖惩记录", UiTheme.RED);
+        JButton del = UiKit.button("Delete award / discipline record", UiTheme.RED);
         del.addActionListener(e -> deleteSelected(del));
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
-        JButton chart = UiKit.ghostButton("图表统计");
+        JButton chart = UiKit.ghostButton("Charts");
         chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
-        JButton refresh = UiKit.ghostButton("刷新");
+        JButton refresh = UiKit.ghostButton("Refresh");
         refresh.addActionListener(e -> {
             scopeBar.reloadAll();
             reloadCombos();
@@ -155,18 +152,18 @@ public class RewardPunishmentPanel extends JPanel {
 
     private record RewardCharts(Map<String, Integer> types, Map<String, Integer> classes) { }
     private void showCharts(JButton trigger) {
-        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() ->
+        UiKit.run(this, trigger, "Calculating...", () -> services.transaction(() ->
                 new RewardCharts(services.reportService().rewardsByType(),
                         services.reportService().rewardsByClass())), data ->
-                ChartKit.showDialog(this, "奖惩统计图表",
-                        ChartKit.pie("奖惩类型分布", data.types()),
-                        ChartKit.bar("各班级奖惩记录数", data.classes(), UiTheme.ACCENT)));
+                ChartKit.showDialog(this, "Award and discipline statistics",
+                        ChartKit.pie("Award and discipline types", data.types()),
+                        ChartKit.bar("Award and discipline records by class", data.classes(), UiTheme.ACCENT)));
     }
 
     private JComboBox<String> studentCombo(List<Student> students) {
         JComboBox<String> combo = new JComboBox<>();
         for (Student s : students) {
-            combo.addItem(s.getId() + "  " + s.getName() + "（" + s.getClassName() + "）");
+            combo.addItem(s.getId() + "  " + s.getName() + "(" + s.getClassName() + ")");
         }
         return combo;
     }
@@ -175,10 +172,10 @@ public class RewardPunishmentPanel extends JPanel {
         Runnable update=() -> {
             String selected=(String)type.getSelectedItem();
             String hint=switch (selected==null?"":selected) {
-                case RewardPunishment.TYPE_SCHOLARSHIP -> "可留空；奖学金金额须为正数，最多两位小数，可带“元”";
-                case RewardPunishment.TYPE_COMPETITION -> "可留空；竞赛学分须为正数，最多两位小数，可带“学分”";
-                case RewardPunishment.TYPE_PUNISHMENT -> "处分不适用金额/学分，请留空";
-                default -> "金额/学分可留空";
+                case RewardPunishment.TYPE_SCHOLARSHIP -> "Optional; scholarship amount must be positive with at most two decimals. CNY is optional.";
+                case RewardPunishment.TYPE_COMPETITION -> "Optional; competition credits must be positive with at most two decimals.";
+                case RewardPunishment.TYPE_PUNISHMENT -> "Leave blank for disciplinary actions.";
+                default -> "Amount / credits is optional.";
             };
             UiKit.placeholder(amount,hint);
         };
@@ -187,16 +184,16 @@ public class RewardPunishmentPanel extends JPanel {
     }
 
     private void showAddDialog(JButton trigger) {
-        UiKit.run(this, trigger, "正在读取…", () -> services.studentService().getAll(), this::openAddDialog);
+        UiKit.run(this, trigger, "Loading...", () -> services.studentService().getAll(), this::openAddDialog);
     }
     private void openAddDialog(List<Student> students) {
-        JDialog dialog = new JDialog((JFrame) null, "新增奖惩记录", true);
+        JDialog dialog = new JDialog((JFrame) null, "Add award / discipline record", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(9, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
 
         JComboBox<String> stu = studentCombo(students);
-        JComboBox<String> type = new JComboBox<>(new String[]{"奖学金", "竞赛获奖", "处分"});
+        JComboBox<String> type = new JComboBox<>(new String[]{"Scholarship", "Competition award", "Disciplinary action"});
         JTextField title = new JTextField();
         JTextField level = new JTextField();
         JTextField amount = new JTextField();
@@ -205,30 +202,30 @@ public class RewardPunishmentPanel extends JPanel {
         JTextField date = new JTextField();
         JTextField note = new JTextField();
 
-        form.add(new JLabel("学生 *"));
+        form.add(new JLabel("Student *"));
         form.add(stu);
-        form.add(new JLabel("类型 *"));
+        form.add(new JLabel("Type *"));
         form.add(type);
-        form.add(new JLabel("名称/奖项 *"));
+        form.add(new JLabel("Title / award *"));
         form.add(title);
-        form.add(new JLabel("等级"));
+        form.add(new JLabel("Level"));
         form.add(level);
-        form.add(new JLabel("金额/学分"));
+        form.add(new JLabel("Amount / credits"));
         form.add(amount);
-        form.add(new JLabel("学年"));
+        form.add(new JLabel("Academic year"));
         form.add(year);
-        form.add(new JLabel("日期"));
+        form.add(new JLabel("Date"));
         form.add(date);
-        form.add(new JLabel("事由/备注"));
+        form.add(new JLabel("Reason / notes"));
         form.add(note);
 
         JPanel footer = new JPanel(UiKit.flowLeft());
         footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
-        JButton ok = UiKit.button("保存");
+        JButton ok = UiKit.button("Save");
         ok.addActionListener(e -> {
             Object s = stu.getSelectedItem();
             if (s == null) {
-                JOptionPane.showMessageDialog(dialog, "请选择学生", "提示", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Select a student.", "Notice", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             String sid = s.toString().split("\\s+")[0];
@@ -253,7 +250,7 @@ public class RewardPunishmentPanel extends JPanel {
                 UiKit.showError(dialog,ex.getMessage());
             }
         });
-        JButton cancel = UiKit.ghostButton("取消");
+        JButton cancel = UiKit.ghostButton("Cancel");
         cancel.addActionListener(e -> dialog.dispose());
         footer.add(ok);
         footer.add(cancel);
@@ -269,20 +266,20 @@ public class RewardPunishmentPanel extends JPanel {
     private void showEditDialog(JButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(this, "请先在表格中选择要修改的记录", "提示", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Select a record to edit.", "Notice", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         row=table.convertRowIndexToModel(row);
         Object[] values = new Object[model.getColumnCount()];
         for (int i=0; i<values.length; i++) values[i]=model.getValueAt(row,i);
-        UiKit.run(this, trigger, "正在读取…", () -> services.studentService().getAll(),
+        UiKit.run(this, trigger, "Loading...", () -> services.studentService().getAll(),
                 students -> openEditDialog(values,students));
     }
 
     private void openEditDialog(Object[] values, List<Student> students) {
         String id = (String) values[0];
 
-        JDialog dialog = new JDialog((JFrame) null, "修改奖惩记录", true);
+        JDialog dialog = new JDialog((JFrame) null, "Edit award / discipline record", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(9, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
@@ -294,7 +291,7 @@ public class RewardPunishmentPanel extends JPanel {
                 break;
             }
         }
-        JComboBox<String> type = new JComboBox<>(new String[]{"奖学金", "竞赛获奖", "处分"});
+        JComboBox<String> type = new JComboBox<>(new String[]{"Scholarship", "Competition award", "Disciplinary action"});
         type.setSelectedItem(values[3]);
         JTextField title = new JTextField((String) values[4]);
         JTextField level = new JTextField((String) values[5]);
@@ -304,30 +301,30 @@ public class RewardPunishmentPanel extends JPanel {
         JTextField date = new JTextField((String) values[8]);
         JTextField note = new JTextField((String) values[9]);
 
-        form.add(new JLabel("学生 *"));
+        form.add(new JLabel("Student *"));
         form.add(stu);
-        form.add(new JLabel("类型 *"));
+        form.add(new JLabel("Type *"));
         form.add(type);
-        form.add(new JLabel("名称/奖项 *"));
+        form.add(new JLabel("Title / award *"));
         form.add(title);
-        form.add(new JLabel("等级"));
+        form.add(new JLabel("Level"));
         form.add(level);
-        form.add(new JLabel("金额/学分"));
+        form.add(new JLabel("Amount / credits"));
         form.add(amount);
-        form.add(new JLabel("学年"));
+        form.add(new JLabel("Academic year"));
         form.add(year);
-        form.add(new JLabel("日期"));
+        form.add(new JLabel("Date"));
         form.add(date);
-        form.add(new JLabel("事由/备注"));
+        form.add(new JLabel("Reason / notes"));
         form.add(note);
 
         JPanel footer = new JPanel(UiKit.flowLeft());
         footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
-        JButton ok = UiKit.button("保存修改");
+        JButton ok = UiKit.button("Save changes");
         ok.addActionListener(e -> {
             Object s = stu.getSelectedItem();
             if (s == null) {
-                JOptionPane.showMessageDialog(dialog, "请选择学生", "提示", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Select a student.", "Notice", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             String sid = s.toString().split("\\s+")[0];
@@ -352,7 +349,7 @@ public class RewardPunishmentPanel extends JPanel {
                 UiKit.showError(dialog,ex.getMessage());
             }
         });
-        JButton cancel = UiKit.ghostButton("取消");
+        JButton cancel = UiKit.ghostButton("Cancel");
         cancel.addActionListener(e -> dialog.dispose());
         footer.add(ok);
         footer.add(cancel);
@@ -368,13 +365,13 @@ public class RewardPunishmentPanel extends JPanel {
     private void deleteSelected(javax.swing.AbstractButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(this, "请先在表格中选择要删除的记录", "提示", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Select a record to delete.", "Notice", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         row=table.convertRowIndexToModel(row);
         String id = (String) model.getValueAt(row, 0);
-        if (JOptionPane.showConfirmDialog(this, "确定删除该奖惩记录？", "删除", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            UiKit.run(this,trigger,"正在删除…",() -> { services.rewardPunishmentService().delete(id);return null; },ignored -> { reloadCombos();refresh(); });
+        if (JOptionPane.showConfirmDialog(this, "Delete this award / discipline record?", "Delete", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+            UiKit.run(this,trigger,"Deleting...",() -> { services.rewardPunishmentService().delete(id);return null; },ignored -> { reloadCombos();refresh(); });
         }
     }
     public void refreshView() { scopeBar.reloadAll();reloadCombos(); refresh(); }

@@ -9,15 +9,13 @@ import java.util.Set;
 import java.util.HashSet;
 import java.text.DecimalFormat;
 
-/**
- * 界面小工具：统一表格、按钮、滚动面板样式。
- */
+
 public final class UiKit {
 
     private UiKit() {
     }
 
-    /** 创建不可编辑的表格模型 */
+
     public static DefaultTableModel tableModel(String[] columns) {
         return new DefaultTableModel(columns, 0) {
             @Override
@@ -34,7 +32,7 @@ public final class UiKit {
                 if (getRowCount() == 0) {
                     graphics.setColor(UiTheme.MUTED);
                     graphics.setFont(UiTheme.FONT_BASE);
-                    String message = "暂无记录，请调整查询条件或添加数据";
+                    String message = "No records. Change the filters or add data.";
                     int width = graphics.getFontMetrics().stringWidth(message);
                     graphics.drawString(message, Math.max(16, (getWidth() - width) / 2), 85);
                 }
@@ -66,34 +64,34 @@ public final class UiKit {
                 setFont(column == 0 ? UiTheme.FONT_BOLD : UiTheme.FONT_BASE);
                 setToolTipText(value == null ? null : value.toString());
                 String name = t.getColumnName(column);
-                setHorizontalAlignment(name.contains("学分") || name.equals("成绩") || name.equals("绩点")
-                        || name.equals("性别") || name.equals("入学年份") ? CENTER : LEFT);
-                if ("通过".equals(value) || "已修".equals(value) || "已完成".equals(value)) setForeground(UiTheme.GREEN);
-                if ("不及格".equals(value)) setForeground(UiTheme.RED);
-                if ("未修".equals(value) || "未完成".equals(value)) setForeground(UiTheme.ACCENT);
+                setHorizontalAlignment(name.contains("credits") || name.equals("Grade") || name.equals("Grade point")
+                        || name.equals("Gender") || name.equals("Admission year") ? CENTER : LEFT);
+                if ("Passed".equals(value) || "Completed".equals(value) || "Completed".equals(value)) setForeground(UiTheme.GREEN);
+                if ("Failed".equals(value)) setForeground(UiTheme.RED);
+                if ("Not completed".equals(value) || "Not completed".equals(value)) setForeground(UiTheme.ACCENT);
                 return this;
             }
         });
         for (int i = 0; i < table.getColumnCount(); i++) {
             int width = switch (table.getColumnName(i)) {
-                case "学号" -> 112;
-                case "姓名" -> 70;
-                case "性别" -> 50;
-                case "专业" -> 174;
-                case "班级" -> 90;
-                case "学院", "授课学院" -> 120;
-                case "联系方式" -> 122;
-                case "入学年份" -> 86;
-                case "学期", "开课学期" -> 118;
-                case "课程编号" -> 86;
-                case "课程名称" -> 145;
-                case "授课老师" -> 88;
-                case "上课日期" -> 100;
-                case "学分" -> 60;
-                case "成绩", "绩点" -> 64;
-                case "类别", "状态" -> 68;
-                case "课程类别" -> 80;
-                case "已修学分", "未修学分", "完成学分", "未完学分", "计划学分" -> 74;
+                case "Student ID" -> 112;
+                case "Name" -> 70;
+                case "Gender" -> 50;
+                case "Major" -> 174;
+                case "Class" -> 90;
+                case "College", "Teaching college" -> 120;
+                case "Contact" -> 122;
+                case "Admission year" -> 86;
+                case "Semester", "Offered semester" -> 118;
+                case "Course ID" -> 86;
+                case "Course name" -> 145;
+                case "Instructor" -> 88;
+                case "Schedule" -> 100;
+                case "credits" -> 60;
+                case "Grade", "Grade point" -> 64;
+                case "Category", "Status" -> 68;
+                case "Course category" -> 80;
+                case "Completed credits", "Remaining credits", "Incomplete credits", "Planned credits" -> 110;
                 default -> 86;
             };
             table.getColumnModel().getColumn(i).setMinWidth(width);
@@ -109,7 +107,7 @@ public final class UiKit {
         return sp;
     }
 
-    /** 主题按钮 */
+
     public static JButton button(String text) {
         return button(text, UiTheme.PRIMARY);
     }
@@ -125,7 +123,7 @@ public final class UiKit {
         return b;
     }
 
-    /** 次要（描边）按钮 */
+
     public static JButton ghostButton(String text) {
         JButton b = new JButton(text);
         b.setFont(UiTheme.FONT_BASE);
@@ -143,7 +141,7 @@ public final class UiKit {
         return b;
     }
 
-    /** 面板统一背景与边距 */
+
     public static void stylePanel(JComponent c) {
         c.setBackground(UiTheme.BACKGROUND);
         c.setBorder(BorderFactory.createEmptyBorder());
@@ -208,8 +206,8 @@ public final class UiKit {
         count.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, UiTheme.GRID),
                 BorderFactory.createEmptyBorder(12, 16, 12, 16)));
-        Runnable update = () -> count.setText("共 " + table.getRowCount() + " 条记录"
-                + (table.getSelectedRow() < 0 ? "" : "    ·    已选择 1 条"));
+        Runnable update = () -> count.setText("Total " + table.getRowCount() + " records"
+                + (table.getSelectedRow() < 0 ? "" : "    ·    1 selected"));
         table.getModel().addTableModelListener(e -> update.run());
         table.getSelectionModel().addListSelectionListener(e -> update.run());
         update.run();
@@ -226,10 +224,10 @@ public final class UiKit {
         JComboBox<String> box=new JComboBox<>(terms.toArray(String[]::new));
         box.setEditable(true);
         box.setSelectedItem("");
-        box.setToolTipText("选择已有学期，或直接输入新学期，例如2026-2027-1");
+        box.setToolTipText("Choose a semester or enter one, for example 2026-2027-1");
         box.setPrototypeDisplayValue("2026-2027-1   ");
         if (box.getEditor().getEditorComponent() instanceof JTextField input)
-            placeholder(input,"例如 2026-2027-1");
+            placeholder(input,"For example, 2026-2027-1");
         return box;
     }
 
@@ -249,7 +247,7 @@ public final class UiKit {
             Object term=terms.getEditor().getItem();
             courses.removeAllItems();
             for (var c:all) if (term==null || term.toString().isBlank() || term.toString().equals(c.getSemester())) {
-                String item=c.getCourseId()+"  "+c.getCourseName()+"（"+c.getCredit()+"学分）";
+                String item=c.getCourseId()+"  "+c.getCourseName()+"("+c.getCredit()+" credits)";
                 courses.addItem(item);
                 if (c.getCourseId().equals(previous)) courses.setSelectedItem(item);
             }
@@ -271,11 +269,11 @@ public final class UiKit {
     public static void requireSelection(JTable table, JButton... buttons) {
         Runnable update=() -> { for (JButton button:buttons) button.setEnabled(table.getSelectedRow()>=0); };
         table.getSelectionModel().addListSelectionListener(e -> update.run());
-        for (JButton button:buttons) button.setToolTipText("请先选择一条记录");
+        for (JButton button:buttons) button.setToolTipText("Select a record first.");
         update.run();
     }
     public static JButton exportButton(JTable table,String filename) {
-        JButton button=ghostButton("导出 CSV");
+        JButton button=ghostButton("Export CSV");
         button.addActionListener(e -> {
             com.sims.service.CsvExportService.Mode mode=chooseCsvExportMode(table);
             if (mode==null) return;
@@ -295,8 +293,8 @@ public final class UiKit {
             new SwingWorker<Void,Void>() {
                 protected Void doInBackground() { com.sims.service.CsvExportService.write(path,rows,mode); return null; }
                 protected void done() {
-                    try { get(); JOptionPane.showMessageDialog(table,"已导出当前显示的 "+(rows.size()-1)+" 条记录"); }
-                    catch (Exception ex) { JOptionPane.showMessageDialog(table,ex.getCause()==null?ex.getMessage():ex.getCause().getMessage(),"导出失败",JOptionPane.ERROR_MESSAGE); }
+                    try { get(); JOptionPane.showMessageDialog(table,"Exported "+(rows.size()-1)+" records"); }
+                    catch (Exception ex) { JOptionPane.showMessageDialog(table,ex.getCause()==null?ex.getMessage():ex.getCause().getMessage(),"Export failed",JOptionPane.ERROR_MESSAGE); }
                     finally { button.setEnabled(true); }
                 }
             }.execute();
@@ -306,10 +304,10 @@ public final class UiKit {
 
     /** Select one consistent policy for every GUI CSV export. */
     public static com.sims.service.CsvExportService.Mode chooseCsvExportMode(Component owner) {
-        Object[] options={"Excel安全版（推荐）","原始数据版","取消"};
+        Object[] options={"Excel-safe (recommended)","Original data","Cancel"};
         int selected=JOptionPane.showOptionDialog(owner,
-                "Excel安全版会在可能被识别为公式的文本前添加制表符，便于用 Excel 查看；原始数据版保留字段原值，适合程序导入。",
-                "选择 CSV 导出格式",JOptionPane.DEFAULT_OPTION,JOptionPane.QUESTION_MESSAGE,null,options,options[0]);
+                "Excel-safe mode prefixes potential formulas with a tab for viewing in Excel. Original data mode preserves field values for importing into other programs.",
+                "Choose CSV export format",JOptionPane.DEFAULT_OPTION,JOptionPane.QUESTION_MESSAGE,null,options,options[0]);
         return switch (selected) {
             case 0 -> com.sims.service.CsvExportService.Mode.EXCEL_SAFE;
             case 1 -> com.sims.service.CsvExportService.Mode.RAW;
@@ -322,8 +320,8 @@ public final class UiKit {
         java.util.List<java.io.File> existing=files.stream().filter(java.io.File::exists).toList();
         if (existing.isEmpty()) return true;
         String paths=existing.stream().map(java.io.File::getAbsolutePath).collect(java.util.stream.Collectors.joining("\n"));
-        return JOptionPane.showConfirmDialog(owner,"以下导出文件已存在：\n"+paths+"\n\n是否覆盖？取消将保留原文件。",
-                "覆盖导出",JOptionPane.OK_CANCEL_OPTION,JOptionPane.WARNING_MESSAGE)==JOptionPane.OK_OPTION;
+        return JOptionPane.showConfirmDialog(owner,"These export files already exist:\n"+paths+"\n\nOverwrite them? Cancel keeps the existing files.",
+                "Confirm overwrite",JOptionPane.OK_CANCEL_OPTION,JOptionPane.WARNING_MESSAGE)==JOptionPane.OK_OPTION;
     }
 
     public static void save(JDialog dialog,JButton save,java.util.function.Supplier<?> task,Runnable success) {
@@ -357,7 +355,7 @@ public final class UiKit {
     public static <T> boolean run(JComponent owner,AbstractButton trigger,String processing,
             java.util.concurrent.Callable<T> task,java.util.function.Consumer<T> success) {
         return run(owner,trigger,processing,task,success,cause ->
-                JOptionPane.showMessageDialog(owner,cause.getMessage(),"操作失败",JOptionPane.ERROR_MESSAGE));
+                JOptionPane.showMessageDialog(owner,cause.getMessage(),"Operation failed",JOptionPane.ERROR_MESSAGE));
     }
     public static <T> boolean run(JComponent owner,AbstractButton trigger,String processing,
             java.util.concurrent.Callable<T> task,java.util.function.Consumer<T> success,
@@ -416,8 +414,8 @@ public final class UiKit {
     }
     public static void showError(JDialog dialog,String message) {
         JTextArea error=(JTextArea)dialog.getRootPane().getClientProperty("sims.error");
-        if (error!=null) { error.setText("请检查输入："+message); dialog.pack(); return; }
-        error=new JTextArea("请检查输入："+message);
+        if (error!=null) { error.setText("Check input: "+message); dialog.pack(); return; }
+        error=new JTextArea("Check input: "+message);
         dialog.getRootPane().putClientProperty("sims.error",error);
         error.setName("validationError");
         error.setEditable(false); error.setLineWrap(true); error.setWrapStyleWord(true);
@@ -440,7 +438,7 @@ public final class UiKit {
                     try { apply.accept(get()); }
                     catch (Exception ex) {
                         Throwable cause=ex instanceof java.util.concurrent.ExecutionException ? ex.getCause():ex;
-                        JOptionPane.showMessageDialog(owner,cause.getMessage(),"读取失败",JOptionPane.ERROR_MESSAGE);
+                        JOptionPane.showMessageDialog(owner,cause.getMessage(),"Loading failed",JOptionPane.ERROR_MESSAGE);
                     } finally {
                         owner.putClientProperty("sims.loading",false);
                         owner.setCursor(Cursor.getDefaultCursor());
@@ -458,9 +456,9 @@ public final class UiKit {
             input.setName(name); input.getAccessibleContext().setAccessibleName(name); label.setLabelFor(input);
             if (input instanceof JTextField text) {
                 String hint=switch(name) {
-                    case "出生日期","日期" -> "YYYY-MM-DD，例如2005-02-03（可留空）";
-                    case "入学年份" -> "四位年份，例如2024（可留空）";
-                    case "学年" -> "例如2024-2025（可留空）";
+                    case "Date of birth","Date" -> "YYYY-MM-DD, e.g. 2005-02-03 (optional)";
+                    case "Admission year" -> "Four-digit year, e.g. 2024 (optional)";
+                    case "Academic year" -> "E.g. 2024-2025 (optional)";
                     default -> null;
                 };
                 if (hint!=null) placeholder(text,hint);

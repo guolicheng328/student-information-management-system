@@ -25,11 +25,11 @@ import java.util.function.BooleanSupplier;
 
 /** Exercises report-page student loading against delayed, stale and failed reads. */
 public final class ReportStudentComboUiRegression {
-    private static final Student S1 = student("S1", "初始学生");
-    private static final Student S2 = student("S2", "当前选择");
-    private static final Student STALE = student("S2", "过期结果");
-    private static final Student LATEST = student("S2", "最新结果");
-    private static final Student S3 = student("S3", "新学生");
+    private static final Student S1 = student("S1", "Initial student");
+    private static final Student S2 = student("S2", "Current selection");
+    private static final Student STALE = student("S2", "Stale result");
+    private static final Student LATEST = student("S2", "Latest result");
+    private static final Student S3 = student("S3", "New student");
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
@@ -52,7 +52,7 @@ public final class ReportStudentComboUiRegression {
                 return List.of(S1, STALE);
             }
             if (call == 3) return List.of(LATEST, S3);
-            if (failNext.compareAndSet(true, false)) throw new IllegalStateException("模拟学生列表读取失败");
+            if (failNext.compareAndSet(true, false)) throw new IllegalStateException("Simulated student list failure");
             return List.of(S1, S2);
         };
 
@@ -74,12 +74,12 @@ public final class ReportStudentComboUiRegression {
             check(elapsedMs < 500, "refresh blocked the EDT for " + elapsedMs + "ms");
             check(staleStarted.await(3, TimeUnit.SECONDS), "delayed read did not start");
             panelOnEdt(panel);
-            waitFor(() -> combo.getItemCount() == 2 && selected(combo).contains("最新结果"), "newest read did not apply");
+            waitFor(() -> combo.getItemCount() == 2 && selected(combo).contains("Latest result"), "newest read did not apply");
             check(selected(combo).startsWith("S2 "), "refresh did not preserve the selected student id");
             releaseStale.countDown();
             check(staleReturned.await(3, TimeUnit.SECONDS), "stale read did not return");
             Thread.sleep(250);
-            check(selected(combo).contains("最新结果"), "stale result overwrote the newest list");
+            check(selected(combo).contains("Latest result"), "stale result overwrote the newest list");
             check(selected(combo).startsWith("S2 "), "newest selection was not preserved");
             System.out.println("PASS EDT remains responsive; current selection survives refresh; stale completion is ignored");
 
@@ -88,7 +88,7 @@ public final class ReportStudentComboUiRegression {
             failNext.set(true);
             Timer dismiss = new Timer(75, event -> {
                 for (Window window : Window.getWindows()) {
-                    if (window instanceof JDialog dialog && dialog.isVisible() && "读取失败".equals(dialog.getTitle())) dialog.dispose();
+                    if (window instanceof JDialog dialog && dialog.isVisible() && "Loading failed".equals(dialog.getTitle())) dialog.dispose();
                 }
             });
             dismiss.start();
@@ -113,7 +113,7 @@ public final class ReportStudentComboUiRegression {
     }
 
     private static Student student(String id, String name) {
-        return new Student(id, name, "女", "软件工程", "测试班", "测试学院", "", "2024");
+        return new Student(id, name, "Female", "Software Engineering", "Test class", "Test college", "", "2024");
     }
 
     private static void await(CountDownLatch latch) {

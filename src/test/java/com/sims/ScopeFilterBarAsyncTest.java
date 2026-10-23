@@ -31,13 +31,13 @@ public class ScopeFilterBarAsyncTest {
                     try { assertTrue(releaseFirst.await(5, TimeUnit.SECONDS)); }
                     catch (InterruptedException ex) { throw new RuntimeException(ex); }
                     finally { firstFinished.countDown(); }
-                    return List.of(student("旧学院", "旧专业", "旧班级"));
+                    return List.of(student("Old college", "Old major", "Old class"));
                 }
-                return List.of(student("新学院", "新专业", "新班级"));
+                return List.of(student("New college", "New major", "New class"));
             });
             reference.set(bar);
             bar.setOnChange(() -> {
-                if (contains(combo(bar, "scopeCollege"), "新学院")) newOptionsApplied.countDown();
+                if (contains(combo(bar, "scopeCollege"), "New college")) newOptionsApplied.countDown();
             });
         });
 
@@ -48,30 +48,30 @@ public class ScopeFilterBarAsyncTest {
                 reference.get().reloadAll();
                 eventHandled.countDown();
             });
-            assertTrue("界面线程应能在第一次数据库读取等待期间响应刷新", eventHandled.await(1, TimeUnit.SECONDS));
+            assertTrue("The UI thread should handle refresh while the first database read is pending", eventHandled.await(1, TimeUnit.SECONDS));
             assertTrue(newOptionsApplied.await(5, TimeUnit.SECONDS));
 
             SwingUtilities.invokeAndWait(() -> {
                 ScopeFilterBar bar = reference.get();
-                combo(bar, "scopeCollege").setSelectedItem("新学院");
-                assertTrue(contains(combo(bar, "scopeMajor"), "新专业"));
-                combo(bar, "scopeMajor").setSelectedItem("新专业");
-                assertTrue(contains(combo(bar, "scopeClass"), "新班级"));
+                combo(bar, "scopeCollege").setSelectedItem("New college");
+                assertTrue(contains(combo(bar, "scopeMajor"), "New major"));
+                combo(bar, "scopeMajor").setSelectedItem("New major");
+                assertTrue(contains(combo(bar, "scopeClass"), "New class"));
             });
-            assertEquals("级联选择应只使用已加载的数据", 2, reads.get());
+            assertEquals("Cascading selection should use only loaded data", 2, reads.get());
         } finally {
             releaseFirst.countDown();
         }
 
         assertTrue(firstFinished.await(5, TimeUnit.SECONDS));
         SwingUtilities.invokeAndWait(() -> {
-            assertTrue(contains(combo(reference.get(), "scopeCollege"), "新学院"));
-            assertEquals("新学院", reference.get().selectedCollege());
+            assertTrue(contains(combo(reference.get(), "scopeCollege"), "New college"));
+            assertEquals("New college", reference.get().selectedCollege());
         });
     }
 
     private static Student student(String college, String major, String className) {
-        return new Student("S1", "学生", "女", major, className, college, "", "2025");
+        return new Student("S1", "Student", "Female", major, className, college, "", "2025");
     }
 
     @SuppressWarnings("unchecked")
@@ -80,7 +80,7 @@ public class ScopeFilterBarAsyncTest {
             if (component instanceof JComboBox<?> candidate && name.equals(candidate.getName()))
                 return (JComboBox<String>) candidate;
         }
-        throw new AssertionError("找不到筛选框：" + name);
+        throw new AssertionError("Filter not found: " + name);
     }
 
     private static boolean contains(JComboBox<String> combo, String item) {

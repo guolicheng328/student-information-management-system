@@ -1,11 +1,11 @@
-课程编号|课程名称|授课老师|学分|课程类别|授课学院|上课日期|开课学期
-C001|高等数学A|张建国|5.0|必修课|理学院|周一 1-2节|2024-2025-1
-C002|大学英语(一)|李慧敏|4.0|必修课|外国语学院|周三 3-4节|2024-2025-1
-C003|程序设计基础|王晨|3.0|必修课|信息工程学院|周五 1-2节|2024-2025-1
-C004|线性代数|张建国|2.5|必修课|理学院|周四 5-6节|2024-2025-2
-C005|大学物理B|陈志强|4.0|必修课|理学院|周二 3-4节|2024-2025-2
-C006|数据结构|王晨|3.5|必修课|信息工程学院|周三 1-2节|2024-2025-2
-C007|经济学原理|周丽|2.0|选修课|经济与管理学院|周五 3-4节|2024-2025-2
-C008|数字图像处理|刘博|2.5|选修课|信息工程学院|周四 7-8节|2025-2026-1
-C009|数据库原理|刘博|3.0|必修课|信息工程学院|周一 3-4节|2025-2026-1
-C010|软件工程|王晨|2.5|必修课|信息工程学院|周二 5-6节|2025-2026-1
+Course ID|Course name|Teacher|Credits|Category|College|Schedule|Semester
+C001|Advanced Mathematics A|Zhang Jianguo|5.0|Required|College of Science|Monday periods 1–2|2024-2025-1
+C002|College English I|Li Huimin|4.0|Required|School of Foreign Languages|Wednesday periods 3–4|2024-2025-1
+C003|Programming Fundamentals|Wang Chen|3.0|Required|College of Information Engineering|Friday periods 1–2|2024-2025-1
+C004|Linear Algebra|Zhang Jianguo|2.5|Required|College of Science|Thursday periods 5–6|2024-2025-2
+C005|University Physics B|Chen Zhiqiang|4.0|Required|College of Science|Tuesday periods 3–4|2024-2025-2
+C006|Data Structures|Wang Chen|3.5|Required|College of Information Engineering|Wednesday periods 1–2|2024-2025-2
+C007|Principles of Economics|Zhou Li|2.0|Elective|College of Economics and Management|Friday periods 3–4|2024-2025-2
+C008|Digital Image Processing|Liu Bo|2.5|Elective|College of Information Engineering|Thursday periods 7–8|2025-2026-1
+C009|Database Principles|Liu Bo|3.0|Required|College of Information Engineering|Monday periods 3–4|2025-2026-1
+C010|Software Engineering|Wang Chen|2.5|Required|College of Information Engineering|Tuesday periods 5–6|2025-2026-1

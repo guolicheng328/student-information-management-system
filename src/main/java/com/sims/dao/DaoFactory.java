@@ -21,7 +21,7 @@ public final class DaoFactory implements AutoCloseable {
     private static DaoFactory defaults() {
         String storage=System.getProperty("sims.storage","file");
         if (storage.equalsIgnoreCase("file")) return file();
-        if (!storage.equalsIgnoreCase("derby")) throw new IllegalArgumentException("sims.storage 应为 file 或 derby");
+        if (!storage.equalsIgnoreCase("derby")) throw new IllegalArgumentException("sims.storage must be file or derby");
         return derby(Path.of(System.getProperty("sims.db",DataDir.file("derby-project2").getPath())));
     }
     private DaoFactory(Path path) {
@@ -34,7 +34,7 @@ public final class DaoFactory implements AutoCloseable {
         gradeChangeDao=database==null?new FileGradeChangeDao():new JdbcGradeChangeDao(database);
         rewardPunishmentDao=database==null?new FileRewardPunishmentDao():new JdbcRewardPunishmentDao(database);
         classInfoDao=database==null?new FileClassInfoDao():new JdbcClassInfoDao(database);
-        description=path==null?"CSV 文件 · "+DataDir.dataDir().getAbsolutePath():"Derby Embedded · "+path.toAbsolutePath().normalize();
+        description=path==null?"CSV file · "+DataDir.dataDir().getAbsolutePath():"Derby Embedded · "+path.toAbsolutePath().normalize();
     }
     public static DaoFactory file() { return new DaoFactory(null); }
     public static DaoFactory derby(Path directory) { return new DaoFactory(directory); }
@@ -62,11 +62,11 @@ public final class DaoFactory implements AutoCloseable {
                 Path file=DataDir.file(name).toPath();
                 before.put(file,java.nio.file.Files.exists(file)?java.nio.file.Files.readAllBytes(file):null);
             }
-        } catch (java.io.IOException ex) { throw new IllegalStateException("无法读取文件事务快照，操作未开始",ex); }
+        } catch (java.io.IOException ex) { throw new IllegalStateException("Could not read the file transaction snapshot; operation not started",ex); }
         fileDepth=1; fileRollback=false;
         try {
             T result=action.get();
-            if (fileRollback) throw new IllegalStateException("事务含失败操作，文件变更已回滚");
+            if (fileRollback) throw new IllegalStateException("A transaction operation failed; file changes were rolled back");
             return result;
         } catch (RuntimeException | Error ex) {
             before.forEach((path,bytes) -> {

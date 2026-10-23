@@ -14,9 +14,7 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 饼图（纯 Swing 自绘，无第三方依赖）：用于及格率、类别占比等比例展示。
- */
+
 public class PieChartPanel extends JPanel {
 
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
@@ -73,11 +71,11 @@ public class PieChartPanel extends JPanel {
             g2.fillOval(pieX, pieY, pieD, pieD);
             g2.setColor(UiTheme.TEXT);
             g2.setFont(UiTheme.FONT_BASE);
-            g2.drawString("暂无数据", pieX + pieD / 2 - 24, pieY + pieD / 2);
+            g2.drawString("No data", pieX + pieD / 2 - 24, pieY + pieD / 2);
             return;
         }
 
-        double start = -90.0; // 从 12 点方向开始
+        double start = -90.0;
         for (int i = 0; i < values.size(); i++) {
             double v = Math.max(values.get(i), 0);
             double angle = v / total * 360.0;
@@ -86,7 +84,7 @@ public class PieChartPanel extends JPanel {
             start += angle;
         }
 
-        // 分隔线
+
         g2.setColor(Color.WHITE);
         g2.setStroke(new BasicStroke(2f));
         double start2 = -90.0;
@@ -104,7 +102,7 @@ public class PieChartPanel extends JPanel {
             start2 += angle;
         }
 
-        // 图例
+
         int lx = pieX + pieD + 26;
         int ly = 70;
         g2.setFont(UiTheme.FONT_BASE);
@@ -113,7 +111,7 @@ public class PieChartPanel extends JPanel {
             g2.fillRect(lx, ly - 12, 14, 14);
             g2.setColor(UiTheme.TEXT);
             double pct = total > 0 ? values.get(i) / total * 100 : 0;
-            g2.drawString(labels.get(i) + "  " + FMT.format(values.get(i)) + "（" + FMT.format(pct) + "%）",
+            g2.drawString(labels.get(i) + "  " + FMT.format(values.get(i)) + "(" + FMT.format(pct) + "%)",
                     lx + 20, ly);
             ly += 24;
         }

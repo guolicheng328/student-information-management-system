@@ -1,14 +1,14 @@
-# 实际构建记录
+# Historical build and verification record
 
-日期：2026-10-21。
+The following entries describe earlier checks performed during Project 2 development. They are historical evidence, not a claim that those commands were rerun for the current English localization.
 
-1. 在工作区根目录使用已有Maven缓存执行 `mvn -o -f student-information-management-system-project-2/pom.xml clean package -B`，18:31:53成功，72项JUnit4通过。
-2. 最后修正选课页的摘要布局后，重新执行 `mvn -o -f student-information-management-system-project-2/pom.xml package -B`，18:39:56成功，72项JUnit4通过。最终构建日志保存的是此后一次包含测试的构建，见maven-final-build.log。
-3. 使用最终JAR再次运行Project2GuiSmoke和verify_processes.py，八页及实际表单流程通过、7项独立进程检查通过。
+1. On 21 October 2026, an offline Maven package built successfully with 72 JUnit 4 tests after the first integration. Eight-page GUI checks and seven independent-process checks were recorded in `verification/`.
+2. After the initial optimization on the same date, a later offline package passed 90 JUnit 4 tests. The earlier 72-test log is retained as a stage record.
+3. Subsequent feature and defect fixes increased the suite to 114 JUnit 4 tests before localization. The technical report and AI development record describe those changes.
+4. A standard source build uses `mvn clean package`; offline `-o` was only used for a local environment with cached dependencies. JDK 21 or newer is required. Maven supplies the dependencies; Derby runs embedded.
 
--o仅用于本次环境复用已有缓存，不是项目运行要求。一般环境首次构建使用标准 `mvn clean package`，由Maven自动获取依赖，无需手工添加JAR。当前打包程序可直接用JDK21+运行。
+## Current English localization verification (23 October 2026)
 
+`mvn -q package` completed with 115 JUnit 4 tests, zero failures, zero errors, and zero skipped cases across 16 test suites. The current Surefire XML files are generated under `target/surefire-reports/`. A Windows sandbox run failed to replace temporary test files; rerunning with normal file permissions passed without changing the implementation.
 
-## 本轮优化后的构建
-
-2026-10-21 19:00:19，执行 `mvn -o -f student-information-management-system-project-2/pom.xml package -B` 成功，90项JUnit4通过，见optimization-build.log。随后实际窗口回归、八页/空库原流程及7项独立进程检查均成功。当前优化报告引用此日志，原72项日志为整合阶段历史记录。
+The real-window GUI smoke check passed eight pages, six-module creation/editing, validation recovery, grade auditing, and Derby restart. The extended GUI regression passed filtering, sorting, edit, delete/cancel, and export flows. Seven CSV export entries passed 21 first-export, confirmed-overwrite, and cancelled-overwrite checks. Four report-student dropdown checks passed, including responsiveness and failure recovery. Seven independent-process checks passed using an isolated database. Screenshots from the current interface are under `verification/english-ui/`; additional current check images are under `verification/ui/`, `verification/ui-regression/`, and `verification/csv-overwrite/`.

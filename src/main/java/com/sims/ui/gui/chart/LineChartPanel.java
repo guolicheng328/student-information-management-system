@@ -14,10 +14,7 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 变化折线图（纯 Swing 自绘）：展示各学期均分/绩点的变化趋势，
- * 附总体涨幅标注。
- */
+
 public class LineChartPanel extends JPanel {
 
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
@@ -36,7 +33,7 @@ public class LineChartPanel extends JPanel {
         setFont(UiTheme.FONT_BASE);
     }
 
-    /** 附加说明（如涨幅） */
+
     public void setNote(String note) {
         this.note = note;
     }
@@ -70,7 +67,7 @@ public class LineChartPanel extends JPanel {
         double top = max + pad;
         double bottom = Math.max(min - pad, 0);
 
-        // 网格线
+
         g2.setFont(UiTheme.FONT_SMALL);
         int gridLines = 5;
         for (int i = 0; i <= gridLines; i++) {
@@ -91,7 +88,7 @@ public class LineChartPanel extends JPanel {
             ys[i] = padTop + chartH - (int) (chartH * (values.get(i) - bottom) / (top - bottom));
         }
 
-        // 面积填充
+
         g2.setPaint(new java.awt.GradientPaint(0, padTop, new Color(47, 111, 237, 60), 0, padTop + chartH, new Color(47, 111, 237, 10)));
         java.awt.geom.Path2D area = new java.awt.geom.Path2D.Double();
         area.moveTo(xs[0], padTop + chartH);
@@ -102,14 +99,14 @@ public class LineChartPanel extends JPanel {
         area.closePath();
         g2.fill(area);
 
-        // 折线
+
         g2.setColor(UiTheme.PRIMARY);
         g2.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         for (int i = 0; i < n - 1; i++) {
             g2.drawLine(xs[i], ys[i], xs[i + 1], ys[i + 1]);
         }
 
-        // 数据点与数值
+
         g2.setFont(UiTheme.FONT_BOLD);
         for (int i = 0; i < n; i++) {
             g2.setColor(UiTheme.PRIMARY_DARK);
@@ -118,7 +115,7 @@ public class LineChartPanel extends JPanel {
             String label = FMT.format(values.get(i));
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(label, xs[i] - fm.stringWidth(label) / 2, ys[i] - 10);
-            // X 轴类别
+
             g2.setFont(UiTheme.FONT_SMALL);
             String cat = categories.get(i);
             FontMetrics fmc = g2.getFontMetrics();
@@ -126,13 +123,13 @@ public class LineChartPanel extends JPanel {
             g2.setFont(UiTheme.FONT_BOLD);
         }
 
-        // 坐标轴
+
         g2.setColor(UiTheme.TEXT);
         g2.setStroke(new BasicStroke(1.4f));
         g2.drawLine(padLeft, padTop, padLeft, padTop + chartH);
         g2.drawLine(padLeft, padTop + chartH, padLeft + chartW, padTop + chartH);
 
-        // 附注（涨幅）
+
         if (!note.isEmpty()) {
             g2.setFont(UiTheme.FONT_BOLD);
             g2.setColor(UiTheme.GREEN);

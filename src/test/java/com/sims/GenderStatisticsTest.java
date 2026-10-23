@@ -42,21 +42,21 @@ public class GenderStatisticsTest {
     }
 
     @Test public void genderCountsKeepMissingAndUnrecognizedValuesSeparateAcrossRestart() {
-        String[] genders={"男","女","","   ","其他"," 男 ",null};
+        String[] genders={"Male","Female","","   ","Other"," Male ",null};
         for (int i=0;i<genders.length;i++)
-            services.studentService().addStudent("S"+i,"学生"+i,genders[i],"专业","班级","学院","","2025");
+            services.studentService().addStudent("S"+i,"Student"+i,genders[i],"Major","Class","College","","2025");
 
-        Map<String,Integer> expected=Map.of("男",2,"女",1,"未填写",3,"未知",1);
-        assertEquals(List.of("男","女","未填写","未知"),List.copyOf(services.reportService().studentGenderDistribution().keySet()));
+        Map<String,Integer> expected=Map.of("Male",2,"Female",1,"Not specified",3,"Unknown",1);
+        assertEquals(List.of("Male","Female","Not specified","Unknown"),List.copyOf(services.reportService().studentGenderDistribution().keySet()));
         assertEquals(expected,services.reportService().studentGenderDistribution());
         assertEquals(genders.length,services.reportService().studentGenderDistribution().values().stream().mapToInt(Integer::intValue).sum());
-        assertEquals("其他",services.studentService().findById("S4").orElseThrow().getGender());
-        assertEquals("未填写",ReportService.genderCategory(null));
+        assertEquals("Other",services.studentService().findById("S4").orElseThrow().getGender());
+        assertEquals("Not specified",ReportService.genderCategory(null));
 
         services.close();
         reopen();
         assertEquals(expected,services.reportService().studentGenderDistribution());
-        services.studentService().updateStudent("S4","学生4","女","专业","班级","学院","","2025");
-        assertEquals(Map.of("男",2,"女",2,"未填写",3,"未知",0),services.reportService().studentGenderDistribution());
+        services.studentService().updateStudent("S4","Student 4","Female","Major","Class","College","","2025");
+        assertEquals(Map.of("Male",2,"Female",2,"Not specified",3,"Unknown",0),services.reportService().studentGenderDistribution());
     }
 }

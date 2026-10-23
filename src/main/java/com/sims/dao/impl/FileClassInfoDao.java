@@ -8,9 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 基于文件（CSV）的班级 DAO 实现。
- */
+
 public class FileClassInfoDao extends AbstractFileDao<ClassInfo> implements ClassInfoDao {
 
     @Override
@@ -20,7 +18,7 @@ public class FileClassInfoDao extends AbstractFileDao<ClassInfo> implements Clas
 
     @Override
     protected String header() {
-        return "班级名称|班主任|辅导员|联系电话";
+        return "Class|Homeroom teacher|Counselor|Phone";
     }
 
     @Override

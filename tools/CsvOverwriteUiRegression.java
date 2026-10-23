@@ -29,23 +29,23 @@ public class CsvOverwriteUiRegression extends Project2UiRegression {
         Path run=Files.createTempDirectory(Path.of("target"),"csv-overwrite-");
         UiTheme.install();
         try (Services services=new Services(DaoFactory.derby(run.resolve("db")))) {
-            services.studentService().addStudent("CSV1","学生,甲","女","软件工程","测试班","测试学院","123","2024");
-            services.courseService().addCourse("C1","CSV课程","教师",3,CourseCategory.COMPULSORY,"测试学院","周一","2026-1");
+            services.studentService().addStudent("CSV1","Student,A","Female","Software Engineering","Test class","Test college","123","2024");
+            services.courseService().addCourse("C1","CSVCourse","Teacher",3,CourseCategory.COMPULSORY,"Test college","Monday","2026-1");
             services.enrollmentService().enroll("CSV1","C1","2026-1");
             services.gradeService().saveGrade("CSV1","C1","2026-1",88);
-            services.rewardPunishmentService().add("CSV1","奖学金","导出奖项","校级","100元","2025-2026","2026-01-01","测试");
-            services.classInfoService().add("测试班","班主任","辅导员","123");
+            services.rewardPunishmentService().add("CSV1","Scholarship","Export award","University level","100 CNY","2025-2026","2026-01-01","Test");
+            services.classInfoService().add("Test class","Homeroom teacher","Counselor","123");
             edt(()->{frame=new MainFrame(services);frame.setLocation(-15000,-15000);frame.setVisible(true);});
             idle();page(7);
 
             List<ExportCase> cases=List.of(
-                    new ExportCase("students",2,"导出学生",List.of("students_export.csv")),
-                    new ExportCase("courses",2,"导出课程",List.of("courses_export.csv")),
-                    new ExportCase("grades",2,"导出成绩",List.of("grades_export.csv")),
-                    new ExportCase("enrollments",2,"导出选课",List.of("enrollments_export.csv")),
-                    new ExportCase("transcript",1,"导出成绩单 CSV",List.of("成绩单_CSV1_学生_甲.csv")),
-                    new ExportCase("statistics",0,"导出统计报表 CSV",List.of("统计报表_按专业.csv")),
-                    new ExportCase("all",2,"导出全部数据（学生 / 课程 / 成绩 / 选课 / 奖惩 / 班级）",
+                    new ExportCase("students",2,"Export students",List.of("students_export.csv")),
+                    new ExportCase("courses",2,"Export courses",List.of("courses_export.csv")),
+                    new ExportCase("grades",2,"Export grades",List.of("grades_export.csv")),
+                    new ExportCase("enrollments",2,"Export enrollments",List.of("enrollments_export.csv")),
+                    new ExportCase("transcript",1,"Export transcript CSV",List.of("Transcript_CSV1_Student_A.csv")),
+                    new ExportCase("statistics",0,"Export statistics CSV",List.of("statistics_by_major.csv")),
+                    new ExportCase("all",2,"Export all data (students / courses / grades / enrollments / awards / classes)",
                             List.of("students_export.csv","courses_export.csv","grades_export.csv","enrollments_export.csv","rewards_export.csv","classes_export.csv")));
             for (ExportCase test:cases) checkCase(test,run.resolve(test.key()));
             check(services.studentService().getAll().size()==1 && services.gradeService().getAll().size()==1,"Exports changed database rows");
@@ -61,7 +61,7 @@ public class CsvOverwriteUiRegression extends Project2UiRegression {
     private static void checkCase(ExportCase test,Path directory) throws Exception {
         System.setProperty("sims.exports.dir",directory.toString());tab(test.tab());
         for(String name:test.names())check(Files.notExists(directory.resolve(name)),"Fixture is not empty");
-        button(panel("ReportPanel"),test.button());notice("导出成功");
+        exportButton(panel("ReportPanel"),test.button());notice("Export complete");
         Map<Path,byte[]> expected=new LinkedHashMap<>();
         for(String name:test.names()) {
             Path file=directory.resolve(name);byte[] bytes=Files.readAllBytes(file);
@@ -72,27 +72,27 @@ public class CsvOverwriteUiRegression extends Project2UiRegression {
         pass(test,"first export");
 
         Map<Path,byte[]> original=writeOriginals(expected.keySet());
-        button(panel("ReportPanel"),test.button());JDialog confirmation=dialog("覆盖导出");
+        exportButton(panel("ReportPanel"),test.button());JDialog confirmation=dialog("Confirm overwrite");
         checkListedTargets(confirmation,expected.keySet());assertContents(original);
         if(test.key().equals("students"))image(confirmation.getContentPane(),"single-confirmation");
         if(test.key().equals("all"))image(confirmation.getContentPane(),"all-confirmation");
-        confirm("覆盖导出",true);notice("导出成功");assertContents(expected);
+        confirm("Confirm overwrite",true);notice("Export complete");assertContents(expected);
         pass(test,"confirmed overwrite");
 
         original=writeOriginals(expected.keySet());
         Map<Path,FileTime> modified=new LinkedHashMap<>();
         for(Path file:original.keySet())modified.put(file,Files.getLastModifiedTime(file));
-        button(panel("ReportPanel"),test.button());dialog("覆盖导出");confirm("覆盖导出",false);
+        exportButton(panel("ReportPanel"),test.button());dialog("Confirm overwrite");confirm("Confirm overwrite",false);
         assertContents(original);
         for(var entry:modified.entrySet())check(Files.getLastModifiedTime(entry.getKey()).equals(entry.getValue()),"Cancel touched mtime: "+entry.getKey());
-        edt(()->{for(Window window:Window.getWindows())check(!(window instanceof JDialog d && d.isVisible() && "导出成功".equals(d.getTitle())),"Cancel showed success");});
+        edt(()->{for(Window window:Window.getWindows())check(!(window instanceof JDialog d && d.isVisible() && "Export complete".equals(d.getTitle())),"Cancel showed success");});
         pass(test,"cancel preserves bytes and mtime");
     }
 
     private static Map<Path,byte[]> writeOriginals(java.util.Set<Path> paths) throws Exception {
         Map<Path,byte[]> originals=new LinkedHashMap<>();
         for(Path file:paths) {
-            byte[] bytes=("Original file must survive cancellation: "+file.getFileName()+"\r\n保留原文件\u0000").getBytes(StandardCharsets.UTF_8);
+            byte[] bytes=("Original file must survive cancellation: "+file.getFileName()+"\r\nKeep the original file\u0000").getBytes(StandardCharsets.UTF_8);
             Files.write(file,bytes);Files.setLastModifiedTime(file,FileTime.fromMillis(1609459200000L));originals.put(file,bytes);
         }
         return originals;

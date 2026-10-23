@@ -10,18 +10,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * 学生管理服务：基础信息维护、新增、修改、按学号删除（记录删除原因）。
- * 提供「学院 / 专业 / 班级」级联下拉所需的选项与分组筛选。
- */
+
 public class StudentService {
 
     private final DaoFactory factory;
     private final StudentDao studentDao;
     private final DeleteLogDao deleteLogDao;
-    private final GradeService gradeService;         // 级联删除成绩
-    private final EnrollmentService enrollmentService; // 级联删除选课记录
-    private final RewardPunishmentService rewardPunishmentService; // 级联删除奖惩记录
+    private final GradeService gradeService;
+    private final EnrollmentService enrollmentService;
+    private final RewardPunishmentService rewardPunishmentService;
 
     public StudentService(DaoFactory factory, GradeService gradeService,
                           EnrollmentService enrollmentService, RewardPunishmentService rewardPunishmentService) {
@@ -33,19 +30,19 @@ public class StudentService {
         this.rewardPunishmentService = rewardPunishmentService;
     }
 
-    /** 全部学生（按学号排序） */
+
     public List<Student> getAll() {
         return studentDao.findAll().stream()
                 .sorted((a, b) -> a.getId().compareTo(b.getId()))
                 .collect(Collectors.toList());
     }
 
-    /** 按姓名/学号关键字搜索（GUI 兼容保留） */
+
     public List<Student> search(String keyword) {
         return studentDao.search(keyword);
     }
 
-    /** 多字段筛选（GUI 兼容保留） */
+
     public List<Student> filter(String keyword, String gender, String major,
                                 String className, String college, String enrollYear) {
         return getAll().stream()
@@ -62,9 +59,9 @@ public class StudentService {
         return studentDao.findById(id);
     }
 
-    // ============ 级联下拉选项（学院 → 专业 → 班级） ============
 
-    /** 全部学院（去重、按名称排序） */
+
+
     public List<String> allColleges() {
         return getAll().stream()
                 .map(Student::getCollege)
@@ -72,7 +69,7 @@ public class StudentService {
                 .distinct().sorted().collect(Collectors.toList());
     }
 
-    /** 某学院（为空表示全部）下的专业 */
+
     public List<String> allMajors(String college) {
         return getAll().stream()
                 .filter(s -> equalsFilter(college, s.getCollege()))
@@ -81,7 +78,7 @@ public class StudentService {
                 .distinct().sorted().collect(Collectors.toList());
     }
 
-    /** 某学院 + 专业下的班级 */
+
     public List<String> allClasses(String college, String major) {
         return getAll().stream()
                 .filter(s -> equalsFilter(college, s.getCollege()))
@@ -91,7 +88,7 @@ public class StudentService {
                 .distinct().sorted().collect(Collectors.toList());
     }
 
-    /** 按学院/专业/班级分组筛选学生（空条件表示不过滤） */
+
     public List<Student> filterByGroup(String college, String major, String className) {
         return getAll().stream()
                 .filter(s -> equalsFilter(college, s.getCollege()))
@@ -100,30 +97,30 @@ public class StudentService {
                 .collect(Collectors.toList());
     }
 
-    // ============ 增加 / 修改 ============
 
-    /** 增加学生（旧签名，GUI/测试兼容，新字段默认空） */
+
+
     public Student addStudent(String id, String name, String gender, String major,
                               String className, String college, String phone, String enrollYear) {
         return addStudent(id, name, gender, "", "", "", major, className, college, phone, enrollYear, "");
     }
 
-    /** 增加学生（完整签名，CUI 使用） */
+
     public Student addStudent(String id, String name, String gender, String ethnicity,
                               String politicalStatus, String birthDate, String major,
                               String className, String college, String phone,
                               String enrollYear, String enrollmentStatus) {
         return factory.transaction(() -> {
         if (id == null || id.trim().isEmpty()) {
-            throw new IllegalArgumentException("学号不能为空");
+            throw new IllegalArgumentException("Student ID is required");
         }
         validateFields(id,name,gender,ethnicity,politicalStatus,birthDate,major,className,college,phone,enrollYear,enrollmentStatus);
         ProfileRules.student(birthDate,enrollYear);
         if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("姓名不能为空");
+            throw new IllegalArgumentException("Name is required");
         }
         if (studentDao.findById(id.trim()).isPresent()) {
-            throw new IllegalArgumentException("学号 " + id.trim() + " 已存在，不能重复添加");
+            throw new IllegalArgumentException("Student ID " + id.trim() + " already exists; duplicate not allowed");
         }
         Student s = new Student(id.trim(), name.trim(), nullToEmpty(gender), nullToEmpty(ethnicity),
                 nullToEmpty(politicalStatus), nullToEmpty(birthDate), nullToEmpty(major),
@@ -131,29 +128,29 @@ public class StudentService {
                 nullToEmpty(enrollYear), nullToEmpty(enrollmentStatus));
         studentDao.save(s);
         return s;
-    
+
         });
     }
 
-    /** 修改学生（旧签名，GUI 兼容，新字段置空） */
+
     public Student updateStudent(String id, String name, String gender, String major,
                                  String className, String college, String phone, String enrollYear) {
-        Student old=findById(id).orElseThrow(() -> new IllegalArgumentException("学生不存在"));
+        Student old=findById(id).orElseThrow(() -> new IllegalArgumentException("Student does not exist"));
         return updateStudent(id,name,gender,old.getEthnicity(),old.getPoliticalStatus(),old.getBirthDate(),major,className,college,phone,enrollYear,old.getEnrollmentStatus());
     }
 
-    /** 修改学生（完整签名，CUI 使用；学号为主键不可修改） */
+
     public Student updateStudent(String id, String name, String gender, String ethnicity,
                                  String politicalStatus, String birthDate, String major,
                                  String className, String college, String phone,
                                  String enrollYear, String enrollmentStatus) {
         return factory.transaction(() -> {
         Student existing = studentDao.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("学号 " + id + " 不存在，无法修改"));
+                .orElseThrow(() -> new IllegalArgumentException("Student ID " + id + " does not exist; cannot edit"));
         validateFields(id,name,gender,ethnicity,politicalStatus,birthDate,major,className,college,phone,enrollYear,enrollmentStatus);
         ProfileRules.student(birthDate,enrollYear);
         if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("姓名不能为空");
+            throw new IllegalArgumentException("Name is required");
         }
         existing.setName(name.trim());
         existing.setGender(nullToEmpty(gender));
@@ -168,34 +165,34 @@ public class StudentService {
         existing.setEnrollmentStatus(nullToEmpty(enrollmentStatus));
         studentDao.update(existing);
         return existing;
-    
+
         });
     }
 
-    /** 删除学生信息：必须提供删除原因，并级联删除成绩/选课/奖惩记录。 */
+
     public void deleteStudent(String id, String reason) {
         factory.transaction(() -> {
         Student student = studentDao.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("学号 " + id + " 不存在，无法删除"));
+                .orElseThrow(() -> new IllegalArgumentException("Student ID " + id + " does not exist; cannot delete"));
         if (reason == null || reason.trim().isEmpty() || reason.trim().length()>2048) {
-            throw new IllegalArgumentException("删除学生必须填写删除原因（判定）");
+            throw new IllegalArgumentException("A reason is required when deleting a student");
         }
         gradeService.deleteByStudent(id);
         enrollmentService.deleteByStudent(id);
         rewardPunishmentService.deleteByStudent(id);
         studentDao.delete(id);
         deleteLogDao.add(new DeleteRecord(student.getId(), student.getName(), reason.trim()));
-    
+
         return null;
         });
     }
 
-    /** 查看删除记录（审计） */
+
     public List<DeleteRecord> getDeleteLog() {
         return deleteLogDao.findAll();
     }
 
-    // ============ 工具 ============
+
 
     private static boolean equalsFilter(String filter, String value) {
         return filter == null || filter.isEmpty() || filter.equals(value);
@@ -222,6 +219,6 @@ public class StudentService {
     }
     static void validateFields(String... fields) {
         for (String value:fields) if (value!=null && value.trim().length()>120)
-            throw new IllegalArgumentException("每个字段最多120个字符");
+            throw new IllegalArgumentException("Each field must have at most 120 characters");
     }
 }

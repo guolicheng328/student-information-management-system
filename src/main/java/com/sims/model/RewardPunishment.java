@@ -1,24 +1,21 @@
 package com.sims.model;
 
-/**
- * 奖惩记录：记录学生受到的处分、获得的奖学金、竞赛获奖等情况。
- * 通过 type 字段区分三类：处分 / 奖学金 / 竞赛获奖。
- */
+
 public class RewardPunishment {
 
-    public static final String TYPE_PUNISHMENT = "处分";
-    public static final String TYPE_SCHOLARSHIP = "奖学金";
-    public static final String TYPE_COMPETITION = "竞赛获奖";
+    public static final String TYPE_PUNISHMENT = "Disciplinary action";
+    public static final String TYPE_SCHOLARSHIP = "Scholarship";
+    public static final String TYPE_COMPETITION = "Competition award";
 
-    private String id;            // 记录编号（主键）
-    private String studentId;     // 学号
-    private String type;          // 类型：处分 / 奖学金 / 竞赛获奖
-    private String title;         // 名称 / 奖项（如"警告""国家励志奖学金""ACM 省一等奖"）
-    private String level;         // 等级（如"校级""一等奖"，可空）
-    private String amount;        // 金额或学分（如"5000元""2学分"，可空）
-    private String academicYear;  // 学年（如 2024-2025）
-    private String date;          // 日期
-    private String note;          // 事由 / 备注
+    private String id;
+    private String studentId;
+    private String type;
+    private String title;
+    private String level;
+    private String amount;
+    private String academicYear;
+    private String date;
+    private String note;
 
     public RewardPunishment() {
     }

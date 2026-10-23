@@ -8,9 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 基于文件（CSV）的奖惩记录 DAO 实现。
- */
+
 public class FileRewardPunishmentDao extends AbstractFileDao<RewardPunishment> implements RewardPunishmentDao {
 
     @Override
@@ -20,7 +18,7 @@ public class FileRewardPunishmentDao extends AbstractFileDao<RewardPunishment> i
 
     @Override
     protected String header() {
-        return "编号|学号|类型|名称/奖项|等级|金额/学分|学年|日期|事由/备注";
+        return "ID|Student ID|Type|Award / action|Level|Amount / credits|Academic year|Date|Reason / notes";
     }
 
     @Override

@@ -18,10 +18,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-/**
- * 业务逻辑单元测试：学生 / 成绩 / 选课学分统计。
- * 通过 sims.data.dir 重定向数据目录，保证测试相互隔离、不污染运行数据。
- */
+
 public class ServiceTest {
 
     private String tempDir;
@@ -51,24 +48,24 @@ public class ServiceTest {
         f.delete();
     }
 
-    // ---------- 学生管理 ----------
+
 
     @Test
     public void addStudentThenDuplicateIdRejected() {
         Services s = Services.get();
-        s.studentService().addStudent("2023010101", "张伟", "男", "计算机科学与技术", "计科2301", "信息工程学院", "13800000001", "2023");
+        s.studentService().addStudent("2023010101", "Zhang Wei", "Male", "Computer Science and Technology", "CS2301", "College of Information Engineering", "13800000001", "2023");
         assertEquals(1, s.studentService().getAll().size());
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> s.studentService().addStudent("2023010101", "李娜", "女", "软件工程", "软工2301", "信息工程学院", "13800000002", "2023"));
-        assertTrue(ex.getMessage().contains("已存在"));
+                () -> s.studentService().addStudent("2023010101", "Li Na", "Female", "Software Engineering", "SE2301", "College of Information Engineering", "13800000002", "2023"));
+        assertTrue(ex.getMessage().contains("already exists"));
         assertEquals(1, s.studentService().getAll().size());
     }
 
     @Test
     public void deleteStudentRequiresReason() {
         Services s = Services.get();
-        s.studentService().addStudent("2023010101", "张伟", "男", "计算机科学与技术", "计科2301", "信息工程学院", "13800000001", "2023");
+        s.studentService().addStudent("2023010101", "Zhang Wei", "Male", "Computer Science and Technology", "CS2301", "College of Information Engineering", "13800000001", "2023");
         assertThrows(IllegalArgumentException.class,
                 () -> s.studentService().deleteStudent("2023010101", "  "));
         assertEquals(1, s.studentService().getAll().size());
@@ -77,36 +74,36 @@ public class ServiceTest {
     @Test
     public void deleteStudentCascadesGradesAndEnrollments() {
         Services s = Services.get();
-        s.studentService().addStudent("2023010101", "张伟", "男", "计算机科学与技术", "计科2301", "信息工程学院", "13800000001", "2023");
-        s.courseService().addCourse("C001", "高等数学A", "张建国", 5.0, CourseCategory.COMPULSORY, "理学院", "周一 1-2节", "2024-2025-1");
+        s.studentService().addStudent("2023010101", "Zhang Wei", "Male", "Computer Science and Technology", "CS2301", "College of Information Engineering", "13800000001", "2023");
+        s.courseService().addCourse("C001", "Advanced Mathematics A", "Zhang Jianguo", 5.0, CourseCategory.COMPULSORY, "College of Science", "Monday periods 1–2", "2024-2025-1");
         s.enrollmentService().enroll("2023010101", "C001", "2024-2025-1");
         s.gradeService().saveGrade("2023010101", "C001", "2024-2025-1", 88);
 
-        s.studentService().deleteStudent("2023010101", "转学");
+        s.studentService().deleteStudent("2023010101", "Transfer");
 
         assertEquals(0, s.studentService().getAll().size());
         assertEquals(0, s.gradeService().getByStudent("2023010101").size());
         assertEquals(0, s.enrollmentService().getByStudent("2023010101").size());
         assertEquals(1, s.studentService().getDeleteLog().size());
-        assertEquals("转学", s.studentService().getDeleteLog().get(0).getReason());
+        assertEquals("Transfer", s.studentService().getDeleteLog().get(0).getReason());
     }
 
-    // ---------- 成绩管理 ----------
+
 
     @Test
     public void saveGradeValidatesAndUpserts() {
         Services s = Services.get();
-        s.studentService().addStudent("2023010101", "张伟", "男", "计算机科学与技术", "计科2301", "信息工程学院", "13800000001", "2023");
-        s.courseService().addCourse("C001", "高等数学A", "张建国", 5.0, CourseCategory.COMPULSORY, "理学院", "周一 1-2节", "2024-2025-1");
+        s.studentService().addStudent("2023010101", "Zhang Wei", "Male", "Computer Science and Technology", "CS2301", "College of Information Engineering", "13800000001", "2023");
+        s.courseService().addCourse("C001", "Advanced Mathematics A", "Zhang Jianguo", 5.0, CourseCategory.COMPULSORY, "College of Science", "Monday periods 1–2", "2024-2025-1");
 
-        // 越界成绩被拒绝
+
         assertThrows(IllegalArgumentException.class,
                 () -> s.gradeService().saveGrade("2023010101", "C001", "2024-2025-1", 120));
         assertEquals(0, s.gradeService().getByStudent("2023010101").size());
 
-        // 录入
+
         s.gradeService().saveGrade("2023010101", "C001", "2024-2025-1", 88);
-        // 重复录入即覆盖更新
+
         s.gradeService().saveGrade("2023010101", "C001", "2024-2025-1", 95);
         Grade g = s.gradeService().getByStudent("2023010101").get(0);
         assertEquals(95.0, g.getScore(), 1e-9);
@@ -116,11 +113,11 @@ public class ServiceTest {
     @Test
     public void gpaIsCreditWeighted() {
         Services s = Services.get();
-        s.studentService().addStudent("2023010101", "张伟", "男", "计算机科学与技术", "计科2301", "信息工程学院", "13800000001", "2023");
-        s.courseService().addCourse("C001", "高等数学A", "张建国", 5.0, CourseCategory.COMPULSORY, "理学院", "周一 1-2节", "2024-2025-1");
-        s.courseService().addCourse("C002", "大学英语(一)", "李慧敏", 4.0, CourseCategory.COMPULSORY, "外国语学院", "周三 3-4节", "2024-2025-1");
+        s.studentService().addStudent("2023010101", "Zhang Wei", "Male", "Computer Science and Technology", "CS2301", "College of Information Engineering", "13800000001", "2023");
+        s.courseService().addCourse("C001", "Advanced Mathematics A", "Zhang Jianguo", 5.0, CourseCategory.COMPULSORY, "College of Science", "Monday periods 1–2", "2024-2025-1");
+        s.courseService().addCourse("C002", "College English I", "Li Huimin", 4.0, CourseCategory.COMPULSORY, "School of Foreign Languages", "Wednesday periods 3–4", "2024-2025-1");
 
-        // 高数 100 分（绩点 5.0 × 5 学分）+ 英语 60 分（绩点 1.0 × 4 学分）
+
         s.gradeService().saveGrade("2023010101", "C001", "2024-2025-1", 100);
         s.gradeService().saveGrade("2023010101", "C002", "2024-2025-1", 60);
         double expectedGpa = (5.0 * 5 + 1.0 * 4) / 9.0;
@@ -130,9 +127,9 @@ public class ServiceTest {
     @Test
     public void semesterAverageAndImprovementComputed() {
         Services s = Services.get();
-        s.studentService().addStudent("2023010101", "张伟", "男", "计算机科学与技术", "计科2301", "信息工程学院", "13800000001", "2023");
-        s.courseService().addCourse("C001", "高等数学A", "张建国", 5.0, CourseCategory.COMPULSORY, "理学院", "周一 1-2节", "2024-2025-1");
-        s.courseService().addCourse("C006", "数据结构", "王晨", 3.5, CourseCategory.COMPULSORY, "信息工程学院", "周三 1-2节", "2024-2025-2");
+        s.studentService().addStudent("2023010101", "Zhang Wei", "Male", "Computer Science and Technology", "CS2301", "College of Information Engineering", "13800000001", "2023");
+        s.courseService().addCourse("C001", "Advanced Mathematics A", "Zhang Jianguo", 5.0, CourseCategory.COMPULSORY, "College of Science", "Monday periods 1–2", "2024-2025-1");
+        s.courseService().addCourse("C006", "Data Structures", "Wang Chen", 3.5, CourseCategory.COMPULSORY, "College of Information Engineering", "Wednesday periods 1–2", "2024-2025-2");
 
         s.gradeService().saveGrade("2023010101", "C001", "2024-2025-1", 70);
         s.gradeService().saveGrade("2023010101", "C006", "2024-2025-2", 90);
@@ -142,16 +139,16 @@ public class ServiceTest {
         assertEquals(20.0, s.gradeService().overallImprovement("2023010101"), 1e-9);
     }
 
-    // ---------- 学生课程 / 学分统计 ----------
+
 
     @Test
     public void creditStatsSplitsByCategoryAndStatus() {
         Services s = Services.get();
-        s.studentService().addStudent("2023010101", "张伟", "男", "计算机科学与技术", "计科2301", "信息工程学院", "13800000001", "2023");
-        s.courseService().addCourse("C001", "高等数学A", "张建国", 5.0, CourseCategory.COMPULSORY, "理学院", "周一 1-2节", "2024-2025-1");
-        s.courseService().addCourse("C007", "经济学原理", "周丽", 2.0, CourseCategory.ELECTIVE, "经济与管理学院", "周五 3-4节", "2024-2025-2");
+        s.studentService().addStudent("2023010101", "Zhang Wei", "Male", "Computer Science and Technology", "CS2301", "College of Information Engineering", "13800000001", "2023");
+        s.courseService().addCourse("C001", "Advanced Mathematics A", "Zhang Jianguo", 5.0, CourseCategory.COMPULSORY, "College of Science", "Monday periods 1–2", "2024-2025-1");
+        s.courseService().addCourse("C007", "Principles of Economics", "Zhou Li", 2.0, CourseCategory.ELECTIVE, "College of Economics and Management", "Friday periods 3–4", "2024-2025-2");
 
-        // 必修已修 5 学分；选修登记但未修 2 学分
+
         s.enrollmentService().enroll("2023010101", "C001", "2024-2025-1");
         s.enrollmentService().setCompleted("2023010101", "C001", "2024-2025-1", true);
         s.enrollmentService().enroll("2023010101", "C007", "2024-2025-2");
@@ -164,7 +161,7 @@ public class ServiceTest {
         assertEquals(7.0, stats.planTotal(), 1e-9);
         assertEquals(5.0 / 7.0, stats.completionRate(), 1e-9);
 
-        // 文件持久化：重新读取仍一致
+
         Enrollment e = s.enrollmentService().getByStudent("2023010101").stream()
                 .filter(x -> x.getCourseId().equals("C001")).findFirst().orElse(null);
         assertTrue(e != null && e.isCompleted());

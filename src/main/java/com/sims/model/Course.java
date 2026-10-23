@@ -1,18 +1,16 @@
 package com.sims.model;
 
-/**
- * 课程实体：课程名称、授课老师、学分、上课日期、课程类别、授课学院、开课学期。
- */
+
 public class Course {
 
-    private String courseId;      // 课程编号
-    private String courseName;    // 课程名称
-    private String teacher;       // 授课老师
-    private double credit;        // 学分
-    private CourseCategory category; // 课程类别（必修课/选修课）
-    private String college;       // 授课学院
-    private String schedule;      // 上课日期/节次，如 "周一 1-2节"
-    private String semester;      // 开课学期，如 "2025-2026-1"
+    private String courseId;
+    private String courseName;
+    private String teacher;
+    private double credit;
+    private CourseCategory category;
+    private String college;
+    private String schedule;
+    private String semester;
 
     public Course() {
     }

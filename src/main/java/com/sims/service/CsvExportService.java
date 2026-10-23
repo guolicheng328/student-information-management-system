@@ -29,7 +29,7 @@ public final class CsvExportService {
             replace(temporary,target);
             temporary=null;
         } catch (IOException ex) {
-            throw new IllegalStateException("无法导出文件："+ex.getMessage(),ex);
+            throw new IllegalStateException("Could not export file: "+ex.getMessage(),ex);
         } finally {
             if (temporary!=null) try { Files.deleteIfExists(temporary); }
             catch (IOException ignored) { temporary.toFile().deleteOnExit(); }
@@ -39,7 +39,7 @@ public final class CsvExportService {
     private static void validateTarget(Path target) {
         Path data=com.sims.util.DataDir.dataDir().toPath().toAbsolutePath().normalize();
         Path db=Path.of(System.getProperty("sims.db",data.resolve("derby-project2").toString())).toAbsolutePath().normalize();
-        if (target.startsWith(data) || target.startsWith(db)) throw new IllegalArgumentException("请选择数据目录以外的导出位置");
+        if (target.startsWith(data) || target.startsWith(db)) throw new IllegalArgumentException("Choose an export location outside the data directory");
     }
 
     static void replace(Path source,Path target) throws IOException {
@@ -51,7 +51,7 @@ public final class CsvExportService {
 
     static final class BatchRollbackException extends IOException {
         BatchRollbackException(Path backups,Throwable cause) {
-            super("批量导出回退未完成，请检查原文件及备份目录："+backups,cause);
+            super("Batch export rollback was incomplete; check the original files and backup directory: "+backups,cause);
         }
     }
 
@@ -61,7 +61,7 @@ public final class CsvExportService {
 
     /** All files are staged and backed up before any destination is replaced. */
     static void publishBatch(List<Path> staged,List<Path> targets,FileMove mover) throws IOException {
-        if (staged.isEmpty() || staged.size()!=targets.size()) throw new IllegalArgumentException("批量导出文件不匹配");
+        if (staged.isEmpty() || staged.size()!=targets.size()) throw new IllegalArgumentException("Batch export file mismatch");
         Path stagingDir=staged.get(0).getParent();
         List<Path> backups=new ArrayList<>();
         List<Boolean> existed=new ArrayList<>();
@@ -70,10 +70,10 @@ public final class CsvExportService {
             for (int i=0;i<targets.size();i++) {
                 Path target=targets.get(i).toAbsolutePath().normalize();
                 validateTarget(target);
-                if (!Files.isRegularFile(staged.get(i))) throw new IOException("待导出文件不存在："+staged.get(i));
+                if (!Files.isRegularFile(staged.get(i))) throw new IOException("Export source does not exist: "+staged.get(i));
                 boolean present=Files.exists(target,LinkOption.NOFOLLOW_LINKS);
                 if (present && !Files.isRegularFile(target,LinkOption.NOFOLLOW_LINKS))
-                    throw new IOException("导出目标不是普通文件："+target);
+                    throw new IOException("Export destination is not a regular file: "+target);
                 existed.add(present);
                 if (present) {
                     Path backup=Files.createTempFile(stagingDir,".sims-backup-",".tmp");

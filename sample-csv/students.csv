@@ -1,91 +1,91 @@
-学号|姓名|性别|专业|班级|学院|联系方式|入学年份|民族|政治面貌|出生日期|学籍状态
-2024010101|王俊杰|男|计算机科学与技术|计科2401|信息工程学院|13910000001|2024|汉族|共青团员|2005-04-06|在读
-2024010102|李晨曦|女|计算机科学与技术|计科2401|信息工程学院|13910000002|2024|汉族|群众|2006-11-19|在读
-2024010103|张子睿|男|计算机科学与技术|计科2401|信息工程学院|13910000003|2024|汉族|共青团员|2005-06-04|在读
-2024010104|刘佳琪|女|计算机科学与技术|计科2401|信息工程学院|13910000004|2024|回族|共青团员|2006-01-17|在读
-2024010105|陈若楠|女|计算机科学与技术|计科2401|信息工程学院|13910000005|2024|汉族|共青团员|2005-08-02|在读
-2024010106|杨雨薇|女|计算机科学与技术|计科2401|信息工程学院|13910000006|2024|汉族|群众|2006-03-15|在读
-2024010107|黄俊熙|男|计算机科学与技术|计科2401|信息工程学院|13910000007|2024|汉族|共青团员|2005-10-28|在读
-2024010108|赵梦洁|女|计算机科学与技术|计科2401|信息工程学院|13910000008|2024|汉族|中共党员|2006-05-13|在读
-2024010109|吴语嫣|女|计算机科学与技术|计科2401|信息工程学院|13910000009|2024|汉族|共青团员|2005-12-26|在读
-2024010110|周心怡|女|计算机科学与技术|计科2401|信息工程学院|13910000010|2024|汉族|群众|2006-07-11|在读
-2024010201|徐嘉懿|女|计算机科学与技术|计科2402|信息工程学院|13910000011|2024|满族|共青团员|2005-02-24|在读
-2024010202|孙俊杰|男|计算机科学与技术|计科2402|信息工程学院|13910000012|2024|汉族|共青团员|2006-09-09|在读
-2024010203|马晨曦|女|计算机科学与技术|计科2402|信息工程学院|13910000013|2024|汉族|共青团员|2005-04-22|在读
-2024010204|朱子睿|男|计算机科学与技术|计科2402|信息工程学院|13910000014|2024|汉族|群众|2006-11-07|在读
-2024010205|胡佳琪|女|计算机科学与技术|计科2402|信息工程学院|13910000015|2024|汉族|共青团员|2005-06-20|在读
-2024010206|郭若楠|女|计算机科学与技术|计科2402|信息工程学院|13910000016|2024|汉族|共青团员|2006-01-05|在读
-2024010207|何雨薇|女|计算机科学与技术|计科2402|信息工程学院|13910000017|2024|汉族|共青团员|2005-08-18|在读
-2024010208|高俊熙|男|计算机科学与技术|计科2402|信息工程学院|13910000018|2024|苗族|群众|2006-03-03|在读
-2024010209|林梦洁|女|计算机科学与技术|计科2402|信息工程学院|13910000019|2024|汉族|共青团员|2005-10-16|在读
-2024010210|罗语嫣|女|计算机科学与技术|计科2402|信息工程学院|13910000020|2024|汉族|共青团员|2006-05-01|在读
-2024010301|郑心怡|女|计算机科学与技术|计科2403|信息工程学院|13910000021|2024|汉族|共青团员|2005-12-14|在读
-2024010302|梁嘉懿|女|计算机科学与技术|计科2403|信息工程学院|13910000022|2024|汉族|群众|2006-07-27|在读
-2024010303|谢俊杰|男|计算机科学与技术|计科2403|信息工程学院|13910000023|2024|汉族|中共党员|2005-02-12|在读
-2024010304|宋晨曦|女|计算机科学与技术|计科2403|信息工程学院|13910000024|2024|汉族|共青团员|2006-09-25|在读
-2024010305|唐子睿|男|计算机科学与技术|计科2403|信息工程学院|13910000025|2024|壮族|共青团员|2005-04-10|在读
-2024010306|许佳琪|女|计算机科学与技术|计科2403|信息工程学院|13910000026|2024|汉族|群众|2006-11-23|在读
-2024010307|韩若楠|女|计算机科学与技术|计科2403|信息工程学院|13910000027|2024|汉族|共青团员|2005-06-08|在读
-2024010308|冯雨薇|女|计算机科学与技术|计科2403|信息工程学院|13910000028|2024|汉族|共青团员|2006-01-21|在读
-2024010309|邓俊熙|男|计算机科学与技术|计科2403|信息工程学院|13910000029|2024|汉族|共青团员|2005-08-06|在读
-2024010310|曹梦洁|女|计算机科学与技术|计科2403|信息工程学院|13910000030|2024|汉族|群众|2006-03-19|休学
-2024010401|彭语嫣|女|软件工程|软工2401|信息工程学院|13910000031|2024|汉族|共青团员|2005-10-04|在读
-2024010402|肖心怡|女|软件工程|软工2401|信息工程学院|13910000032|2024|土家族|共青团员|2006-05-17|在读
-2024010403|蒋嘉懿|女|软件工程|软工2401|信息工程学院|13910000033|2024|汉族|共青团员|2005-12-02|在读
-2024010404|傅俊杰|男|软件工程|软工2401|信息工程学院|13910000034|2024|汉族|群众|2006-07-15|在读
-2024010405|沈晨曦|女|软件工程|软工2401|信息工程学院|13910000035|2024|汉族|共青团员|2005-02-28|在读
-2024010406|曾子睿|男|软件工程|软工2401|信息工程学院|13910000036|2024|汉族|共青团员|2006-09-13|在读
-2024010407|魏佳琪|女|软件工程|软工2401|信息工程学院|13910000037|2024|汉族|共青团员|2005-04-26|在读
-2024010408|苏若楠|女|软件工程|软工2401|信息工程学院|13910000038|2024|汉族|中共党员|2006-11-11|在读
-2024010409|卢雨薇|女|软件工程|软工2401|信息工程学院|13910000039|2024|蒙古族|共青团员|2005-06-24|在读
-2024010410|潘俊熙|男|软件工程|软工2401|信息工程学院|13910000040|2024|汉族|共青团员|2006-01-09|在读
-2024010501|董梦洁|女|软件工程|软工2402|信息工程学院|13910000041|2024|汉族|共青团员|2005-08-22|在读
-2024010502|田语嫣|女|软件工程|软工2402|信息工程学院|13910000042|2024|汉族|群众|2006-03-07|在读
-2024010503|叶心怡|女|软件工程|软工2402|信息工程学院|13910000043|2024|汉族|共青团员|2005-10-20|在读
-2024010504|于嘉懿|女|软件工程|软工2402|信息工程学院|13910000044|2024|汉族|共青团员|2006-05-05|在读
-2024010505|石俊杰|男|软件工程|软工2402|信息工程学院|13910000045|2024|汉族|共青团员|2005-12-18|在读
-2024010506|谭晨曦|女|软件工程|软工2402|信息工程学院|13910000046|2024|彝族|群众|2006-07-03|在读
-2024010507|龚子睿|男|软件工程|软工2402|信息工程学院|13910000047|2024|汉族|共青团员|2005-02-16|在读
-2024010508|程佳琪|女|软件工程|软工2402|信息工程学院|13910000048|2024|汉族|共青团员|2006-09-01|在读
-2024010509|熊若楠|女|软件工程|软工2402|信息工程学院|13910000049|2024|汉族|共青团员|2005-04-14|在读
-2024010510|白雨薇|女|软件工程|软工2402|信息工程学院|13910000050|2024|汉族|群众|2006-11-27|在读
-2024010601|崔俊熙|男|软件工程|软工2403|信息工程学院|13910000051|2024|汉族|共青团员|2005-06-12|在读
-2024010602|康梦洁|女|软件工程|软工2403|信息工程学院|13910000052|2024|汉族|共青团员|2006-01-25|在读
-2024010603|邱语嫣|女|软件工程|软工2403|信息工程学院|13910000053|2024|白族|中共党员|2005-08-10|在读
-2024010604|秦心怡|女|软件工程|软工2403|信息工程学院|13910000054|2024|汉族|群众|2006-03-23|在读
-2024010605|江嘉懿|女|软件工程|软工2403|信息工程学院|13910000055|2024|汉族|共青团员|2005-10-08|在读
-2024010606|史俊杰|男|软件工程|软工2403|信息工程学院|13910000056|2024|汉族|共青团员|2006-05-21|在读
-2024010607|顾晨曦|女|软件工程|软工2403|信息工程学院|13910000057|2024|汉族|共青团员|2005-12-06|在读
-2024010608|侯子睿|男|软件工程|软工2403|信息工程学院|13910000058|2024|汉族|群众|2006-07-19|在读
-2024010609|邵佳琪|女|软件工程|软工2403|信息工程学院|13910000059|2024|汉族|共青团员|2005-02-04|在读
-2024010610|孟若楠|女|软件工程|软工2403|信息工程学院|13910000060|2024|回族|共青团员|2006-09-17|休学
-2024010701|龙雨薇|女|数据科学与大数据技术|数据2401|信息工程学院|13910000061|2024|汉族|共青团员|2005-04-02|在读
-2024010702|万俊熙|男|数据科学与大数据技术|数据2401|信息工程学院|13910000062|2024|汉族|群众|2006-11-15|在读
-2024010703|段梦洁|女|数据科学与大数据技术|数据2401|信息工程学院|13910000063|2024|汉族|共青团员|2005-06-28|在读
-2024010704|雷语嫣|女|数据科学与大数据技术|数据2401|信息工程学院|13910000064|2024|汉族|共青团员|2006-01-13|在读
-2024010705|钱心怡|女|数据科学与大数据技术|数据2401|信息工程学院|13910000065|2024|汉族|共青团员|2005-08-26|在读
-2024010706|汤嘉懿|女|数据科学与大数据技术|数据2401|信息工程学院|13910000066|2024|汉族|群众|2006-03-11|在读
-2024010707|尹俊杰|男|数据科学与大数据技术|数据2401|信息工程学院|13910000067|2024|满族|共青团员|2005-10-24|在读
-2024010708|黎晨曦|女|数据科学与大数据技术|数据2401|信息工程学院|13910000068|2024|汉族|中共党员|2006-05-09|在读
-2024010709|易子睿|男|数据科学与大数据技术|数据2401|信息工程学院|13910000069|2024|汉族|共青团员|2005-12-22|在读
-2024010710|常佳琪|女|数据科学与大数据技术|数据2401|信息工程学院|13910000070|2024|汉族|群众|2006-07-07|在读
-2024010801|武若楠|女|数据科学与大数据技术|数据2402|信息工程学院|13910000071|2024|汉族|共青团员|2005-02-20|在读
-2024010802|乔雨薇|女|数据科学与大数据技术|数据2402|信息工程学院|13910000072|2024|汉族|共青团员|2006-09-05|在读
-2024010803|贺俊熙|男|数据科学与大数据技术|数据2402|信息工程学院|13910000073|2024|汉族|共青团员|2005-04-18|在读
-2024010804|赖梦洁|女|数据科学与大数据技术|数据2402|信息工程学院|13910000074|2024|苗族|群众|2006-11-03|在读
-2024010805|文语嫣|女|数据科学与大数据技术|数据2402|信息工程学院|13910000075|2024|汉族|共青团员|2005-06-16|在读
-2024010806|蔡心怡|女|数据科学与大数据技术|数据2402|信息工程学院|13910000076|2024|汉族|共青团员|2006-01-01|在读
-2024010807|余嘉懿|女|数据科学与大数据技术|数据2402|信息工程学院|13910000077|2024|汉族|共青团员|2005-08-14|在读
-2024010808|杜俊杰|男|数据科学与大数据技术|数据2402|信息工程学院|13910000078|2024|汉族|群众|2006-03-27|在读
-2024010809|范晨曦|女|数据科学与大数据技术|数据2402|信息工程学院|13910000079|2024|汉族|共青团员|2005-10-12|在读
-2024010810|方子睿|男|数据科学与大数据技术|数据2402|信息工程学院|13910000080|2024|汉族|共青团员|2006-05-25|在读
-2024010901|金佳琪|女|数据科学与大数据技术|数据2403|信息工程学院|13910000081|2024|壮族|共青团员|2005-12-10|在读
-2024010902|任若楠|女|数据科学与大数据技术|数据2403|信息工程学院|13910000082|2024|汉族|群众|2006-07-23|在读
-2024010903|姜雨薇|女|数据科学与大数据技术|数据2403|信息工程学院|13910000083|2024|汉族|中共党员|2005-02-08|在读
-2024010904|袁俊熙|男|数据科学与大数据技术|数据2403|信息工程学院|13910000084|2024|汉族|共青团员|2006-09-21|在读
-2024010905|钟梦洁|女|数据科学与大数据技术|数据2403|信息工程学院|13910000085|2024|汉族|共青团员|2005-04-06|在读
-2024010906|汪语嫣|女|数据科学与大数据技术|数据2403|信息工程学院|13910000086|2024|汉族|群众|2006-11-19|在读
-2024010907|廖心怡|女|数据科学与大数据技术|数据2403|信息工程学院|13910000087|2024|汉族|共青团员|2005-06-04|在读
-2024010908|薛嘉懿|女|数据科学与大数据技术|数据2403|信息工程学院|13910000088|2024|土家族|共青团员|2006-01-17|在读
-2024010909|贾俊杰|男|数据科学与大数据技术|数据2403|信息工程学院|13910000089|2024|汉族|共青团员|2005-08-02|在读
-2024010910|夏晨曦|女|数据科学与大数据技术|数据2403|信息工程学院|13910000090|2024|汉族|群众|2006-03-15|休学
+Student ID|Name|Gender|Major|Class|College|Contact|Admission year|Ethnicity|Political status|Date of birth|Enrollment status
+2024010101|Liam Smith|Male|Computer Science and Technology|CS2401|College of Information Engineering|13910000001|2024|Han|Youth League member|2005-04-06|Enrolled
+2024010102|Mia Johnson|Female|Computer Science and Technology|CS2401|College of Information Engineering|13910000002|2024|Han|Unaffiliated|2006-11-19|Enrolled
+2024010103|Benjamin Williams|Male|Computer Science and Technology|CS2401|College of Information Engineering|13910000003|2024|Han|Youth League member|2005-06-04|Enrolled
+2024010104|Ella Brown|Female|Computer Science and Technology|CS2401|College of Information Engineering|13910000004|2024|Hui|Youth League member|2006-01-17|Enrolled
+2024010105|Chloe Jones|Female|Computer Science and Technology|CS2401|College of Information Engineering|13910000005|2024|Han|Youth League member|2005-08-02|Enrolled
+2024010106|Zoe Garcia|Female|Computer Science and Technology|CS2401|College of Information Engineering|13910000006|2024|Han|Unaffiliated|2006-03-15|Enrolled
+2024010107|Ryan Miller|Male|Computer Science and Technology|CS2401|College of Information Engineering|13910000007|2024|Han|Youth League member|2005-10-28|Enrolled
+2024010108|Claire Davis|Female|Computer Science and Technology|CS2401|College of Information Engineering|13910000008|2024|Han|CPC member|2006-05-13|Enrolled
+2024010109|Violet Rodriguez|Female|Computer Science and Technology|CS2401|College of Information Engineering|13910000009|2024|Han|Youth League member|2005-12-26|Enrolled
+2024010110|Ruby Martinez|Female|Computer Science and Technology|CS2401|College of Information Engineering|13910000010|2024|Han|Unaffiliated|2006-07-11|Enrolled
+2024010201|Alice Hernandez|Female|Computer Science and Technology|CS2402|College of Information Engineering|13910000011|2024|Manchu|Youth League member|2005-02-24|Enrolled
+2024010202|Liam Lopez|Male|Computer Science and Technology|CS2402|College of Information Engineering|13910000012|2024|Han|Youth League member|2006-09-09|Enrolled
+2024010203|Mia Gonzalez|Female|Computer Science and Technology|CS2402|College of Information Engineering|13910000013|2024|Han|Youth League member|2005-04-22|Enrolled
+2024010204|Benjamin Wilson|Male|Computer Science and Technology|CS2402|College of Information Engineering|13910000014|2024|Han|Unaffiliated|2006-11-07|Enrolled
+2024010205|Ella Anderson|Female|Computer Science and Technology|CS2402|College of Information Engineering|13910000015|2024|Han|Youth League member|2005-06-20|Enrolled
+2024010206|Chloe Thomas|Female|Computer Science and Technology|CS2402|College of Information Engineering|13910000016|2024|Han|Youth League member|2006-01-05|Enrolled
+2024010207|Zoe Taylor|Female|Computer Science and Technology|CS2402|College of Information Engineering|13910000017|2024|Han|Youth League member|2005-08-18|Enrolled
+2024010208|Ryan Moore|Male|Computer Science and Technology|CS2402|College of Information Engineering|13910000018|2024|Miao|Unaffiliated|2006-03-03|Enrolled
+2024010209|Claire Jackson|Female|Computer Science and Technology|CS2402|College of Information Engineering|13910000019|2024|Han|Youth League member|2005-10-16|Enrolled
+2024010210|Violet Martin|Female|Computer Science and Technology|CS2402|College of Information Engineering|13910000020|2024|Han|Youth League member|2006-05-01|Enrolled
+2024010301|Ruby Lee|Female|Computer Science and Technology|CS2403|College of Information Engineering|13910000021|2024|Han|Youth League member|2005-12-14|Enrolled
+2024010302|Alice Perez|Female|Computer Science and Technology|CS2403|College of Information Engineering|13910000022|2024|Han|Unaffiliated|2006-07-27|Enrolled
+2024010303|Liam Thompson|Male|Computer Science and Technology|CS2403|College of Information Engineering|13910000023|2024|Han|CPC member|2005-02-12|Enrolled
+2024010304|Mia White|Female|Computer Science and Technology|CS2403|College of Information Engineering|13910000024|2024|Han|Youth League member|2006-09-25|Enrolled
+2024010305|Benjamin Harris|Male|Computer Science and Technology|CS2403|College of Information Engineering|13910000025|2024|Zhuang|Youth League member|2005-04-10|Enrolled
+2024010306|Ella Sanchez|Female|Computer Science and Technology|CS2403|College of Information Engineering|13910000026|2024|Han|Unaffiliated|2006-11-23|Enrolled
+2024010307|Chloe Clark|Female|Computer Science and Technology|CS2403|College of Information Engineering|13910000027|2024|Han|Youth League member|2005-06-08|Enrolled
+2024010308|Zoe Ramirez|Female|Computer Science and Technology|CS2403|College of Information Engineering|13910000028|2024|Han|Youth League member|2006-01-21|Enrolled
+2024010309|Ryan Lewis|Male|Computer Science and Technology|CS2403|College of Information Engineering|13910000029|2024|Han|Youth League member|2005-08-06|Enrolled
+2024010310|Claire Robinson|Female|Computer Science and Technology|CS2403|College of Information Engineering|13910000030|2024|Han|Unaffiliated|2006-03-19|On leave
+2024010401|Violet Walker|Female|Software Engineering|SE2401|College of Information Engineering|13910000031|2024|Han|Youth League member|2005-10-04|Enrolled
+2024010402|Ruby Young|Female|Software Engineering|SE2401|College of Information Engineering|13910000032|2024|Tujia|Youth League member|2006-05-17|Enrolled
+2024010403|Alice Allen|Female|Software Engineering|SE2401|College of Information Engineering|13910000033|2024|Han|Youth League member|2005-12-02|Enrolled
+2024010404|Liam King|Male|Software Engineering|SE2401|College of Information Engineering|13910000034|2024|Han|Unaffiliated|2006-07-15|Enrolled
+2024010405|Mia Wright|Female|Software Engineering|SE2401|College of Information Engineering|13910000035|2024|Han|Youth League member|2005-02-28|Enrolled
+2024010406|Benjamin Scott|Male|Software Engineering|SE2401|College of Information Engineering|13910000036|2024|Han|Youth League member|2006-09-13|Enrolled
+2024010407|Ella Torres|Female|Software Engineering|SE2401|College of Information Engineering|13910000037|2024|Han|Youth League member|2005-04-26|Enrolled
+2024010408|Chloe Nguyen|Female|Software Engineering|SE2401|College of Information Engineering|13910000038|2024|Han|CPC member|2006-11-11|Enrolled
+2024010409|Zoe Hill|Female|Software Engineering|SE2401|College of Information Engineering|13910000039|2024|Mongolian|Youth League member|2005-06-24|Enrolled
+2024010410|Ryan Flores|Male|Software Engineering|SE2401|College of Information Engineering|13910000040|2024|Han|Youth League member|2006-01-09|Enrolled
+2024010501|Claire Green|Female|Software Engineering|SE2402|College of Information Engineering|13910000041|2024|Han|Youth League member|2005-08-22|Enrolled
+2024010502|Violet Adams|Female|Software Engineering|SE2402|College of Information Engineering|13910000042|2024|Han|Unaffiliated|2006-03-07|Enrolled
+2024010503|Ruby Nelson|Female|Software Engineering|SE2402|College of Information Engineering|13910000043|2024|Han|Youth League member|2005-10-20|Enrolled
+2024010504|Alice Baker|Female|Software Engineering|SE2402|College of Information Engineering|13910000044|2024|Han|Youth League member|2006-05-05|Enrolled
+2024010505|Liam Hall|Male|Software Engineering|SE2402|College of Information Engineering|13910000045|2024|Han|Youth League member|2005-12-18|Enrolled
+2024010506|Mia Rivera|Female|Software Engineering|SE2402|College of Information Engineering|13910000046|2024|Yi|Unaffiliated|2006-07-03|Enrolled
+2024010507|Benjamin Campbell|Male|Software Engineering|SE2402|College of Information Engineering|13910000047|2024|Han|Youth League member|2005-02-16|Enrolled
+2024010508|Ella Mitchell|Female|Software Engineering|SE2402|College of Information Engineering|13910000048|2024|Han|Youth League member|2006-09-01|Enrolled
+2024010509|Chloe Carter|Female|Software Engineering|SE2402|College of Information Engineering|13910000049|2024|Han|Youth League member|2005-04-14|Enrolled
+2024010510|Zoe Roberts|Female|Software Engineering|SE2402|College of Information Engineering|13910000050|2024|Han|Unaffiliated|2006-11-27|Enrolled
+2024010601|Ryan Gomez|Male|Software Engineering|SE2403|College of Information Engineering|13910000051|2024|Han|Youth League member|2005-06-12|Enrolled
+2024010602|Claire Phillips|Female|Software Engineering|SE2403|College of Information Engineering|13910000052|2024|Han|Youth League member|2006-01-25|Enrolled
+2024010603|Violet Evans|Female|Software Engineering|SE2403|College of Information Engineering|13910000053|2024|Bai|CPC member|2005-08-10|Enrolled
+2024010604|Ruby Turner|Female|Software Engineering|SE2403|College of Information Engineering|13910000054|2024|Han|Unaffiliated|2006-03-23|Enrolled
+2024010605|Alice Diaz|Female|Software Engineering|SE2403|College of Information Engineering|13910000055|2024|Han|Youth League member|2005-10-08|Enrolled
+2024010606|Liam Parker|Male|Software Engineering|SE2403|College of Information Engineering|13910000056|2024|Han|Youth League member|2006-05-21|Enrolled
+2024010607|Mia Cruz|Female|Software Engineering|SE2403|College of Information Engineering|13910000057|2024|Han|Youth League member|2005-12-06|Enrolled
+2024010608|Benjamin Edwards|Male|Software Engineering|SE2403|College of Information Engineering|13910000058|2024|Han|Unaffiliated|2006-07-19|Enrolled
+2024010609|Ella Collins|Female|Software Engineering|SE2403|College of Information Engineering|13910000059|2024|Han|Youth League member|2005-02-04|Enrolled
+2024010610|Chloe Reyes|Female|Software Engineering|SE2403|College of Information Engineering|13910000060|2024|Hui|Youth League member|2006-09-17|On leave
+2024010701|Zoe Stewart|Female|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000061|2024|Han|Youth League member|2005-04-02|Enrolled
+2024010702|Ryan Morris|Male|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000062|2024|Han|Unaffiliated|2006-11-15|Enrolled
+2024010703|Claire Morales|Female|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000063|2024|Han|Youth League member|2005-06-28|Enrolled
+2024010704|Violet Murphy|Female|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000064|2024|Han|Youth League member|2006-01-13|Enrolled
+2024010705|Ruby Cook|Female|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000065|2024|Han|Youth League member|2005-08-26|Enrolled
+2024010706|Alice Rogers|Female|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000066|2024|Han|Unaffiliated|2006-03-11|Enrolled
+2024010707|Liam Gutierrez|Male|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000067|2024|Manchu|Youth League member|2005-10-24|Enrolled
+2024010708|Mia Ortiz|Female|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000068|2024|Han|CPC member|2006-05-09|Enrolled
+2024010709|Benjamin Morgan|Male|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000069|2024|Han|Youth League member|2005-12-22|Enrolled
+2024010710|Ella Cooper|Female|Data Science and Big Data Technology|DS2401|College of Information Engineering|13910000070|2024|Han|Unaffiliated|2006-07-07|Enrolled
+2024010801|Chloe Peterson|Female|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000071|2024|Han|Youth League member|2005-02-20|Enrolled
+2024010802|Zoe Bailey|Female|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000072|2024|Han|Youth League member|2006-09-05|Enrolled
+2024010803|Ryan Reed|Male|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000073|2024|Han|Youth League member|2005-04-18|Enrolled
+2024010804|Claire Kelly|Female|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000074|2024|Miao|Unaffiliated|2006-11-03|Enrolled
+2024010805|Violet Howard|Female|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000075|2024|Han|Youth League member|2005-06-16|Enrolled
+2024010806|Ruby Ramos|Female|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000076|2024|Han|Youth League member|2006-01-01|Enrolled
+2024010807|Alice Kim|Female|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000077|2024|Han|Youth League member|2005-08-14|Enrolled
+2024010808|Liam Cox|Male|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000078|2024|Han|Unaffiliated|2006-03-27|Enrolled
+2024010809|Mia Ward|Female|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000079|2024|Han|Youth League member|2005-10-12|Enrolled
+2024010810|Benjamin Richardson|Male|Data Science and Big Data Technology|DS2402|College of Information Engineering|13910000080|2024|Han|Youth League member|2006-05-25|Enrolled
+2024010901|Ella Watson|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000081|2024|Zhuang|Youth League member|2005-12-10|Enrolled
+2024010902|Chloe Brooks|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000082|2024|Han|Unaffiliated|2006-07-23|Enrolled
+2024010903|Zoe Chavez|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000083|2024|Han|CPC member|2005-02-08|Enrolled
+2024010904|Ryan Wood|Male|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000084|2024|Han|Youth League member|2006-09-21|Enrolled
+2024010905|Claire James|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000085|2024|Han|Youth League member|2005-04-06|Enrolled
+2024010906|Violet Bennett|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000086|2024|Han|Unaffiliated|2006-11-19|Enrolled
+2024010907|Ruby Gray|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000087|2024|Han|Youth League member|2005-06-04|Enrolled
+2024010908|Alice Mendoza|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000088|2024|Tujia|Youth League member|2006-01-17|Enrolled
+2024010909|Liam Ruiz|Male|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000089|2024|Han|Youth League member|2005-08-02|Enrolled
+2024010910|Mia Hughes|Female|Data Science and Big Data Technology|DS2403|College of Information Engineering|13910000090|2024|Han|Unaffiliated|2006-03-15|On leave

@@ -1,16 +1,16 @@
-# 第二部分演示提纲
+# Five-minute Project 2 demonstration outline
 
-以下按系统使用流程组织演示，覆盖功能、数据保存和代码结构。
+This outline follows the user workflow and covers the GUI, persistence, code structure, and actual AI-assisted development. Record with the English preview database (`preview-project2.cmd`) or a separate path such as `-Dsims.db=data/video-demo-db`. Avoid deleting records in the default database solely for the video.
 
-| 时间 | 内容 |
+| Time | Show and explain |
 |---|---|
-| 0:00–0:35 | 说明同一学生信息系统从A1的CUI/CSV扩展到A2；简述实际使用AI的环节和学生真实审查内容 |
-| 0:35–1:15 | 从预览入口启动，展示保留的扩展档案与院系筛选，新增/编辑一名测试学生 |
-| 1:15–2:00 | 新增课程并输入新学期，登记选课、录入成绩，说明已修状态与及格学分的区别 |
-| 2:00–2:35 | 更正成绩、填写原因并查看历史，展示奖惩与班级资料 |
-| 2:35–3:10 | 关闭重开，查询刚才记录，证明数据持久化；展示删除影响和审计 |
-| 3:10–3:40 | 仪表盘、分组统计、CSV导出，说明读取的数据来自Derby |
-| 3:40–4:30 | 展示UI/Service/DAO目录、DAO工厂和GPA策略，指出数据库自动建表及事务位置 |
-| 4:30–4:55 | 展示JUnit4验证结果与测试覆盖范围；收尾控制在5分钟以内 |
+| 0:00–0:35 | Introduce the same student system in both projects: Project 1 used CUI/CSV; Project 2 adds Swing/Derby. Briefly point to the actual AI-assisted design and review record. |
+| 0:35–1:15 | Open the preview; show the extended student profile and college/major/class filters. Add and edit a test student. |
+| 1:15–2:00 | Add a course, enroll a student, enter a grade, and explain completion status versus earned credits. |
+| 2:00–2:35 | Correct the grade with a reason; view the audit record. Show awards/actions and class details. |
+| 2:35–3:10 | Close and reopen; find the same records to demonstrate persistence. Show a deletion impact prompt and deletion history if appropriate. |
+| 3:10–3:40 | Show dashboard/group statistics and a CSV export, including existing-file confirmation. |
+| 3:40–4:30 | Open the UI, service, and DAO packages; point out DaoFactory, GPA policy, automatic schema initialization, and transaction handling. |
+| 4:30–4:55 | Show the JUnit 4 result and explain what the tests cover. Finish under five minutes. |
 
-录制前建立独立演示库；不要为演示删除正式数据。可以在启动参数中设置 `-Dsims.db=data/demo-video-db`。
+Before recording, verify the application opens from the same folder and run `mvn test`. Keep any test records in the isolated preview database.

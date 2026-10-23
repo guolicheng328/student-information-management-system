@@ -18,12 +18,10 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.util.List;
 
-/**
- * 班级概览页：按班级查看班主任/辅导员/联系电话，并列出该班学生名单。
- */
+
 public class ClassOverviewPanel extends JPanel {
 
-    private static final String[] COLS = {"学号", "姓名", "性别", "班级", "联系方式"};
+    private static final String[] COLS = {"Student ID", "Name", "Gender", "Class", "Contact"};
 
     private final UiKit.Loader loader=new UiKit.Loader(), comboLoader=new UiKit.Loader();
     private final Services services;
@@ -48,22 +46,22 @@ public class ClassOverviewPanel extends JPanel {
     private JPanel buildTop() {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        bar.add(UiKit.field("班级：",classCombo));
-        JButton refresh = UiKit.button("查看");
+        bar.add(UiKit.field("Class:",classCombo));
+        JButton refresh = UiKit.button("View");
         refresh.addActionListener(e -> refresh());
         bar.add(refresh);
-        JButton reload = UiKit.ghostButton("刷新班级");
+        JButton reload = UiKit.ghostButton("Refresh classes");
         reload.addActionListener(e -> {
             reloadCombo();
             refresh();
         });
         bar.add(reload);
-        JButton chart = UiKit.ghostButton("图表统计");
+        JButton chart = UiKit.ghostButton("Charts");
         chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
-        JButton add=UiKit.button("新增班级");add.addActionListener(e -> openClassDialog(false,null));bar.add(add);
-        JButton edit=UiKit.ghostButton("编辑班级");edit.addActionListener(e -> editClass(edit));bar.add(edit);
-        JButton delete=UiKit.ghostButton("删除班级资料");delete.addActionListener(e -> deleteClass(delete));bar.add(delete);
+        JButton add=UiKit.button("Add class");add.addActionListener(e -> openClassDialog(false,null));bar.add(add);
+        JButton edit=UiKit.ghostButton("Edit class");edit.addActionListener(e -> editClass(edit));bar.add(edit);
+        JButton delete=UiKit.ghostButton("Delete class details");delete.addActionListener(e -> deleteClass(delete));bar.add(delete);
         return bar;
     }
 
@@ -73,11 +71,11 @@ public class ClassOverviewPanel extends JPanel {
 
         JPanel info = new JPanel(new GridLayout(1, 4, 12, 6));
         info.setBackground(UiTheme.PANEL_BG);
-        info.setBorder(BorderFactory.createTitledBorder("班级信息"));
-        info.add(infoBox("班主任", headTeacher, UiTheme.PRIMARY_DARK));
-        info.add(infoBox("辅导员", counselor, UiTheme.PRIMARY_DARK));
-        info.add(infoBox("联系电话", phone, UiTheme.ACCENT));
-        info.add(infoBox("学生人数", count, UiTheme.GREEN));
+        info.setBorder(BorderFactory.createTitledBorder("Class details"));
+        info.add(infoBox("Homeroom teacher", headTeacher, UiTheme.PRIMARY_DARK));
+        info.add(infoBox("Counselor", counselor, UiTheme.PRIMARY_DARK));
+        info.add(infoBox("Phone", phone, UiTheme.ACCENT));
+        info.add(infoBox("Students", count, UiTheme.GREEN));
 
         wrap.add(info, BorderLayout.NORTH);
         wrap.add(UiKit.scroll(table), BorderLayout.CENTER);
@@ -104,9 +102,9 @@ public class ClassOverviewPanel extends JPanel {
     }
 
     private void showCharts(JButton trigger) {
-        UiKit.run(this, trigger, "正在统计…", () -> services.reportService().studentsByClass(), data ->
-                ChartKit.showDialog(this, "班级统计图表",
-                        ChartKit.bar("各班级学生人数", data, UiTheme.PRIMARY)));
+        UiKit.run(this, trigger, "Calculating...", () -> services.reportService().studentsByClass(), data ->
+                ChartKit.showDialog(this, "Class statistics",
+                        ChartKit.bar("Students by class", data, UiTheme.PRIMARY)));
     }
 
     private void reloadCombo() {
@@ -136,25 +134,25 @@ public class ClassOverviewPanel extends JPanel {
     public void refreshView() { reloadCombo(); refresh(); }
     private void editClass(JButton trigger) {
         String selected=(String)classCombo.getSelectedItem();
-        if (selected==null) { javax.swing.JOptionPane.showMessageDialog(this,"请先选择班级");return; }
-        UiKit.run(this, trigger, "正在读取…", () -> services.classInfoService().findByClassName(selected).orElse(null),
+        if (selected==null) { javax.swing.JOptionPane.showMessageDialog(this,"Select a class first.");return; }
+        UiKit.run(this, trigger, "Loading...", () -> services.classInfoService().findByClassName(selected).orElse(null),
                 current -> {
-                    if (current==null) javax.swing.JOptionPane.showMessageDialog(this,"班级资料已不存在，请刷新列表");
+                    if (current==null) javax.swing.JOptionPane.showMessageDialog(this,"This class record no longer exists. Refresh the list.");
                     else openClassDialog(true,current);
                 });
     }
     private void openClassDialog(boolean editing, ClassInfo current) {
-        javax.swing.JDialog dialog=new javax.swing.JDialog(javax.swing.SwingUtilities.getWindowAncestor(this),editing?"编辑班级":"新增班级",java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        javax.swing.JDialog dialog=new javax.swing.JDialog(javax.swing.SwingUtilities.getWindowAncestor(this),editing?"Edit class":"Add class",java.awt.Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setLayout(new BorderLayout());
         JPanel form=new JPanel(new GridLayout(4,2));
         javax.swing.JTextField name=new javax.swing.JTextField(current==null?"":current.getClassName());name.setEditable(!editing);
         javax.swing.JTextField head=new javax.swing.JTextField(current==null?"":current.getHeadTeacher());
         javax.swing.JTextField counselorInput=new javax.swing.JTextField(current==null?"":current.getCounselor());
         javax.swing.JTextField phoneInput=new javax.swing.JTextField(current==null?"":current.getPhone());
-        form.add(new JLabel("班级名称 *"));form.add(name);form.add(new JLabel("班主任"));form.add(head);
-        form.add(new JLabel("辅导员"));form.add(counselorInput);form.add(new JLabel("联系电话"));form.add(phoneInput);
+        form.add(new JLabel("Class name *"));form.add(name);form.add(new JLabel("Homeroom teacher"));form.add(head);
+        form.add(new JLabel("Counselor"));form.add(counselorInput);form.add(new JLabel("Phone"));form.add(phoneInput);
         UiKit.prepareForm(dialog,form);dialog.add(form,BorderLayout.CENTER);
-        JPanel footer=new JPanel(UiKit.flowLeft());JButton save=UiKit.button("保存"),cancel=UiKit.ghostButton("取消");
+        JPanel footer=new JPanel(UiKit.flowLeft());JButton save=UiKit.button("Save"),cancel=UiKit.ghostButton("Cancel");
         save.addActionListener(e -> {
             String className=name.getText(),teacher=head.getText(),counselorName=counselorInput.getText(),phoneText=phoneInput.getText();
             UiKit.save(dialog,save,() -> editing?services.classInfoService().update(className,teacher,counselorName,phoneText):services.classInfoService().add(className,teacher,counselorName,phoneText),() -> {
@@ -166,7 +164,7 @@ public class ClassOverviewPanel extends JPanel {
     }
     private void deleteClass(javax.swing.AbstractButton trigger) {
         String selected=(String)classCombo.getSelectedItem();if (selected==null) return;
-        if (javax.swing.JOptionPane.showConfirmDialog(this,"删除该班级的班主任、辅导员和联系方式资料？学生档案保留。","删除班级资料",javax.swing.JOptionPane.OK_CANCEL_OPTION)!=javax.swing.JOptionPane.OK_OPTION) return;
-        UiKit.run(this,trigger,"正在删除…",() -> { services.classInfoService().delete(selected);return null; },ignored -> { reloadCombo();refresh(); });
+        if (javax.swing.JOptionPane.showConfirmDialog(this,"Delete this class's teacher, counselor, and contact details? Student records will be kept.","Delete class details",javax.swing.JOptionPane.OK_CANCEL_OPTION)!=javax.swing.JOptionPane.OK_OPTION) return;
+        UiKit.run(this,trigger,"Deleting...",() -> { services.classInfoService().delete(selected);return null; },ignored -> { reloadCombo();refresh(); });
     }
 }

@@ -6,9 +6,7 @@ import com.sims.util.CsvUtil;
 
 import java.util.List;
 
-/**
- * 基于文件（CSV）的删除记录（审计日志）DAO 实现。
- */
+
 public class FileDeleteLogDao extends AbstractFileDao<DeleteRecord> implements DeleteLogDao {
 
     @Override
@@ -18,7 +16,7 @@ public class FileDeleteLogDao extends AbstractFileDao<DeleteRecord> implements D
 
     @Override
     protected String header() {
-        return "学号|姓名|删除原因|删除时间";
+        return "Student ID|Name|Deletion reason|Deleted at";
     }
 
     @Override

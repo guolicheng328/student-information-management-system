@@ -1,8 +1,8 @@
-编号|学号|类型|名称/奖项|等级|金额/学分|学年|日期|事由/备注
-RP001|2024010101|奖学金|国家奖学金|国家级|8000元|2024-2025|2025-06-30|学业成绩专业第一
-RP002|2024010102|竞赛获奖|蓝桥杯程序设计大赛|省一等奖||2024-2025|2025-04-12|C/C++ 组
-RP003|2024010109|处分|严重警告|校级||2024-2025|2024-12-08|旷课累计达 10 学时
-RP004|2024010401|奖学金|校一等奖学金|校级|3000元|2024-2025|2025-06-30|综合测评优秀
-RP005|2024010404|竞赛获奖|全国大学生数学建模竞赛|国家二等奖||2024-2025|2025-09-15|本科组
-RP006|2024010702|奖学金|国家励志奖学金|国家级|5000元|2024-2025|2025-06-30|家庭经济困难且成绩优秀
-RP007|2024010705|处分|警告|校级||2024-2025|2025-03-16|违反宿舍管理规定
+ID|Student ID|Type|Award / action|Level|Amount / credits|Academic year|Date|Reason / notes
+RP001|2024010101|Scholarship|National Scholarship|National level|8000 CNY|2024-2025|2025-06-30|Highest academic ranking in the major
+RP002|2024010102|Competition award|Lanqiao Cup Programming Contest|Provincial first prize||2024-2025|2025-04-12|C/C++ division
+RP003|2024010109|Disciplinary action|Serious warning|University level||2024-2025|2024-12-08|Accumulated 10 hours of unexcused absence
+RP004|2024010401|Scholarship|University First-Class Scholarship|University level|3000 CNY|2024-2025|2025-06-30|Outstanding comprehensive evaluation
+RP005|2024010404|Competition award|National Undergraduate Mathematical Contest in Modeling|National second prize||2024-2025|2025-09-15|Undergraduate division
+RP006|2024010702|Scholarship|National Encouragement Scholarship|National level|5000 CNY|2024-2025|2025-06-30|Excellent grades despite financial hardship
+RP007|2024010705|Disciplinary action|Warning|University level||2024-2025|2025-03-16|Violation of dormitory regulations

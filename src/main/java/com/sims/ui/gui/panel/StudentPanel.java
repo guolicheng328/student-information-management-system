@@ -26,29 +26,26 @@ import java.awt.GridLayout;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 学生管理页：级联下拉查询（学院/专业/班级）、排序、分页、增加、编辑、删除（需原因+审计）。
- * 学号为主键不可修改；GPA/平均分为实时计算列。
- */
+
 public class StudentPanel extends JPanel {
 
-    private static final String[] COLS = {"学号", "姓名", "性别", "民族", "政治面貌", "出生日期", "专业", "班级",
-            "学院", "联系方式", "入学年份", "学籍状态", "GPA", "平均分"};
+    private static final String[] COLS = {"Student ID", "Name", "Gender", "Ethnicity", "Political status", "Date of birth", "Major", "Class",
+            "College", "Contact", "Admission year", "Enrollment status", "GPA", "Average score"};
     private static final int[] NUM_COLS = {12, 13};
-    private static final String[] DELETE_REASONS = {"转学", "退学", "毕业", "休学", "违规违纪", "其他"};
-    private static final String ALL = "全部";
-    private static final String[] SORT_KEYS = {"学号", "姓名", "性别", "民族", "政治面貌", "专业", "班级", "学院",
-            "入学年份", "学籍状态", "GPA", "平均分"};
-    private static final String[] GENDERS = {ALL, "男", "女", ReportService.GENDER_MISSING, ReportService.GENDER_UNKNOWN};
-    private static final String[] GENDER_INPUTS = {"", "男", "女"};
-    private static final String[] STATUSES = {"在读", "休学", "毕业"};
-    private static final String[] POLITICAL = {"共青团员", "群众", "中共党员", "其他"};
+    private static final String[] DELETE_REASONS = {"Transfer", "Withdrawal", "Graduated", "On leave", "Conduct violation", "Other"};
+    private static final String ALL = "All";
+    private static final String[] SORT_KEYS = {"Student ID", "Name", "Gender", "Ethnicity", "Political status", "Major", "Class", "College",
+            "Admission year", "Enrollment status", "GPA", "Average score"};
+    private static final String[] GENDERS = {ALL, "Male", "Female", ReportService.GENDER_MISSING, ReportService.GENDER_UNKNOWN};
+    private static final String[] GENDER_INPUTS = {"", "Male", "Female"};
+    private static final String[] STATUSES = {"Enrolled", "On leave", "Graduated"};
+    private static final String[] POLITICAL = {"Youth League member", "Unaffiliated", "CPC member", "Other"};
 
     private final Services services;
     private final ScopeFilterBar scopeBar;
     private final JComboBox<String> genderCombo = new JComboBox<>(GENDERS);
     private final JComboBox<String> sortCombo = new JComboBox<>(SORT_KEYS);
-    private final JButton orderButton = UiKit.ghostButton("升序");
+    private final JButton orderButton = UiKit.ghostButton("Ascending");
     private final JComboBox<String> pageSizeCombo = new JComboBox<>(new String[]{ALL, "5", "10", "20"});
     private final JLabel pageLabel = new JLabel();
     private final DefaultTableModel model = UiKit.tableModel(COLS, NUM_COLS);
@@ -86,14 +83,14 @@ public class StudentPanel extends JPanel {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
         bar.add(scopeBar);
-        bar.add(UiKit.field("性别：",genderCombo));
-        JButton search = UiKit.button("查询");
+        bar.add(UiKit.field("Gender:",genderCombo));
+        JButton search = UiKit.button("Search");
         search.addActionListener(e -> {
             page = 1;
             refresh();
         });
         bar.add(search);
-        JButton reset = UiKit.ghostButton("重置");
+        JButton reset = UiKit.ghostButton("Reset");
         reset.addActionListener(e -> {
             scopeBar.reset();
             genderCombo.setSelectedItem(ALL);
@@ -107,23 +104,23 @@ public class StudentPanel extends JPanel {
     private JPanel row2() {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        JButton add = UiKit.button("＋ 增加学生信息");
+        JButton add = UiKit.button("+ Add student");
         add.addActionListener(e -> showAddDialog());
         bar.add(add);
-        JButton edit = UiKit.button("编辑 / 修改学生信息", UiTheme.GREEN);
+        JButton edit = UiKit.button("Edit student", UiTheme.GREEN);
         edit.addActionListener(e -> showEditDialog());
         bar.add(edit);
-        JButton del = UiKit.button("删除学生信息", UiTheme.RED);
+        JButton del = UiKit.button("Delete student", UiTheme.RED);
         del.addActionListener(e -> showDeleteDialog(del));
         bar.add(del);
         UiKit.requireSelection(table,edit,del);
-        JButton log = UiKit.ghostButton("删除记录（审计）");
+        JButton log = UiKit.ghostButton("Deletion history");
         log.addActionListener(e -> showDeleteLog(log));
         bar.add(log);
-        JButton chart = UiKit.ghostButton("图表统计");
+        JButton chart = UiKit.ghostButton("Charts");
         chart.addActionListener(e -> showCharts(chart));
         bar.add(chart);
-        JButton refresh = UiKit.ghostButton("刷新");
+        JButton refresh = UiKit.ghostButton("Refresh");
         refresh.addActionListener(e -> refresh());
         bar.add(refresh);
         return bar;
@@ -132,20 +129,20 @@ public class StudentPanel extends JPanel {
     private JPanel row3() {
         JPanel bar = new JPanel(UiKit.flowLeft());
         bar.setBackground(UiTheme.BACKGROUND);
-        bar.add(UiKit.field("排序：",sortCombo));
+        bar.add(UiKit.field("Sort by:",sortCombo));
         orderButton.addActionListener(e -> {
             desc = !desc;
-            orderButton.setText(desc ? "降序" : "升序");
+            orderButton.setText(desc ? "Descending" : "Ascending");
             refresh();
         });
         bar.add(orderButton);
-        bar.add(new JLabel("    每页："));
+        bar.add(new JLabel("    Per page:"));
         pageSizeCombo.addActionListener(e -> {
             page = 1;
             refresh();
         });
         bar.add(pageSizeCombo);
-        JButton prev = UiKit.ghostButton("上一页");
+        JButton prev = UiKit.ghostButton("Previous");
         prev.addActionListener(e -> {
             if (page > 1) {
                 page--;
@@ -153,7 +150,7 @@ public class StudentPanel extends JPanel {
             }
         });
         bar.add(prev);
-        JButton next = UiKit.ghostButton("下一页");
+        JButton next = UiKit.ghostButton("Next");
         next.addActionListener(e -> {
             page++;
             refresh();
@@ -165,7 +162,7 @@ public class StudentPanel extends JPanel {
         return bar;
     }
 
-    // ============ 数据 ============
+
 
     private String selectedGender() {
         Object sel = genderCombo.getSelectedItem();
@@ -174,7 +171,7 @@ public class StudentPanel extends JPanel {
 
     private void refresh() {
         String college=scopeBar.selectedCollege(),major=scopeBar.selectedMajor(),clazz=scopeBar.selectedClass(),gender=selectedGender();
-        String sort=java.util.Objects.toString(sortCombo.getSelectedItem(),"学号");
+        String sort=java.util.Objects.toString(sortCombo.getSelectedItem(),"Student ID");
         int size=pageSize(),requested=page;boolean reverse=desc;
         model.setRowCount(0);
         loader.load(this,() -> services.transaction(() -> {
@@ -192,7 +189,7 @@ public class StudentPanel extends JPanel {
             page=Math.max(1,Math.min(requested,pages));
             int from=size<=0?0:(page-1)*size,to=size<=0?total:Math.min(total,from+size);
             model.setRowCount(0);for (int i=from;i<to;i++) model.addRow(rows.get(i));
-            pageLabel.setText("第 "+page+" / "+pages+" 页（共 "+total+" 人）");
+            pageLabel.setText("Page "+page+" / "+pages+" ("+total+" students)");
         });
     }
 
@@ -208,10 +205,10 @@ public class StudentPanel extends JPanel {
         }
     }
 
-    // ============ 增加 ============
+
 
     private void showAddDialog() {
-        JDialog dialog = new JDialog((JFrame) null, "增加学生信息", true);
+        JDialog dialog = new JDialog((JFrame) null, "Add student", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(12, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
@@ -229,22 +226,22 @@ public class StudentPanel extends JPanel {
         JTextField year = new JTextField();
         JComboBox<String> status = new JComboBox<>(STATUSES);
 
-        form.add(new JLabel("学号 *")); form.add(id);
-        form.add(new JLabel("姓名 *")); form.add(name);
-        form.add(new JLabel("性别（可留空）")); form.add(gender);
-        form.add(new JLabel("民族")); form.add(ethnicity);
-        form.add(new JLabel("政治面貌")); form.add(political);
-        form.add(new JLabel("出生日期")); form.add(birthDate);
-        form.add(new JLabel("专业")); form.add(major);
-        form.add(new JLabel("班级")); form.add(clazz);
-        form.add(new JLabel("学院")); form.add(college);
-        form.add(new JLabel("联系方式")); form.add(phone);
-        form.add(new JLabel("入学年份")); form.add(year);
-        form.add(new JLabel("学籍状态")); form.add(status);
+        form.add(new JLabel("Student ID *")); form.add(id);
+        form.add(new JLabel("Name *")); form.add(name);
+        form.add(new JLabel("Gender (optional)")); form.add(gender);
+        form.add(new JLabel("Ethnicity")); form.add(ethnicity);
+        form.add(new JLabel("Political status")); form.add(political);
+        form.add(new JLabel("Date of birth")); form.add(birthDate);
+        form.add(new JLabel("Major")); form.add(major);
+        form.add(new JLabel("Class")); form.add(clazz);
+        form.add(new JLabel("College")); form.add(college);
+        form.add(new JLabel("Contact")); form.add(phone);
+        form.add(new JLabel("Admission year")); form.add(year);
+        form.add(new JLabel("Enrollment status")); form.add(status);
 
         JPanel footer = new JPanel(UiKit.flowLeft());
         footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
-        JButton ok = UiKit.button("保存");
+        JButton ok = UiKit.button("Save");
         ok.addActionListener(e -> {
             try {
 
@@ -275,7 +272,7 @@ public class StudentPanel extends JPanel {
                 UiKit.showError(dialog,ex.getMessage());
             }
         });
-        JButton cancel = UiKit.ghostButton("取消");
+        JButton cancel = UiKit.ghostButton("Cancel");
         cancel.addActionListener(e -> dialog.dispose());
         footer.add(ok);
         footer.add(cancel);
@@ -288,18 +285,18 @@ public class StudentPanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    // ============ 编辑 / 修改 ============
+
 
     private void showEditDialog() {
         int row = table.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(this, "请先在表格中选择要修改的学生", "提示", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Select a student to edit.", "Notice", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         row=table.convertRowIndexToModel(row);
         String id = (String) model.getValueAt(row, 0);
 
-        JDialog dialog = new JDialog((JFrame) null, "编辑 / 修改学生信息", true);
+        JDialog dialog = new JDialog((JFrame) null, "Edit student", true);
         dialog.setLayout(new BorderLayout());
         JPanel form = new JPanel(new GridLayout(12, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
@@ -309,7 +306,7 @@ public class StudentPanel extends JPanel {
         JTextField name = new JTextField((String) model.getValueAt(row, 1));
         JComboBox<String> gender = new JComboBox<>(GENDER_INPUTS);
         String storedGender = (String) model.getValueAt(row, 2);
-        if (storedGender != null && !storedGender.isEmpty() && !"男".equals(storedGender) && !"女".equals(storedGender))
+        if (storedGender != null && !storedGender.isEmpty() && !"Male".equals(storedGender) && !"Female".equals(storedGender))
             gender.addItem(storedGender);
         gender.setSelectedItem(storedGender == null ? "" : storedGender);
         JTextField ethnicity = new JTextField((String) model.getValueAt(row, 3));
@@ -324,22 +321,22 @@ public class StudentPanel extends JPanel {
         JComboBox<String> status = new JComboBox<>(STATUSES);
         status.setSelectedItem(model.getValueAt(row, 11));
 
-        form.add(new JLabel("学号（不可修改）")); form.add(idField);
-        form.add(new JLabel("姓名 *")); form.add(name);
-        form.add(new JLabel("性别（可留空）")); form.add(gender);
-        form.add(new JLabel("民族")); form.add(ethnicity);
-        form.add(new JLabel("政治面貌")); form.add(political);
-        form.add(new JLabel("出生日期")); form.add(birthDate);
-        form.add(new JLabel("专业")); form.add(major);
-        form.add(new JLabel("班级")); form.add(clazz);
-        form.add(new JLabel("学院")); form.add(college);
-        form.add(new JLabel("联系方式")); form.add(phone);
-        form.add(new JLabel("入学年份")); form.add(year);
-        form.add(new JLabel("学籍状态")); form.add(status);
+        form.add(new JLabel("Student ID (read-only)")); form.add(idField);
+        form.add(new JLabel("Name *")); form.add(name);
+        form.add(new JLabel("Gender (optional)")); form.add(gender);
+        form.add(new JLabel("Ethnicity")); form.add(ethnicity);
+        form.add(new JLabel("Political status")); form.add(political);
+        form.add(new JLabel("Date of birth")); form.add(birthDate);
+        form.add(new JLabel("Major")); form.add(major);
+        form.add(new JLabel("Class")); form.add(clazz);
+        form.add(new JLabel("College")); form.add(college);
+        form.add(new JLabel("Contact")); form.add(phone);
+        form.add(new JLabel("Admission year")); form.add(year);
+        form.add(new JLabel("Enrollment status")); form.add(status);
 
         JPanel footer = new JPanel(UiKit.flowLeft());
         footer.setBorder(BorderFactory.createEmptyBorder(0, 18, 14, 18));
-        JButton ok = UiKit.button("保存修改");
+        JButton ok = UiKit.button("Save changes");
         ok.addActionListener(e -> {
             try {
 
@@ -362,7 +359,7 @@ public class StudentPanel extends JPanel {
                 dialog.dispose();
                 scopeBar.reloadAll();
                 refresh();
-                JOptionPane.showMessageDialog(this, "已修改学生【" + name.getText().trim() + "】的信息", "修改成功",
+                JOptionPane.showMessageDialog(this, "Updated student [" + name.getText().trim() + "] details.", "Changes saved",
                         JOptionPane.INFORMATION_MESSAGE);
 
                 });
@@ -370,7 +367,7 @@ public class StudentPanel extends JPanel {
                 UiKit.showError(dialog,ex.getMessage());
             }
         });
-        JButton cancel = UiKit.ghostButton("取消");
+        JButton cancel = UiKit.ghostButton("Cancel");
         cancel.addActionListener(e -> dialog.dispose());
         footer.add(ok);
         footer.add(cancel);
@@ -383,36 +380,36 @@ public class StudentPanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    // ============ 图表 ============
+
 
     private record StudentCharts(Map<String, Integer> genders, Map<String, Integer> majors,
                                  Map<String, Integer> statuses) { }
     private void showCharts(JButton trigger) {
-        UiKit.run(this, trigger, "正在统计…", () -> services.transaction(() ->
+        UiKit.run(this, trigger, "Calculating...", () -> services.transaction(() ->
                 new StudentCharts(services.reportService().studentGenderDistribution(),
                         services.reportService().studentsByMajor(),
                         services.reportService().studentsByEnrollmentStatus())), data ->
-                ChartKit.showDialog(this, "学生统计图表",
-                        ChartKit.pie("学生性别分布", data.genders()),
-                        ChartKit.bar("各专业学生人数", data.majors(), UiTheme.PRIMARY),
-                        ChartKit.pie("学籍状态分布", data.statuses())));
+                ChartKit.showDialog(this, "Student statistics",
+                        ChartKit.pie("Gender distribution", data.genders()),
+                        ChartKit.bar("Students by major", data.majors(), UiTheme.PRIMARY),
+                        ChartKit.pie("Enrollment status", data.statuses())));
     }
 
-    // ============ 删除 / 审计 ============
+
 
     private record StudentDeletionPreview(int grades, int enrollments, long rewards) { }
 
     private void showDeleteDialog(javax.swing.AbstractButton trigger) {
         int row = table.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(this, "请先在表格中选择要删除的学生", "提示", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Select a student to delete.", "Notice", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         row=table.convertRowIndexToModel(row);
         String studentId = (String) model.getValueAt(row, 0);
         String studentName = (String) model.getValueAt(row, 1);
 
-        UiKit.run(this, trigger, "正在检查…", () -> services.transaction(() -> {
+        UiKit.run(this, trigger, "Checking...", () -> services.transaction(() -> {
             var impact=services.studentService().deletionImpact(studentId);
             long rewards=services.rewardPunishmentService().getAll().stream()
                     .filter(r -> studentId.equals(r.getStudentId())).count();
@@ -423,17 +420,17 @@ public class StudentPanel extends JPanel {
     private void confirmDeleteStudent(javax.swing.AbstractButton trigger, String studentId,
                                       String studentName, StudentDeletionPreview preview) {
         JPanel p = new JPanel(new GridLayout(2, 1, 6, 10));
-        p.add(new JLabel("<html>确定删除学生【"+studentName+"（"+studentId+"）】？<br>将同时删除 "+preview.grades()+" 条成绩、"+preview.enrollments()+" 条选课、"+preview.rewards()+" 条奖惩；审计记录保留。</html>"));
+        p.add(new JLabel("<html>Delete student ["+studentName+"("+studentId+")]?<br>This also deletes "+preview.grades()+" grades, "+preview.enrollments()+" enrollments, "+preview.rewards()+" award / discipline records. Audit history will be kept.</html>"));
         JComboBox<String> reasons = new JComboBox<>(DELETE_REASONS);
         JTextField detail = new JTextField(20);
-        detail.setToolTipText("可补充说明");
+        detail.setToolTipText("Optional details");
         JPanel reasonBox = new JPanel(new BorderLayout(8, 0));
-        reasonBox.add(new JLabel("删除原因（判定）："), BorderLayout.WEST);
+        reasonBox.add(new JLabel("Deletion reason:"), BorderLayout.WEST);
         reasonBox.add(reasons, BorderLayout.CENTER);
         reasonBox.add(detail, BorderLayout.EAST);
         p.add(reasonBox);
 
-        int opt = JOptionPane.showConfirmDialog(this, p, "删除学生信息", JOptionPane.OK_CANCEL_OPTION,
+        int opt = JOptionPane.showConfirmDialog(this, p, "Delete student", JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.WARNING_MESSAGE);
         if (opt != JOptionPane.OK_OPTION) {
             return;
@@ -443,22 +440,22 @@ public class StudentPanel extends JPanel {
             reason += " - " + detail.getText().trim();
         }
         String confirmedReason=reason;
-        UiKit.run(this,trigger,"正在删除…",() -> { services.studentService().deleteStudent(studentId,confirmedReason);return null; },ignored -> {
+        UiKit.run(this,trigger,"Deleting...",() -> { services.studentService().deleteStudent(studentId,confirmedReason);return null; },ignored -> {
             scopeBar.reloadAll();refresh();
-            JOptionPane.showMessageDialog(this,"已删除学生【"+studentName+"】，原因："+confirmedReason,"删除成功",JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this,"Deleted student ["+studentName+"]; reason: "+confirmedReason,"Deletion complete",JOptionPane.INFORMATION_MESSAGE);
         });
     }
 
     private void showDeleteLog(JButton trigger) {
-        UiKit.run(this, trigger, "正在读取…", () -> services.studentService().getDeleteLog(), this::showDeleteLogDialog);
+        UiKit.run(this, trigger, "Loading...", () -> services.studentService().getDeleteLog(), this::showDeleteLogDialog);
     }
     private void showDeleteLogDialog(List<DeleteRecord> logs) {
-        DefaultTableModel m = UiKit.tableModel(new String[]{"学号", "姓名", "删除原因", "删除时间"});
+        DefaultTableModel m = UiKit.tableModel(new String[]{"Student ID", "Name", "Deletion reason", "Deleted at"});
         for (DeleteRecord r : logs) {
             m.addRow(new Object[]{r.getStudentId(), r.getStudentName(), r.getReason(), r.getTime()});
         }
         JTable t = UiKit.table(m);
-        JDialog dialog = new JDialog((JFrame) null, "删除记录（审计）", true);
+        JDialog dialog = new JDialog((JFrame) null, "Deletion history", true);
         dialog.setContentPane(UiKit.scroll(t));
         dialog.setSize(560, 300);
         dialog.setLocationRelativeTo(getTopLevelAncestor());

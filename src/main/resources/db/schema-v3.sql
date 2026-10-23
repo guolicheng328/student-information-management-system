@@ -18,7 +18,7 @@ CREATE TABLE reward_punishments (
     academic_year VARCHAR(120) NOT NULL,
     record_date VARCHAR(120) NOT NULL,
     note VARCHAR(2048) NOT NULL,
-    CONSTRAINT reward_type_check CHECK (record_type IN ('处分','奖学金','竞赛获奖'))
+    CONSTRAINT reward_type_check CHECK (record_type IN ('Disciplinary action','Scholarship','Competition award'))
 );
 CREATE INDEX rewards_student_index ON reward_punishments(student_id);
 UPDATE sims_schema SET version=3;

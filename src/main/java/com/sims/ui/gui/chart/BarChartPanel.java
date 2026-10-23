@@ -15,10 +15,7 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 成绩柱状图（纯 Swing 自绘，无第三方依赖）。
- * 支持单系列（如某学生本学期各科成绩）与多系列（如总体/个人各学期均分对比）。
- */
+
 public class BarChartPanel extends JPanel {
 
     private static final DecimalFormat FMT = new DecimalFormat("#.#");
@@ -38,7 +35,7 @@ public class BarChartPanel extends JPanel {
         setFont(UiTheme.FONT_BASE);
     }
 
-    /** 添加一个系列（组柱） */
+
     public void addSeries(String name, List<Double> values, Color color) {
         seriesNames.add(name);
         seriesValues.add(new ArrayList<>(values));
@@ -62,7 +59,7 @@ public class BarChartPanel extends JPanel {
         int chartW = getWidth() - padLeft - padRight;
         int chartH = getHeight() - padTop - padBottom;
 
-        // 标题
+
         g2.setFont(UiTheme.FONT_TITLE.deriveFont(17f));
         g2.setColor(UiTheme.TEXT);
         FontMetrics fmTitle = g2.getFontMetrics();
@@ -72,7 +69,7 @@ public class BarChartPanel extends JPanel {
             return;
         }
 
-        // 最大值（含 0）
+
         double max = 0;
         for (List<Double> s : seriesValues) {
             for (double v : s) {
@@ -81,7 +78,7 @@ public class BarChartPanel extends JPanel {
         }
         double niceMax = niceCeil(max);
 
-        // Y 轴网格线
+
         g2.setFont(UiTheme.FONT_SMALL);
         g2.setColor(UiTheme.GRID);
         int gridLines = 5;
@@ -94,7 +91,7 @@ public class BarChartPanel extends JPanel {
             g2.drawString(FMT.format(v), 14, y + 4);
         }
 
-        // 柱状图
+
         int groupCount = categories.size();
         int seriesCount = seriesValues.size();
         double groupW = chartW / (double) groupCount;
@@ -114,14 +111,14 @@ public class BarChartPanel extends JPanel {
                 g2.setPaint(new GradientPaint(bx, by, c, bx, padTop + chartH, c.darker()));
                 g2.fillRoundRect(bx, by, (int) barW, Math.max(barH, 1), 6, 6);
 
-                // 数值标签
+
                 g2.setColor(UiTheme.TEXT);
                 g2.setFont(UiTheme.FONT_SMALL);
                 String label = FMT.format(value);
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(label, bx + (int) (barW - fm.stringWidth(label)) / 2, by - 6);
             }
-            // 类别标签
+
             g2.setColor(UiTheme.TEXT);
             String cat = categories.get(ci);
             FontMetrics fm = g2.getFontMetrics();
@@ -129,13 +126,13 @@ public class BarChartPanel extends JPanel {
             g2.drawString(cat, cx, padTop + chartH + 22);
         }
 
-        // 坐标轴
+
         g2.setColor(UiTheme.TEXT);
         g2.setStroke(new BasicStroke(1.4f));
         g2.drawLine(padLeft, padTop, padLeft, padTop + chartH);
         g2.drawLine(padLeft, padTop + chartH, padLeft + chartW, padTop + chartH);
 
-        // 图例
+
         if (seriesNames.size() > 1) {
             int lx = padLeft;
             int ly = getHeight() - 24;
@@ -150,7 +147,7 @@ public class BarChartPanel extends JPanel {
         }
     }
 
-    /** 取适合坐标轴的上限（1/2/5 进位） */
+
     private static double niceCeil(double max) {
         if (max <= 0) {
             return 10;

@@ -24,10 +24,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * 报表与导出服务：仪表盘汇总指标、分组统计（专业/班级/学院）、成绩单与全量数据导出。
- * 仅依赖各业务 Service 的公开方法，便于后续平滑迁移到数据库实现。
- */
+
 public class ReportService {
 
     private static final DecimalFormat FMT = new DecimalFormat("#.##");
@@ -52,7 +49,7 @@ public class ReportService {
         this.classInfoService=classInfoService;
     }
 
-    // ============ 仪表盘汇总指标 ============
+
 
     public int studentCount() {
         return studentService.getAll().size();
@@ -66,7 +63,7 @@ public class ReportService {
         return gradeService.getAll().size();
     }
 
-    /** 全体学生平均 GPA（仅统计有成绩的学生） */
+
     public double overallAverageGpa() {
         int count = 0;
         double sum = 0;
@@ -79,13 +76,13 @@ public class ReportService {
         return count == 0 ? 0 : sum / count;
     }
 
-    /** 全体成绩的平均分 */
+
     public double overallAverageScore() {
         List<Grade> grades = gradeService.getAll();
         return grades.isEmpty() ? 0 : grades.stream().mapToDouble(Grade::getScore).average().orElse(0);
     }
 
-    /** 全体学生的平均学分完成率 */
+
     public double overallCompletionRate() {
         List<Student> students = studentService.getAll();
         if (students.isEmpty()) {
@@ -98,7 +95,7 @@ public class ReportService {
         return sum / students.size();
     }
 
-    /** 成绩分数段分布（用于直方图） */
+
     public Map<String, Integer> scoreDistribution() {
         int[] buckets = new int[5]; // <60 / 60-69 / 70-79 / 80-89 / 90-100
         for (Grade g : gradeService.getAll()) {
@@ -118,7 +115,7 @@ public class ReportService {
         return m;
     }
 
-    /** 及格/不及格人数（用于饼图） */
+
     public Map<String, Integer> passFail() {
         int pass = 0;
         int fail = 0;
@@ -130,23 +127,23 @@ public class ReportService {
             }
         }
         Map<String, Integer> m = new LinkedHashMap<>();
-        m.put("及格", pass);
-        m.put("不及格", fail);
+        m.put("Passed", pass);
+        m.put("Failed", fail);
         return m;
     }
 
-    // ============ 分组统计（报表） ============
+
 
     public List<GroupStats> statsByMajor() {
-        return groupBy(Student::getMajor, "未知专业");
+        return groupBy(Student::getMajor, "Unknown major");
     }
 
     public List<GroupStats> statsByClass() {
-        return groupBy(Student::getClassName, "未知班级");
+        return groupBy(Student::getClassName, "Unknown class");
     }
 
     public List<GroupStats> statsByCollege() {
-        return groupBy(Student::getCollege, "未知学院");
+        return groupBy(Student::getCollege, "Unknown college");
     }
 
     private List<GroupStats> groupBy(Function<Student, String> keyFn, String emptyName) {
@@ -190,24 +187,24 @@ public class ReportService {
         return gs;
     }
 
-    // ============ 图表统计（各模块） ============
 
-    public static final String GENDER_MISSING = "未填写";
-    public static final String GENDER_UNKNOWN = "未知";
+
+    public static final String GENDER_MISSING = "Not specified";
+    public static final String GENDER_UNKNOWN = "Unknown";
 
     public static String genderCategory(String value) {
         if (value == null || value.isBlank()) return GENDER_MISSING;
         return switch (value.strip()) {
-            case "男" -> "男";
-            case "女" -> "女";
+            case "Male" -> "Male";
+            case "Female" -> "Female";
             default -> GENDER_UNKNOWN;
         };
     }
 
     public Map<String, Integer> studentGenderDistribution() {
         Map<String, Integer> m = new LinkedHashMap<>();
-        m.put("男", 0);
-        m.put("女", 0);
+        m.put("Male", 0);
+        m.put("Female", 0);
         m.put(GENDER_MISSING, 0);
         m.put(GENDER_UNKNOWN, 0);
         for (Student s : studentService.getAll()) {
@@ -217,32 +214,32 @@ public class ReportService {
     }
 
     public Map<String, Integer> studentsByMajor() {
-        return countBy(studentService.getAll(), Student::getMajor, "未知专业");
+        return countBy(studentService.getAll(), Student::getMajor, "Unknown major");
     }
 
     public Map<String, Integer> studentsByClass() {
-        return sortMap(countBy(studentService.getAll(), Student::getClassName, "未知班级"));
+        return sortMap(countBy(studentService.getAll(), Student::getClassName, "Unknown class"));
     }
 
     public Map<String, Integer> studentsByCollegeCount() {
-        return countBy(studentService.getAll(), Student::getCollege, "未知学院");
+        return countBy(studentService.getAll(), Student::getCollege, "Unknown college");
     }
 
     public Map<String, Integer> studentsByEnrollmentStatus() {
-        return countBy(studentService.getAll(), Student::getEnrollmentStatus, "未知");
+        return countBy(studentService.getAll(), Student::getEnrollmentStatus, "Unknown");
     }
 
     public Map<String, Integer> studentsByEthnicity() {
-        return countBy(studentService.getAll(), Student::getEthnicity, "未知");
+        return countBy(studentService.getAll(), Student::getEthnicity, "Unknown");
     }
 
     public Map<String, Integer> coursesByCollege() {
-        return countByCourse(courseService.getAll(), Course::getCollege, "未知学院");
+        return countByCourse(courseService.getAll(), Course::getCollege, "Unknown college");
     }
 
     public Map<String, Integer> coursesByCategory() {
         return countByCourse(courseService.getAll(),
-                c -> c.getCategory() == null ? "未知" : c.getCategory().getLabel(), "未知");
+                c -> c.getCategory() == null ? "Unknown" : c.getCategory().getLabel(), "Unknown");
     }
 
     public Map<String, Integer> coursesBySemester() {
@@ -250,7 +247,7 @@ public class ReportService {
         Map<SemesterRules.Term, String> labels = new HashMap<>();
         Map<String, Integer> invalid = new TreeMap<>();
         for (Course course : courseService.getAll()) {
-            String label = nvl(course.getSemester(), "未知");
+            String label = nvl(course.getSemester(), "Unknown");
             try {
                 SemesterRules.Term term = SemesterRules.parse(label);
                 counts.merge(term, 1, Integer::sum);
@@ -268,7 +265,7 @@ public class ReportService {
     public Map<String, Integer> rewardsByType() {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (RewardPunishment r : rewardPunishmentService.getAll()) {
-            m.merge(nvl(r.getType(), "未知"), 1, Integer::sum);
+            m.merge(nvl(r.getType(), "Unknown"), 1, Integer::sum);
         }
         return m;
     }
@@ -276,7 +273,7 @@ public class ReportService {
     public Map<String, Integer> rewardsByClass() {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (RewardPunishment r : rewardPunishmentService.getAll()) {
-            String cn = studentService.findById(r.getStudentId()).map(Student::getClassName).orElse("未知");
+            String cn = studentService.findById(r.getStudentId()).map(Student::getClassName).orElse("Unknown");
             m.merge(cn, 1, Integer::sum);
         }
         return sortMap(m);
@@ -292,10 +289,10 @@ public class ReportService {
             ue += st.getUncompletedElective();
         }
         Map<String, Double> m = new LinkedHashMap<>();
-        m.put("已修必修", cc);
-        m.put("已修选修", ce);
-        m.put("未修必修", uc);
-        m.put("未修选修", ue);
+        m.put("Completed required", cc);
+        m.put("Completed elective", ce);
+        m.put("Incomplete required", uc);
+        m.put("Incomplete elective", ue);
         return m;
     }
 
@@ -324,7 +321,7 @@ public class ReportService {
         return v == null || v.trim().isEmpty() ? d : v;
     }
 
-    // ============ 导出 ============
+
 
     public File exportStudents(File dir) throws IOException {
         return exportStudents(dir,CsvExportService.Mode.RAW);
@@ -336,7 +333,7 @@ public class ReportService {
             rows.add(new String[]{s.getId(), s.getName(), s.getGender(), s.getMajor(),
                     s.getClassName(), s.getCollege(), s.getPhone(), s.getEnrollYear(),s.getEthnicity(),s.getPoliticalStatus(),s.getBirthDate(),s.getEnrollmentStatus()});
         }
-        CsvExporter.write(f, new String[]{"学号", "姓名", "性别", "专业", "班级", "学院", "联系方式", "入学年份","民族","政治面貌","出生日期","学籍状态"}, rows,mode);
+        CsvExporter.write(f, new String[]{"Student ID", "Name", "Gender", "Major", "Class", "College", "Contact", "Admission year","Ethnicity","Political status","Date of birth","Enrollment status"}, rows,mode);
         return f;
     }
 
@@ -352,7 +349,7 @@ public class ReportService {
                     c.getCategory() == null ? "" : c.getCategory().getLabel(),
                     c.getCollege(), c.getSchedule(), c.getSemester()});
         }
-        CsvExporter.write(f, new String[]{"课程编号", "课程名称", "授课老师", "学分", "课程类别", "授课学院", "上课日期", "开课学期"}, rows,mode);
+        CsvExporter.write(f, new String[]{"Course ID", "Course name", "Instructor", "credits", "Course category", "Teaching college", "Schedule", "Offered semester"}, rows,mode);
         return f;
     }
 
@@ -366,7 +363,7 @@ public class ReportService {
             rows.add(new String[]{g.getStudentId(), g.getCourseId(), g.getSemester(),
                     String.valueOf(g.getScore())});
         }
-        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "成绩"}, rows,mode);
+        CsvExporter.write(f, new String[]{"Student ID", "Course ID", "Semester", "Grade"}, rows,mode);
         return f;
     }
 
@@ -380,11 +377,11 @@ public class ReportService {
             rows.add(new String[]{e.getStudentId(), e.getCourseId(), e.getSemester(),
                     e.isCompleted() ? "1" : "0"});
         }
-        CsvExporter.write(f, new String[]{"学号", "课程编号", "学期", "是否已修"}, rows,mode);
+        CsvExporter.write(f, new String[]{"Student ID", "Course ID", "Semester", "Completed"}, rows,mode);
         return f;
     }
 
-    /** 导出全部六张业务表；先完整暂存，发布失败时恢复原文件。 */
+
     public List<File> exportAll(File dir) throws IOException {
         return exportAll(dir,CsvExportService.Mode.RAW);
     }
@@ -403,11 +400,11 @@ public class ReportService {
             List<String[]> rewards=new ArrayList<>();
             for (RewardPunishment r:rewardPunishmentService.getAll()) rewards.add(new String[]{r.getId(),r.getStudentId(),r.getType(),r.getTitle(),r.getLevel(),r.getAmount(),r.getAcademicYear(),r.getDate(),r.getNote()});
             File rewardFile=new File(stageDir,"rewards_export.csv");
-            CsvExporter.write(rewardFile,new String[]{"编号","学号","类型","名称/奖项","等级","金额/学分","学年","日期","备注"},rewards,mode);staged.add(rewardFile);
+            CsvExporter.write(rewardFile,new String[]{"Record ID","Student ID","Type","Title / award","Level","Amount / credits","Academic year","Date","Notes"},rewards,mode);staged.add(rewardFile);
             List<String[]> classes=new ArrayList<>();
             for (com.sims.model.ClassInfo c:classInfoService.getAll()) classes.add(new String[]{c.getClassName(),c.getHeadTeacher(),c.getCounselor(),c.getPhone()});
             File classFile=new File(stageDir,"classes_export.csv");
-            CsvExporter.write(classFile,new String[]{"班级名称","班主任","辅导员","联系电话"},classes,mode);staged.add(classFile);
+            CsvExporter.write(classFile,new String[]{"Class name","Homeroom teacher","Counselor","Phone"},classes,mode);staged.add(classFile);
             List<Path> sources=staged.stream().map(File::toPath).toList();
             List<Path> targets=staged.stream().map(file -> directory.resolve(file.getName())).toList();
             CsvExportService.publishBatch(sources,targets);
@@ -433,10 +430,10 @@ public class ReportService {
     public File transcriptExportFile(String studentId, File dir) {
         Student s = studentService.findById(studentId).orElse(null);
         String safeName = (s == null ? studentId : (studentId + "_" + s.getName())).replaceAll("[^\\p{L}\\p{N}_-]","_");
-        return new File(dir, "成绩单_" + safeName + ".csv");
+        return new File(dir, "Transcript_" + safeName + ".csv");
     }
 
-    /** 导出单个学生的成绩单 */
+
     public File exportTranscript(String studentId, File dir) throws IOException {
         return exportTranscript(studentId,dir,CsvExportService.Mode.RAW);
     }
@@ -462,7 +459,7 @@ public class ReportService {
                     FMT.format(cp)
             });
         }
-        CsvExporter.write(f, new String[]{"学期", "课程编号", "课程名称", "学分", "类别", "成绩", "绩点", "学分绩点"}, rows,mode);
+        CsvExporter.write(f, new String[]{"Semester", "Course ID", "Course name", "credits", "Category", "Grade", "Grade point", "Credit points"}, rows,mode);
         return f;
     }
 }

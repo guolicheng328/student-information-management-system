@@ -2,10 +2,7 @@ package com.sims.service;
 
 import com.sims.dao.DaoFactory;
 
-/**
- * 服务组合根（Composition Root / 门面）：统一装配各业务服务。
- * UI 与 CUI 均通过本类获取服务，保证数据层只有一个入口（单例）。
- */
+
 public final class Services implements AutoCloseable {
 
     private static class Holder { private static final Services INSTANCE = new Services(DaoFactory.getInstance()); }

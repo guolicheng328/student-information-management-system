@@ -10,46 +10,46 @@ import java.time.format.DateTimeParseException;
 public final class ProfileRules {
     private ProfileRules() { }
     public static void student(String birthDate,String year) {
-        LocalDate birth=date("出生日期",birthDate);
-        if (birth!=null && birth.isAfter(LocalDate.now())) throw new FieldValidationException("出生日期","出生日期不能晚于今天");
+        LocalDate birth=date("Date of birth",birthDate);
+        if (birth!=null && birth.isAfter(LocalDate.now())) throw new FieldValidationException("Date of birth","Date of birth cannot be in the future");
         if (year!=null && !year.isBlank() && !year.trim().matches("[1-9][0-9]{3}"))
-            throw new FieldValidationException("入学年份","入学年份须为四位数字，例如2024；没有信息可留空");
+            throw new FieldValidationException("Admission year","Admission year must be four digits, for example 2024; leave blank if unknown");
     }
     public static void reward(String academicYear,String date) {
-        date("日期",date);
+        date("Date",date);
         if (academicYear==null || academicYear.isBlank()) return;
         String value=academicYear.trim();
         if (!value.matches("[1-9][0-9]{3}-[1-9][0-9]{3}")
                 || Integer.parseInt(value.substring(5))!=Integer.parseInt(value.substring(0,4))+1)
-            throw new FieldValidationException("学年","学年须为连续两年，例如2024-2025；没有信息可留空");
+            throw new FieldValidationException("Academic year","Academic year must contain consecutive years, for example 2024-2025; leave blank if unknown");
     }
     public static String rewardAmount(String type,String raw) {
         String value=raw==null?"":raw.trim();
         if (value.isEmpty()) return "";
         if (RewardPunishment.TYPE_PUNISHMENT.equals(type))
-            throw new FieldValidationException("金额/学分","处分记录不适用金额/学分，请留空");
+            throw new FieldValidationException("Amount / credits","Leave amount / credits blank for disciplinary actions");
 
         String unit;
-        if (RewardPunishment.TYPE_SCHOLARSHIP.equals(type)) unit="元";
-        else if (RewardPunishment.TYPE_COMPETITION.equals(type)) unit="学分";
-        else throw new IllegalArgumentException("无法识别奖惩类型，不能校验金额/学分");
+        if (RewardPunishment.TYPE_SCHOLARSHIP.equals(type)) unit="CNY";
+        else if (RewardPunishment.TYPE_COMPETITION.equals(type)) unit="credits";
+        else throw new IllegalArgumentException("Unknown award / action type; amount / credits cannot be validated");
 
-        if (value.endsWith("元") || value.endsWith("学分")) {
-            String enteredUnit=value.endsWith("元")?"元":"学分";
-            if (!unit.equals(enteredUnit)) throw amountError(type,"单位与奖惩类型不匹配");
+        if (value.endsWith("CNY") || value.endsWith("credits")) {
+            String enteredUnit=value.endsWith("CNY")?"CNY":"credits";
+            if (!unit.equals(enteredUnit)) throw amountError(type,"unit does not match the record type");
             value=value.substring(0,value.length()-enteredUnit.length()).trim();
         }
-        if (value.startsWith("-")) throw amountError(type,"不能为负数");
+        if (value.startsWith("-")) throw amountError(type,"cannot be negative");
         if (!value.matches("[0-9]+(?:\\.[0-9]{1,2})?"))
-            throw amountError(type,"须为数字且最多保留两位小数");
+            throw amountError(type,"must be numeric with at most two decimal places");
         BigDecimal number=new BigDecimal(value);
-        if (number.signum()==0) throw amountError(type,"填写的数值须大于0；没有金额或学分时请留空");
-        return number.stripTrailingZeros().toPlainString()+unit;
+        if (number.signum()==0) throw amountError(type,"must be greater than zero; leave blank if there is no amount or credit value");
+        return number.stripTrailingZeros().toPlainString()+" "+unit;
     }
     private static FieldValidationException amountError(String type,String reason) {
-        String kind=RewardPunishment.TYPE_SCHOLARSHIP.equals(type)?"奖学金金额":"竞赛学分";
-        return new FieldValidationException("金额/学分",kind+reason+"；可留空，例如"+
-                (RewardPunishment.TYPE_SCHOLARSHIP.equals(type)?"8000元":"2学分"));
+        String kind=RewardPunishment.TYPE_SCHOLARSHIP.equals(type)?"Scholarship amount ":"Competition credits ";
+        return new FieldValidationException("Amount / credits",kind+reason+"; leave blank if unknown, for example "+
+                (RewardPunishment.TYPE_SCHOLARSHIP.equals(type)?"8000 CNY":"2 credits"));
     }
     private static LocalDate date(String field,String raw) {
         if (raw==null || raw.isBlank()) return null;
@@ -57,6 +57,6 @@ public final class ProfileRules {
             String value=raw.trim();
             if (!value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw new DateTimeParseException("format",value,0);
             return LocalDate.parse(value);
-        } catch (DateTimeParseException ex) { throw new FieldValidationException(field,field+"须为有效的YYYY-MM-DD日期，例如2005-02-03"); }
+        } catch (DateTimeParseException ex) { throw new FieldValidationException(field,field+" must be a valid YYYY-MM-DD date, for example 2005-02-03"); }
     }
 }

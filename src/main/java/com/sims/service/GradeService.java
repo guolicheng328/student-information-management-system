@@ -17,9 +17,7 @@ import com.sims.model.Student;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 成绩管理服务：成绩明细维护、绩点/学分折算、学期均分与涨幅统计。
- */
+
 public class GradeService {
     private final DaoFactory factory;
 
@@ -36,37 +34,33 @@ public class GradeService {
         this.gpaPolicy = gpaPolicy;
     }
 
-    // ============ 基础维护 ============
 
-    /** 全部成绩记录 */
+
+
     public List<Grade> getAll() {
         return gradeDao.findAll();
     }
 
-    /** 某学生的成绩明细 */
+
     public List<Grade> getByStudent(String studentId) {
         return gradeDao.byStudent(studentId,null);
     }
 
-    /** 某学生某学期的成绩明细 */
+
     public List<Grade> getByStudentAndSemester(String studentId, String semester) {
         return gradeDao.byStudent(studentId,semester);
     }
 
-    /**
-     * 录入/更新成绩（同一学生同一课程同一学期唯一，重复录入即覆盖更新）。
-     *
-     * @throws IllegalArgumentException 学生/课程不存在、成绩越界、学期为空
-     */
+
     public Grade saveGrade(String studentId, String courseId, String semester, double score) {
-        return saveWithReason(studentId,courseId,semester,score,"重新录入成绩");
+        return saveWithReason(studentId,courseId,semester,score,"Re-enter grade");
     }
 
     public Grade correctGrade(String studentId,String courseId,String semester,double score,String reason) {
         return factory.transaction(() -> {
-            if (gradeDao.find(studentId,courseId,semester).isEmpty()) throw new IllegalArgumentException("原成绩不存在");
+            if (gradeDao.find(studentId,courseId,semester).isEmpty()) throw new IllegalArgumentException("Previous grade does not exist");
             if (reason==null || reason.isBlank() || reason.trim().length()>2048)
-                throw new IllegalArgumentException("请填写1至2048个字符的更正原因");
+                throw new IllegalArgumentException("Enter a correction reason of 1–2048 characters");
             return saveWithReason(studentId,courseId,semester,score,reason.trim());
         });
     }
@@ -83,16 +77,16 @@ public class GradeService {
     private Grade saveWithReason(String studentId,String courseId,String semester,double score,String reason) {
         return factory.transaction(() -> {
         if (studentDao.findById(studentId).isEmpty()) {
-            throw new IllegalArgumentException("学号 " + studentId + " 不存在");
+            throw new IllegalArgumentException("Student ID " + studentId + " does not exist");
         }
         if (courseDao.findById(courseId).isEmpty()) {
-            throw new IllegalArgumentException("课程编号 " + courseId + " 不存在");
+            throw new IllegalArgumentException("Course ID " + courseId + " does not exist");
         }
         if (semester == null || semester.trim().isEmpty()) {
-            throw new IllegalArgumentException("学期不能为空");
+            throw new IllegalArgumentException("Semester is required");
         }
         if (!Double.isFinite(score) || score < 0 || score > 100) {
-            throw new IllegalArgumentException("成绩必须在 0-100 之间");
+            throw new IllegalArgumentException("Score must be between 0 and 100");
         }
         String term=SemesterRules.normalize(semester);
         var old=gradeDao.find(studentId,courseId,term);
@@ -108,28 +102,26 @@ public class GradeService {
         gradeDao.delete(studentId, courseId, semester);
     }
 
-    /** 级联删除某学生全部成绩 */
+
     public void deleteByStudent(String studentId) {
         List<Grade> grades = getByStudent(studentId);
         grades.forEach(g -> gradeDao.delete(g.getStudentId(), g.getCourseId(), g.getSemester()));
     }
 
-    // ============ 绩点 / 学分折算 ============
 
-    /** 百分制 → 绩点 */
+
+
     public double toGradePoint(double score) {
         return gpaPolicy.toGradePoint(score);
     }
 
-    /** 单门课程学分绩点 = 绩点 × 学分 */
+
     public double creditPoints(String courseId, double score) {
         double credit = courseDao.findById(courseId).map(Course::getCredit).orElse(0.0);
         return toGradePoint(score) * credit;
     }
 
-    /**
-     * 加权平均绩点 GPA = Σ(学分绩点) / Σ(学分)（仅统计有成绩的课程）。
-     */
+
     public double gpa(String studentId) {
         List<Grade> grades = getByStudent(studentId);
         if (grades.isEmpty()) {
@@ -145,7 +137,7 @@ public class GradeService {
         return totalCredit == 0 ? 0.0 : totalCreditPoints / totalCredit;
     }
 
-    /** 平均分（算术平均，含不及格） */
+
     public double averageScore(String studentId) {
         List<Grade> grades = getByStudent(studentId);
         if (grades.isEmpty()) {
@@ -154,7 +146,7 @@ public class GradeService {
         return grades.stream().mapToDouble(Grade::getScore).average().orElse(0.0);
     }
 
-    /** 已获得学分（成绩 ≥ 60 的课程学分之和） */
+
     public double earnedCredits(String studentId) {
         return getByStudent(studentId).stream()
                 .filter(Grade::isPass)
@@ -162,9 +154,9 @@ public class GradeService {
                 .sum();
     }
 
-    // ============ 统计与图表数据 ============
 
-    /** 全部学期（去重排序） */
+
+
     public List<String> allSemesters() {
         return getAll().stream()
                 .map(Grade::getSemester)
@@ -174,7 +166,7 @@ public class GradeService {
                 .collect(Collectors.toList());
     }
 
-    /** 各学期平均分；studentId 为 null 时统计全体学生（总体） */
+
     public Map<String, Double> averageBySemester(String studentId) {
         List<Grade> grades = studentId == null ? getAll() : getByStudent(studentId);
         Map<String, List<Grade>> bySemester = groupByTerm(grades);
@@ -184,7 +176,7 @@ public class GradeService {
         return result;
     }
 
-    /** 各学期加权 GPA（某学生） */
+
     public Map<String, Double> gpaBySemester(String studentId) {
         List<Grade> grades = getByStudent(studentId);
         Map<String, List<Grade>> bySemester = groupByTerm(grades);
@@ -216,7 +208,7 @@ public class GradeService {
         return result;
     }
 
-    /** 成绩总体涨幅：最后一个学期平均分 − 第一个学期平均分（studentId 为 null 表示全体） */
+
     public double overallImprovement(String studentId) {
         Map<String, Double> bySemester = averageBySemester(studentId);
         if (bySemester.size() < 2) {
@@ -226,7 +218,7 @@ public class GradeService {
         return values.get(values.size() - 1) - values.get(0);
     }
 
-    /** 学期对比：两学期平均分之差（后学期 − 前学期） */
+
     public double semesterComparison(String studentId, String later, String earlier) {
         Map<String, Double> bySemester = averageBySemester(studentId);
         Double l = valueForTerm(bySemester, later);
@@ -264,6 +256,6 @@ private static boolean eq(String filter, String value) {
         return filter == null || filter.isEmpty() || filter.equals(value);
     }
 public Grade updateGrade(String studentId,String courseId,String semester,double score) {
-        return correctGrade(studentId,courseId,semester,score,"修改成绩（原CUI接口）");
+        return correctGrade(studentId,courseId,semester,score,"Edit score (legacy CUI)");
     }
 }

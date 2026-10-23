@@ -14,13 +14,13 @@ public class CsvExportTest {
     @After public void restore() { System.clearProperty("sims.data.dir"); }
     @Test public void displayExportWritesUnicodeHeaderQuotesAndAllDisplayedRows() throws Exception {
         Path file=temp.getRoot().toPath().resolve("export.csv");
-        CsvExportService.write(file,List.of(List.of("学号","姓名"),List.of("0001","张,\"晓\"")));
+        CsvExportService.write(file,List.of(List.of("Student ID","Name"),List.of("0001","Zhang,\"Xiao\"")));
         String text=Files.readString(file);
-        assertTrue(text.startsWith("\uFEFF\"学号\",\"姓名\"\r\n"));
-        assertTrue(text.contains("\"0001\",\"张,\"\"晓\"\"\""));
+        assertTrue(text.startsWith("\uFEFF\"Student ID\",\"Name\"\r\n"));
+        assertTrue(text.contains("\"0001\",\"Zhang,\"\"Xiao\"\"\""));
     }
     @Test public void excelSafeExportPrefixesFormulaLikeTextButRawExportPreservesIt() throws Exception {
-        List<List<String>> rows=List.of(List.of("内容"),List.of("=1+1"),List.of("+1+1"),List.of("-1+1"),List.of("@SUM(1,1)"),List.of("  =1+1"),List.of("\u00a0=1+1"),List.of("＝1+1"),List.of("-12.5"));
+        List<List<String>> rows=List.of(List.of("Content"),List.of("=1+1"),List.of("+1+1"),List.of("-1+1"),List.of("@SUM(1,1)"),List.of("  =1+1"),List.of("\u00a0=1+1"),List.of("＝1+1"),List.of("-12.5"));
         Path safe=temp.getRoot().toPath().resolve("safe.csv");
         Path raw=temp.getRoot().toPath().resolve("raw.csv");
         CsvExportService.write(safe,rows,CsvExportService.Mode.EXCEL_SAFE);
@@ -47,10 +47,10 @@ public class CsvExportTest {
     }
     @Test public void confirmedTranscriptTargetStaysTheWriteTargetIfStudentNameChanges() throws Exception {
         try (Services services=new Services(DaoFactory.file())) {
-            services.studentService().addStudent("S1","原名","女","软件工程","1班","信息学院","","2025");
+            services.studentService().addStudent("S1","Original name","Female","Software Engineering","Class 1","College of Information Engineering","","2025");
             java.io.File directory=temp.newFolder("transcripts");
             java.io.File confirmed=services.reportService().transcriptExportFile("S1",directory);
-            services.studentService().updateStudent("S1","新名","女","软件工程","1班","信息学院","","2025");
+            services.studentService().updateStudent("S1","New name","Female","Software Engineering","Class 1","College of Information Engineering","","2025");
             java.io.File written=services.reportService().exportTranscriptToFile("S1",confirmed,CsvExportService.Mode.RAW);
             assertEquals(confirmed,written);
             assertTrue(confirmed.isFile());
@@ -60,9 +60,9 @@ public class CsvExportTest {
     @Test public void damagedFileIsReportedWithoutSilentlyReplacingItsContents() throws Exception {
         try (Services s=new Services(DaoFactory.file())) {
             Path file=Path.of(System.getProperty("sims.data.dir"),"students.csv"); Files.createDirectories(file.getParent());
-            String bad="学号|姓名|性别|专业|班级|学院|联系方式|入学年份\nS1|少了字段\n";
+            String bad="Student ID|Name|Gender|Major|Class|College|Contact|Admission year\nS1|Missing fields\n";
             Files.writeString(file,bad);
-            assertThrows(IllegalStateException.class,() -> s.studentService().addStudent("S2","名字","","","","","",""));
+            assertThrows(IllegalStateException.class,() -> s.studentService().addStudent("S2","Name","","","","","",""));
             assertEquals(bad,Files.readString(file));
         }
     }

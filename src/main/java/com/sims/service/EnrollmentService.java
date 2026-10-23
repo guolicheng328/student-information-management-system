@@ -14,9 +14,7 @@ import java.util.Set;
 import com.sims.model.Student;
 import java.util.stream.Collectors;
 
-/**
- * 学生课程服务：选课登记、已修/未修标记、学分总体统计与安排表数据。
- */
+
 public class EnrollmentService {
     private final DaoFactory factory;
 
@@ -31,30 +29,30 @@ public class EnrollmentService {
         this.courseDao = factory.courseDao();
     }
 
-    /** 全部选课记录 */
+
     public List<Enrollment> getAll() {
         return enrollmentDao.findAll();
     }
 
-    /** 某学生的选课记录 */
+
     public List<Enrollment> getByStudent(String studentId) {
         return enrollmentDao.byStudent(studentId);
     }
 
-    /** 选课登记（默认未修状态） */
+
     public Enrollment enroll(String studentId, String courseId, String semester) {
         return factory.transaction(() -> {
         if (studentDao.findById(studentId).isEmpty()) {
-            throw new IllegalArgumentException("学号 " + studentId + " 不存在");
+            throw new IllegalArgumentException("Student ID " + studentId + " does not exist");
         }
         if (courseDao.findById(courseId).isEmpty()) {
-            throw new IllegalArgumentException("课程编号 " + courseId + " 不存在");
+            throw new IllegalArgumentException("Course ID " + courseId + " does not exist");
         }
         if (semester == null || semester.trim().isEmpty()) {
-            throw new IllegalArgumentException("学期不能为空");
+            throw new IllegalArgumentException("Semester is required");
         }
         if (enrollmentDao.find(studentId, courseId, semester.trim()).isPresent()) {
-            throw new IllegalArgumentException("该生已登记此课程，请勿重复登记");
+            throw new IllegalArgumentException("Student is already enrolled in this course");
         }
         Enrollment e = new Enrollment(studentId, courseId, SemesterRules.normalize(semester), false);
         enrollmentDao.save(e);
@@ -62,30 +60,28 @@ public class EnrollmentService {
         });
     }
 
-    /** 标记为已修 / 未修 */
+
     public void setCompleted(String studentId, String courseId, String semester, boolean completed) {
         factory.transaction(() -> {
         Enrollment e = enrollmentDao.find(studentId, courseId, semester)
-                .orElseThrow(() -> new IllegalArgumentException("未找到该选课记录，请先登记课程"));
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found; enroll in the course first"));
         e.setCompleted(completed);
         enrollmentDao.save(e);
         return null;
         });
     }
 
-    /** 取消选课记录 */
+
     public void deleteEnrollment(String studentId, String courseId, String semester) {
         enrollmentDao.delete(studentId, courseId, semester);
     }
 
-    /** 级联删除某学生全部选课记录 */
+
     public void deleteByStudent(String studentId) {
         getByStudent(studentId).forEach(e -> enrollmentDao.delete(e.getStudentId(), e.getCourseId(), e.getSemester()));
     }
 
-    /**
-     * 学分总体统计：已修/未修学分（必修、选修分列）。
-     */
+
     public CreditStats creditStats(String studentId) {
         CreditStats stats = new CreditStats();
         for (Enrollment e : getByStudent(studentId)) {

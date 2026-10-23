@@ -8,9 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 基于文件（CSV）的选课记录 DAO 实现。
- */
+
 public class FileEnrollmentDao extends AbstractFileDao<Enrollment> implements EnrollmentDao {
 
     @Override
@@ -20,7 +18,7 @@ public class FileEnrollmentDao extends AbstractFileDao<Enrollment> implements En
 
     @Override
     protected String header() {
-        return "学号|课程编号|学期|是否已修";
+        return "Student ID|Course ID|Semester|Completed";
     }
 
     @Override

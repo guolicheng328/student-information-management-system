@@ -8,9 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 基于文件（CSV）的成绩 DAO 实现。
- */
+
 public class FileGradeDao extends AbstractFileDao<Grade> implements GradeDao {
 
     @Override
@@ -20,7 +18,7 @@ public class FileGradeDao extends AbstractFileDao<Grade> implements GradeDao {
 
     @Override
     protected String header() {
-        return "学号|课程编号|学期|成绩";
+        return "Student ID|Course ID|Semester|Score";
     }
 
     @Override

@@ -1,15 +1,12 @@
 package com.sims.model;
 
-/**
- * 学生选课记录：学生与课程在某一学期的关联，以及该课程是否已修（完成）。
- * 用于“学生课程”模块统计已修/未修学分。
- */
+
 public class Enrollment {
 
-    private String studentId;   // 学号
-    private String courseId;    // 课程编号
-    private String semester;    // 修读学期
-    private boolean completed;  // 是否已修（true=已修，false=未修/在修）
+    private String studentId;
+    private String courseId;
+    private String semester;
+    private boolean completed;
 
     public Enrollment() {
     }
@@ -35,6 +32,6 @@ public class Enrollment {
 
     @Override
     public String toString() {
-        return studentId + " " + courseId + " " + semester + " " + (completed ? "已修" : "未修");
+        return studentId + " " + courseId + " " + semester + " " + (completed ? "Completed" : "Not completed");
     }
 }

@@ -5,7 +5,7 @@ if not exist "target\student-information-system.jar" (
   call mvn package
   if errorlevel 1 goto failed
 )
-java -Dfile.encoding=UTF-8 -jar "target\student-information-system.jar" preview
+java -Dfile.encoding=UTF-8 -Dsims.db=data/derby-english-preview -jar "target\student-information-system.jar" preview
 if errorlevel 1 goto failed
 exit /b 0
 :failed

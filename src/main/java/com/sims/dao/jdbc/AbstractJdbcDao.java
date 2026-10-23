@@ -49,7 +49,7 @@ public abstract class AbstractJdbcDao<T> {
             Set<List<Object>> retained=new HashSet<>();
             for (T row:rows) {
                 List<Object> key=Arrays.asList(Arrays.copyOf(values(row),keyCount));
-                if (!retained.add(key)) throw new IllegalArgumentException("批量数据包含重复主键");
+                if (!retained.add(key)) throw new IllegalArgumentException("Batch data contains a duplicate primary key");
                 save(row);
             }
             // Keep referenced keys in place; delete only records absent from the replacement list.

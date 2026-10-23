@@ -9,9 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 基于文件（CSV）的课程 DAO 实现。
- */
+
 public class FileCourseDao extends AbstractFileDao<Course> implements CourseDao {
 
     @Override
@@ -21,7 +19,7 @@ public class FileCourseDao extends AbstractFileDao<Course> implements CourseDao 
 
     @Override
     protected String header() {
-        return "课程编号|课程名称|授课老师|学分|课程类别|授课学院|上课日期|开课学期";
+        return "Course ID|Course name|Teacher|Credits|Category|College|Schedule|Semester";
     }
 
     @Override
@@ -34,7 +32,7 @@ public class FileCourseDao extends AbstractFileDao<Course> implements CourseDao 
     @Override
     protected Course fromLine(List<String> f) {
         String courseId=get(f,0);
-        if (courseId.isBlank()) throw new IllegalArgumentException("课程编号为空");
+        if (courseId.isBlank()) throw new IllegalArgumentException("Course ID is empty");
         Course c = new Course();
         c.setCourseId(courseId);
         c.setCourseName(get(f, 1));
@@ -56,10 +54,10 @@ public class FileCourseDao extends AbstractFileDao<Course> implements CourseDao 
         try {
             credit=Double.parseDouble(raw);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("课程编号 "+courseId+" 的学分“"+raw+"”不是有效数字",e);
+            throw new IllegalArgumentException("Credits for course "+courseId+": \""+raw+"\" is not a valid number",e);
         }
         if (!Double.isFinite(credit) || credit<=0)
-            throw new IllegalArgumentException("课程编号 "+courseId+" 的学分“"+raw+"”必须是大于0的有限数字");
+            throw new IllegalArgumentException("Credits for course "+courseId+": \""+raw+"\" must be a finite positive number");
         return credit;
     }
 

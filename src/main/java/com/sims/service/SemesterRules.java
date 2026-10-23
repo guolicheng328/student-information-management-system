@@ -38,7 +38,7 @@ public final class SemesterRules {
         var match = FORMAT.matcher(value);
         if (!match.matches() || (match.group(2) != null
                 && Integer.parseInt(match.group(2)) != Integer.parseInt(match.group(1)) + 1))
-            throw new IllegalArgumentException("学期格式应为 2026-2027-1 或 2026-1，学期序号为1或2");
+            throw new IllegalArgumentException("Semester must be YYYY-YYYY-1/2 or YYYY-1/2, for example 2026-2027-1");
         return new Term(Integer.parseInt(match.group(1)), Integer.parseInt(match.group(3)));
     }
 

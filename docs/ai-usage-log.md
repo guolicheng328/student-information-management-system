@@ -1,123 +1,129 @@
-# AI人机对话与系统开发记录
+# AI-assisted development conversation and change record
 
-本文记录学生信息管理系统第二部分的实际开发交流。每项先概述用户当时提出的系统需求，再概述AI的分析、实现和核验结果。用户需求以真实交流为依据；AI内容是对实际答复和工程证据的整理，不是逐字聊天转录。记录只涵盖系统设计、实现、界面和功能改进。
+This document summarizes actual Project 2 discussions and the changes that followed. The user requests below are English translations or close paraphrases of requests originally written in Chinese; they are **not presented as verbatim English chat messages**. AI responses summarize the real analysis, code changes, and verification recorded in the project. This is the only development conversation/log in the Project 2 submission folder.
 
-## 1. 基于第一部分继续开发
+## 1. Continue from Project 1
 
-**用户需求：**以已经完成的第一部分为基础继续完成第二部分，并衔接之前讨论的界面优化与数据库配置。
+**Student request:** Build Project 2 on the completed Project 1 system and integrate the previously discussed GUI and database work.
 
-**AI处理：**检查第一部分代码后，建立独立的Project 2工程，将原有学生、课程、成绩、选课、奖惩和班级等业务接入Java Swing界面与Derby Embedded数据库。增加JDBC数据访问、数据库版本升级、初始数据迁移和可直接构建运行的Maven配置；第一部分源文件保持原样。
+**AI response and work:** Reviewed the Project 1 source and created a separate Project 2 Maven project. Kept the six business modules, console application, and file storage. Added Swing pages, JDBC DAOs, Derby Embedded, schema upgrades, and explicit import of the Project 1 CSV data. The Project 1 source folder was not edited.
 
-**阶段结果：**形成可独立运行的第二部分工程，保留第一部分的业务范围，并提供空数据库初始化及已有CSV数据导入路径。整合阶段测试结果和边界记录见本工程技术报告及验证文件。
+**Result:** A runnable Project 2 application with empty-database initialization and a separate CSV migration path.
 
-## 2. 优化主界面
+## 2. Improve the main interface
 
-**用户需求：**“现在需要对这个系统进行一些完善……给我提一些建议”，随后要求“按你说的改一版出来看看”。用户还先查看了界面参考方案，再决定按推荐方向实现。
+**Student request:** Suggest improvements to the system and show a version with the recommended visual style.
 
-**AI处理：**在原有Swing系统上实现侧栏导航和浅色控件风格，统一页面标题、表格、筛选区、按钮和表单样式，并保留学生管理等业务操作。布局针对较窄窗口调整，避免筛选项和仪表盘内容被截断。
+**AI response and work:** Implemented sidebar navigation, light FlatLaf controls, consistent page headings, filters, tables, forms, and buttons. Adjusted narrower-window layouts so key controls remain accessible.
 
-**验证结果：**检查八个主要页面及较窄窗口下的布局，并运行对应回归检查。界面预览与各页面截图保存在`verification/ui/`；设计说明见`docs/architecture-project2.md`。
+**Check:** Reviewed the eight main pages. Current English screenshots are in `verification/english-ui/`.
 
-## 3. 逐步完善系统功能
+## 3. Improve features step by step
 
-**用户需求：**“按照你说的一步步把这些都完善了，然后给我生成一个报告来告诉我你改了什么。”
+**Student request:** Apply the suggested improvements one at a time and provide a report of the changes.
 
-**AI处理：**逐项修复课程筛选和重置、表格排序后的行操作、选课页面重新加载选项等问题；补充资料编辑、日期和年份校验、异步删除与报表导出、操作中的忙碌状态，以及成绩更正审计和数据库结构升级。学生删除时的关联记录和审计写入保持事务一致。
+**AI response and work:** Corrected course category filtering, filter reset, table-row selection after sorting, and refreshed student options on the enrollment page. Added profile editing and validation, background operations, grade-correction auditing, and schema upgrades. Deletion and audit writes use one transaction.
 
-**验证结果：**当时完整Maven构建通过，90项JUnit 4测试通过；另外进行真实窗口回归和独立进程检查。相关结果保存在`verification/`，功能改动说明见`reports/第二部分优化完成报告-2026-10-21.md`。这些自动检查不代表所有实际使用环境都已覆盖。
+**Check:** The stage build and GUI/process checks were recorded in `verification/`; the stage suite had 90 JUnit 4 tests. The current English pages were captured separately in `verification/english-ui/`.
 
-## 4. 更换窗口图标
+## 4. Replace the default window icon
 
-**用户需求：**“这个图标我想要换一个。”
+**Student request:** Change the existing window icon.
 
-**AI处理：**将Java默认图标替换为与系统蓝色主题一致的学生档案卡图形，使用Java2D生成多个常用尺寸，并设置到主窗口。
+**AI response and work:** Replaced the Java default icon with a blue student-card icon drawn at multiple sizes, and applied it to the main frame and owned dialogs.
 
-**验证结果：**重新打包并通过原有90项JUnit 4测试；检查生成图标的尺寸和透明边角，并读取实际Windows窗口图标确认已应用。截图和改动说明见`verification/app-icon.png`、`verification/app-icon-native.png`及`reports/窗口图标调整记录-2026-10-21.md`。
+**Check:** Inspected generated dimensions and a native-window capture. Evidence is in `verification/app-icon.png` and `verification/app-icon-native.png`.
 
-## 5. 修复CSV导出静默覆盖
+## 5. Prevent silent replacement in single-file CSV exports
 
-**用户需求：**“请检查单项 CSV 导出是否会直接覆盖已有文件。如果确实存在，请统一加入覆盖确认，取消时保留原文件，并验证首次导出、确认覆盖和取消覆盖三种情况。”
+**Student request:** Check whether a single CSV export overwrites an existing file. Require confirmation consistently and verify first export, confirmed replacement, and cancellation.
 
-**AI分析与处理：**检查发现学生、课程、成绩、选课和学生成绩单导出在目标文件已存在时会直接覆盖。统一加入覆盖确认，并让统计报表、全量导出等入口复用同一逻辑；取消时不启动后台写入。成绩单用于确认的目标路径与实际导出路径使用同一文件名计算。
+**AI response and work:** Found several single-export paths that could overwrite a target. Reused one overwrite-confirmation flow across individual exports, reports, transcripts, and the batch export. Cancellation exits before background writing starts.
 
-**验证结果：**Maven打包成功，90项JUnit 4测试通过。对7个导出入口分别验证首次导出、确认覆盖和取消覆盖，共21项真实窗口检查通过。取消后原文件的内容和修改时间均不变；确认后文件内容符合预期。结果和截图见`verification/csv-overwrite/`，详细说明见`reports/CSV导出覆盖保护改动说明-2026-10-21.md`。
+**Check:** Twenty-one real-window cases covered seven export entries and three target states. Cancellation preserved the original bytes and modification time.
 
-## 6. 将报表页学生列表加载移出界面线程
+## 6. Load the report-page student list off the Swing event thread
 
-**用户需求：**“请检查报表页加载学生下拉列表时是否仍在 Swing 事件线程访问数据库。如果存在，请改为后台加载，保留原有学生选择，并避免快速刷新时旧结果覆盖新结果。请验证界面响应和加载失败后的恢复。”
+**Student request:** Check the report student dropdown for database calls on the event thread. Preserve selection, reject outdated refresh results, and recover after loading failures.
 
-**AI检查与处理：**检查发现报表页构造和重新进入页面时会同步调用学生查询。改为使用独立的后台加载器；查询未完成时保留现有列表，成功后按学号恢复当前选择。快速连续刷新时，只应用最新请求结果；读取失败时保留原列表与选择，并恢复加载状态。
+**AI response and work:** Moved the read to a background loader. It retains the current list while loading, restores selection by student ID, applies only the newest request, and restores the prior state on failure.
 
-**验证结果：**Maven package成功，90项JUnit 4测试通过。新增真实Swing定向检查，4项通过：首次加载在后台完成；读取阻塞时事件线程仍可处理刷新；较早请求返回不会覆盖较新结果且保留选中学生；失败后列表、选择和加载状态恢复，并可再次成功刷新。日志见`verification/report-student-combo-ui.log`。
+**Check:** Focused Swing checks covered first load, responsiveness during a blocked read, rapid refresh, and recovery after failure.
 
-## 7. 按奖惩类型校验金额与学分
+## 7. Validate award amounts and competition credits by type
 
-**用户需求：**“请分析奖惩模块‘金额/学分’字段目前的校验不足，先提出按类型区分的规则，说明留空、负数、非数字和小数应如何处理，再按确定的规则修改新增与编辑功能，并补充 JUnit4 验证。”
+**Student request:** Define how blank values, negative numbers, nonnumeric input, and decimals should work for each award/action type, then update add/edit and add JUnit 4 tests.
 
-**规则与实现：**结合现有三种记录类型和样例数据，奖学金填写金额、竞赛获奖填写学分、处分不适用此字段。三类均允许留空；奖学金金额和竞赛学分若填写须大于0，支持最多两位小数，单位“元”或“学分”可省略但必须与类型匹配。负数、零、非数字、错误单位和超过两位小数均拒绝；处分类型必须留空。新增与编辑共用服务层校验，金额/学分统一规范保存，并兼容原有“8000元”“2学分”格式。界面输入框会随类型显示提示。
+**AI response and work:** Scholarships accept positive monetary amounts; competition awards accept positive credits; disciplinary actions require a blank amount. Optional amounts may be blank. Supplied values must be greater than zero, numeric, and have at most two decimal places. Wrong units and invalid input are rejected. Add and edit share service-layer validation.
 
-**验证结果：**新增两个参数化JUnit 4测试，在Derby和CSV两种存储下覆盖留空、整数、小数、单位匹配、负数、零、非数字、精度超限、错误单位、处分字段及无效编辑保留原值。完整Maven package成功，94项JUnit 4测试全部通过，失败、错误和跳过均为0。
+**Check:** Parameterized tests covered Derby and CSV storage, valid and invalid values, and unchanged records after rejected edits.
 
-## 8. 核对单项与批量导出的覆盖确认
+## 8. Question the difference between batch and single-export confirmation
 
-**用户需求：**“为什么批量导出会询问是否覆盖，单项导出却不问？请检查取消导出是否能保留旧文件，再提出统一的处理方案。”
+**Student challenge:** “Why does a batch export ask before overwriting while a single export appears not to? Does cancellation preserve the old file?”
 
-**检查结果：**当前单项导出和批量导出都调用`UiKit.confirmExportOverwrite`。该确认只在目标文件已存在时显示；单项检查一个文件，批量检查六个文件，其中任意一个已存在就会列出并确认。因此，在同一个运行实例和导出目录中，批量导出发现的某个同名文件也应触发对应单项导出的确认。如果观察到不一致，应先核对是否运行了旧窗口/旧JAR，或两次操作的工作目录不同；这是根据当前代码路径作出的判断。
+**AI analysis:** The then-current code used the same confirmation method for both. The prompt appears only if the exact target path already exists; batch export checks six paths while single export checks one. The analysis recommended checking the running JAR and selected directory if the observed behavior differed. Existing window checks showed cancelled exports left old files unchanged. No code change was made in this review.
 
-**取消验证与统一方案：**已有真实窗口检查覆盖4种单表导出、成绩单、统计报表和全量导出，共21个首次导出、确认覆盖和取消覆盖场景。取消确认后原文件内容逐字节不变，修改时间也不变；取消不会启动后台写入。统一方案是继续让所有入口共用该确认函数：无同名文件时直接导出；有同名文件时列出目标；确认后才写入；取消或关闭对话框时保留原文件。若还要防止磁盘写入中途失败造成文件不完整，可后续统一改为先写临时文件、成功后再替换目标。本轮为代码检查与既有验证结果复核，没有改动导出代码。
+## 9. Address formula-like CSV values
 
-## 9. 统一处理 CSV 公式注入风险
+**Student request:** Analyze whether values beginning with `=`, `+`, `-`, or `@` can be interpreted as spreadsheet formulas. Compare preventing execution with retaining original data, then implement the agreed solution.
 
-**用户需求：**先分析用户输入以`=、+、-、@`开头时在 Excel 中是否会被当作公式，说明验证方法和防护与原始数据保留之间的取舍；随后同意实施统一处理方案。
+**AI response and work:** Added two explicit export modes. The Excel-safe mode prefixes potentially executable cells, including full-width variants and leading whitespace/control-character cases; ordinary signed numbers remain numbers. The raw-data mode retains exact values for programmatic interchange. Database values do not change.
 
-**处理方案：**在共用 CSV 导出服务增加两种明确模式，并让 GUI 的列表、单项报表、成绩单、统计报表和批量导出统一提供选择。Excel 安全版会在疑似公式文本前添加制表符，检测`=、+、-、@`及全角变体，并考虑前置空白/控制字符；可解析为普通数值的正负数不加前缀。原始数据版逐字段保留原值，供程序导入。数据库记录不被修改。CSV 双引号仍仅负责字段格式，不能单独阻止 Excel 公式解释。
+**Check and limit:** JUnit tests inspected exported bytes. This did not claim a manual test in every Excel or LibreOffice version.
 
-**验证结果与限制：**新增JUnit 4用例检查两种模式下的原始 CSV 字节内容，覆盖四种前缀、前置空格、全角等号及负数数值保留。`mvn package`成功，95项JUnit 4测试通过。测试验证的是导出内容，不等同于在真实 Excel/LibreOffice 版本中的打开、保存和重开验证；安全版采用面向 Excel 的制表符策略，字段内容会变化，若用于数据交换应选择原始数据版。详细改动见`reports/CSV公式注入防护改动说明-2026-10-21.md`。
+## 10. Fix semester ordering and trend calculations
 
-## 10. 按实际学期顺序计算成绩趋势
+**Student challenge:** String ordering can place `2025-2026-1` and `2025-2` incorrectly, turning a rise from 60 to 90 into a false decline.
 
-**用户质疑：**“学期为什么直接按字符串排序？现在既支持 `2025-2026-1`，也支持 `2025-2`，但字符串顺序不等于时间顺序。这样第一学期60分、第二学期90分，反而可能算出下降30分。我觉得应该把学期统一解析成年份和学期序号，再进行比较，否则趋势图和涨幅统计都可能误导用户。”
+**AI response and work:** Added a semester parser that compares the starting year and term number. Long and short forms of the same term are grouped for trends without rewriting stored records. Updated grade averages, GPA series, semester lists, charts, and improvement calculations.
 
-**检查与修改：**检查发现成绩均分、GPA、学期列表和课程学期报表使用字符串排序，涨幅直接取排序后的首尾值。新增学期解析规则，以学年起始年份和学期序号排序；`2025-1`与`2025-2026-1`视作同一学期，聚合成绩与课程统计，但不改写原记录。成绩变化折线、个人与全体对比图和涨幅统计使用解析后的顺序；对比图按实际学期对齐两个系列，避免简写与完整写法产生重复标签。
+**Check:** Parameterized tests covered Derby and CSV with a 60-to-90 example, cross-format ordering, and equivalent semester forms.
 
-**验证结果：**新增两项参数化JUnit 4测试，分别在Derby和CSV存储下覆盖“第一学期60分、第二学期90分”应得到`+30`、跨格式顺序，以及两种写法对应同一学期的聚合。完整`mvn package`通过，99项JUnit 4测试全部通过，失败、错误和跳过均为0。验证的是服务层计算与图表的数据组织代码；未进行人工窗口截图检查。详细说明见`reports/学期排序与趋势统计修正-2026-10-22.md`。
+## 11. Remove other synchronous GUI reads
 
-## 11. 排查界面线程中的剩余数据库读取
+**Student challenge:** College/major cascading filters and some chart buttons still queried the database on the Swing event thread, so background statistics could still freeze the window.
 
-**用户质疑：**“既然已经做了后台加载，为什么部分查询还留在界面线程？学院、专业的级联筛选，以及部分图表按钮，仍然会同步访问数据库。如果后台统计正在占用数据库，用户一点击筛选，整个窗口就可能卡住。我觉得应该把这些读取入口统一检查一遍，不能只让表格刷新变成异步。”
+**AI response and work:** Audited GUI read paths. Moved cascading-filter snapshots, chart data, dropdown options, form preloads, deletion-impact reads, and audit/history reads to background loaders. Superseded responses are discarded. Chart components are created on the event thread after data arrives.
 
-**检查与修改：**逐个检查GUI中的服务读取入口。级联筛选原来在学院、专业变化时直接查询学生表，改为后台读取学生快照，后续级联从快照计算；快速连续刷新只应用最新结果。学生、课程、成绩、选课、奖惩和班级图表的统计读取改到后台，图表组件仍在界面线程创建。课程、学生、学期等下拉选项，表单打开前的数据、删除影响提示和审计记录也改为后台读取。成绩单文件名查询移到后台，导出写入使用已确认的同一目标文件。移除了未使用的同步查询方法。
+**Check and limit:** Swing tests simulated slow reads and verified event-thread responsiveness and newest-result behavior. They did not simulate every real Derby contention pattern.
 
-**验证结果与限制：**新增JUnit 4界面线程测试，用阻塞读取模拟数据库繁忙，确认界面仍响应刷新与级联选择、旧结果不会覆盖新选项；原有异步操作测试继续通过。新增成绩单目标文件测试，确认学生姓名变化后仍写入已确认的文件。完整`mvn package`成功，101项JUnit 4测试通过，失败、错误和跳过均为0。模拟阻塞测试不等于真实Derby争用测试；本轮未进行人工窗口操作或截图检查。技术细节见`reports/界面读取异步化修正-2026-10-22.md`。
+## 12. Protect old CSV files from mid-write failure
 
-## 12. 防止 CSV 导出中途失败损坏旧文件
+**Student challenge:** Confirmation alone does not protect an old file if writing fails halfway through. A batch export might also finish only part of the set.
 
-**用户质疑：**确认覆盖后仍直接写原文件；如果写到一半失败，旧文件可能损坏，批量导出也可能只完成一部分。建议先写临时文件，成功后再替换，并处理程序没有写完的情况。
+**AI response and work:** A single export now writes a temporary file in the target directory and replaces the target only after a complete write. Batch export stages all six files, backs up existing targets, then publishes them. Catchable failures trigger rollback; a failed rollback retains backups and reports the location.
 
-**检查与修改：**确认通用 CSV 服务原先用`Files.writeString`直接写目标，批量导出按顺序直接写六个目标。单项写入现改为在目标目录创建临时文件，写完并关闭后再替换；写入阶段失败会清理临时文件，保留原目标。批量导出现先在同一导出目录下生成全部六个临时文件，并备份已有目标，再逐一替换；若发布过程发生可捕获的异常，回退已替换的文件并移除本次新建文件。若回退本身失败，保留备份目录并向用户报错。
+**Check and limit:** JUnit tests injected write and publication failures. Abrupt termination between independent file replacements cannot be made absolutely atomic by this approach.
 
-**验证结果与限制：**新增JUnit 4测试模拟单项导出写完表头后失败、批量发布第三个文件失败，以及批量目标不是普通文件；核对旧内容与修改时间、未完成的新文件和临时文件处理。完整`mvn package`通过，105项JUnit 4测试全部通过，失败、错误和跳过均为0。本次测试未模拟断电或强制结束进程；多个独立文件无法通过一次文件系统重命名实现绝对原子，若进程恰好在逐个发布时被强制终止，仍可能留下部分新文件。详见`reports/CSV导出中途失败保护改动说明-2026-10-22.md`。
+## 13. Count missing gender as missing
 
-## 13. 修正性别统计中的缺失值归类
+**Student challenge:** A blank gender was counted as male because the previous code treated everything except “female” as male.
 
-**用户质疑：**性别未填写却被统计为男性；当前逻辑只判断是否为“女”，其余都计入“男”，应将空值和无法识别的值单独归类，避免统计误导。
+**AI response and work:** Statistics now distinguish explicit male/female, blank or whitespace-only “not specified,” and unrecognized “unknown” values. New-student gender defaults to blank. Editing a record with an unusual value preserves it unless the user changes it.
 
-**检查与修改：**检查确认性别统计确实采用“女以外均为男”的分支，且新增学生表单的性别下拉框默认选中“男”。现在只将明确的“男”“女”计入对应类别，空值或全空白归“未填写”，其他非空值归“未知”；允许前后空白的已知值按其明确内容统计，但不改写存储原值。学生列表筛选增加“未填写”“未知”，仪表盘、学生图表及CUI统计复用同一统计结果。新增学生表单默认留空；编辑异常原值时保留原选项，避免仅修改其他字段就悄悄改写性别。
+**Check:** Parameterized tests covered both storage modes, whitespace, null, unrecognized values, persistence, and updates.
 
-**验证结果：**新增参数化JUnit 4测试，分别在Derby和CSV存储下覆盖男、女、空串、空白、非标准值、前后空白及`null`，验证分类合计等于学生总数、重启后结果一致、修改后分类更新。完整`mvn package`通过，107项JUnit 4测试全部通过，失败、错误和跳过均为0。本轮未进行人工窗口录屏检查，详情见`reports/性别统计缺失值修正-2026-10-22.md`。
+## 14. Reject damaged course-credit CSV input
 
-## 14. 拒绝把损坏的课程学分当作零
+**Student challenge:** A credit field containing `abc` must not silently become zero and distort calculations. Reading should stop, identify the record, and preserve the source file.
 
-**用户质疑：**课程CSV中的学分若写成`abc`，程序不应默认当作0继续计算；应停止读取，指出出错记录，并保留原文件。
+**AI response and work:** CSV course reading now requires a finite positive number. Empty, zero, negative, nonnumeric, NaN, and infinity values fail with the file, logical row number, course ID, and original credit value. Failed reads do not return partial data or overwrite the damaged file.
 
-**检查与修改：**确认CUI使用的`FileCourseDao`会在数字解析失败时返回0，导致损坏值进入课程与学分统计。现在课程文件读取只接受大于0的有限数；空值、非数字、零、负数和`NaN`/无穷值都会触发异常。共用CSV文件读取器会报告文件名和CSV记录序号，课程错误还包含课程编号、原始学分与原因；遇错立即停止，不返回部分课程列表。读取失败后，新增或修改课程不能覆盖损坏的原文件。迁移至Derby的入口原本已拒绝非法数字，本轮将错误信息补充为具体学分原值，并明确记录序号；该入口仍在写入目标库之前完成源文件解析。
+**Check:** JUnit tests covered those values, preserved bytes and modification time, and confirmed failed Derby migration leaves the target empty.
 
-**验证结果：**新增JUnit 4用例复现原先`abc→0`的问题，再验证错误提示、原文件内容与修改时间不变；覆盖空值、零、负数、非有限数，以及Derby迁移失败后源文件和目标库保持原状。完整`mvn package`通过，110项JUnit 4测试全部通过，失败、错误和跳过均为0。记录序号按逻辑CSV记录计数，含跨行字段时不等于物理行号；本轮未进行人工窗口录屏检查。详情见`reports/课程CSV学分异常读取修正-2026-10-22.md`。
+## 15. Align CSV migration with manual-entry validation
 
-## 15. 统一CSV迁移与手动编辑的校验
+**Student challenge:** The same record could be imported but later rejected by the edit form because migration skipped date, semester, and amount checks.
 
-**用户质疑：**“同一条数据，为什么导入能通过，手动编辑却不行？现在迁移数据没有完整复用日期、学期和奖惩金额的校验，可能把正常界面不接受的数据写进数据库。我觉得这些入口应该使用同一套规则。如果确实要兼容历史数据，也应该明确转换并提示异常，避免等用户编辑时才发现无法保存。”
+**AI response and work:** Import now calls the same validation rules for student dates/years, award dates/years/amounts, and semesters. It still accepts the defined older eight-field student layout and valid short semester format. Invalid data is rejected with the file, row, and field identified before business-table writes.
 
-**检查与修改：**检查确认迁移服务原先可绕过学生出生日期及入学年份、奖惩日期及学年和金额/学分、各业务表学期的服务层校验。现在迁移直接复用对应业务规则，并保留8字段旧学生CSV及两种合法学期格式。奖惩金额省略单位时按类型规范保存；非法值不作推断，报错包含CSV文件、逻辑记录序号和字段。源文件只读，解析不通过时目标业务表不写入。
+**Check:** Four new JUnit 4 cases were added; the later complete build passed 114 tests. A transient Windows file-replacement failure during an earlier attempt was recorded and resolved by rerunning.
 
-**验证结果：**先新增4项JUnit 4测试复现上述不一致，再验证无效数据被拒绝、源文件字节不变、目标业务表为空及有效旧格式的导入。定向测试通过；首次完整构建的原有CSV存储测试遇到一次Windows临时文件替换拒绝访问，单独重跑通过，随后完整`mvn package`再次通过，114项JUnit 4测试通过，失败、错误和跳过均为0。未自动修改已存在的数据库。技术说明见`reports/CSV迁移校验一致性修正-2026-10-22.md`。
+## 16. Translate the deliverable to English
+
+**Student request:** Replace Chinese in the runtime interface, sample data, and submitted documentation with English for an English-taught course. Translate earlier Chinese questions where practical, while leaving historical Chinese Git commit messages unchanged. The student will preview and submit personally.
+
+**AI response and work:** Localized GUI/CUI text, validation and export messages, CSV headers and sample rows, and the submitted Markdown documents. Introduced schema version 4 so existing Derby award/action type values can move to English. The preview launcher uses a separate English database, preserving the earlier local database. This log translates the meaning of earlier requests and does not rewrite Git history.
+
+**Check:** The current verification result is recorded in the technical change report and Maven/Surefire output. No Git commit or push was performed by the AI.

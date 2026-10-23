@@ -6,9 +6,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-/**
- * 绩点折算规则单元测试。
- */
+
 public class GpaPolicyTest {
 
     private final GpaPolicy policy = new FivePointGpaPolicy();

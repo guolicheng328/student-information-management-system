@@ -1,9 +1,9 @@
 ==========================================
-  学生信息管理系统（CUI 控制台版）
-  COMP603/ENSE600 · Project 1（CUI）
+  Student Information Management System (console)
+  COMP603/ENSE600 · Project 1(CUI)
 ==========================================
 
-主菜单：
-  1. 学生管理    2. 成绩管理    3. 课程管理    4. 学生课程
-  5. 奖惩信息    6. 班级概览    0. 退出
-请选择：已退出系统。
+Main menu:
+  1. Students    2. Grades    3. Courses    4. Enrollments
+  5. Awards and actions    6. Classes    0. Exit
+Choose: Exited.

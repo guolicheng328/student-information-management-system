@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-21",
+  "date": "2026-10-23",
   "checks": [
     "init",
     "migrate",
@@ -9,5 +9,5 @@
     "cui-eof",
     "cui-normal-exit"
   ],
-  "test_database": "C:\\Users\\30327\\Desktop\\学生信息管理系统作业\\student-information-management-system-project-2\\target\\process-xnyg5a_7\\db"
+  "test_database": "target/process-mfvh02e7/db"
 }

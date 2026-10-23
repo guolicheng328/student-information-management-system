@@ -18,9 +18,9 @@ public class CourseFilterUiTest {
     private CoursePanel panel;
     @Before public void open() throws Exception {
         services=new Services(DaoFactory.derby(temp.getRoot().toPath().resolve("db")));
-        services.courseService().addCourse("R1","必修一","",3,CourseCategory.COMPULSORY,"学院A","","2026-1");
-        services.courseService().addCourse("E1","选修一","",2,CourseCategory.ELECTIVE,"学院A","","2026-1");
-        services.courseService().addCourse("R2","必修二","",4,CourseCategory.COMPULSORY,"学院B","","2026-2");
+        services.courseService().addCourse("R1","Required one","",3,CourseCategory.COMPULSORY,"College A","","2026-1");
+        services.courseService().addCourse("E1","Elective one","",2,CourseCategory.ELECTIVE,"College A","","2026-1");
+        services.courseService().addCourse("R2","Required two","",4,CourseCategory.COMPULSORY,"College B","","2026-2");
         SwingUtilities.invokeAndWait(() -> panel=new CoursePanel(services));waitLoaded();
     }
     @After public void close() throws Exception { waitLoaded();services.close(); }
@@ -45,19 +45,19 @@ public class CourseFilterUiTest {
     }
     @Test public void categoryControlActuallyFiltersRequiredAndElectiveRows() throws Exception {
         assertEquals(3,combo("courseCategoryFilter").getItemCount());
-        choose("courseCategoryFilter","选修课");click("查询");assertEquals(Set.of("E1"),ids());
-        choose("courseCategoryFilter","必修课");click("查询");assertEquals(Set.of("R1","R2"),ids());
-        choose("courseCategoryFilter","全部");click("查询");assertEquals(Set.of("R1","R2","E1"),ids());
+        choose("courseCategoryFilter","Elective");click("Search");assertEquals(Set.of("E1"),ids());
+        choose("courseCategoryFilter","Required");click("Search");assertEquals(Set.of("R1","R2"),ids());
+        choose("courseCategoryFilter","All");click("Search");assertEquals(Set.of("R1","R2","E1"),ids());
     }
     @Test public void collegeSemesterAndCategoryCombineAndResetRestoresAllRows() throws Exception {
-        choose("courseCategoryFilter","必修课");choose("courseCollegeFilter","学院B");choose("courseSemesterFilter","2026-2");click("查询");assertEquals(Set.of("R2"),ids());
-        click("重置");assertEquals(Set.of("R1","R2","E1"),ids());
+        choose("courseCategoryFilter","Required");choose("courseCollegeFilter","College B");choose("courseSemesterFilter","2026-2");click("Search");assertEquals(Set.of("R2"),ids());
+        click("Reset");assertEquals(Set.of("R1","R2","E1"),ids());
     }
     @Test public void latestQueryWinsWhenUserChangesFiltersQuickly() throws Exception {
         SwingUtilities.invokeAndWait(()->{
-            combo("courseCategoryFilter").setSelectedItem("必修课");
-            JButton query=(JButton)children(panel).stream().filter(c->c instanceof JButton b && "查询".equals(b.getText())).findFirst().orElseThrow();query.doClick();
-            combo("courseCategoryFilter").setSelectedItem("选修课");query.doClick();
+            combo("courseCategoryFilter").setSelectedItem("Required");
+            JButton query=(JButton)children(panel).stream().filter(c->c instanceof JButton b && "Search".equals(b.getText())).findFirst().orElseThrow();query.doClick();
+            combo("courseCategoryFilter").setSelectedItem("Elective");query.doClick();
         });waitLoaded();assertEquals(Set.of("E1"),ids());
     }
 }

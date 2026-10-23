@@ -23,20 +23,21 @@ public class MainFrame extends JFrame {
     private final JToggleButton[] navigation = new JToggleButton[8];
     private final Runnable[] refreshViews=new Runnable[8];
     private final java.util.List<java.util.function.Supplier<JPanel>> factories;
-    private static final String[] TITLES = {"学生管理", "成绩管理", "课程管理", "学生课程", "奖惩信息", "班级概览", "仪表盘", "报表与导出"};
+    private static final String[] TITLES = {"Students", "Grades", "Courses", "Enrollments", "Awards and discipline", "Classes", "Dashboard", "Reports and exports"};
+    private static final String[] NAV_LABELS = {"Students", "Grades", "Courses", "Enrollments", "Awards", "Classes", "Dashboard", "Reports"};
     private static final String[] DESCRIPTIONS = {
-        "维护学生档案，查询基本信息与删除记录。",
-        "查看课程成绩、绩点与学期变化，管理成绩录入。",
-        "查询课程安排，维护课程信息与学分。",
-        "管理学生选课，查看已修学分与修读进度。",
-        "维护处分、奖学金和竞赛获奖，支持按院系和学年筛选。",
-        "维护班级联系信息，查看学生名单。",
-        "汇总学生、课程和成绩，查看学业统计。",
-        "查看分组统计与成绩单，导出业务数据。"
+        "Manage student profiles, search records, and review deletions.",
+        "View grades, GPA, and semester trends; enter and correct scores.",
+        "Browse schedules and manage course details and credits.",
+        "Manage enrollments and track completed credits and progress.",
+        "Manage disciplinary actions, scholarships, and awards by college and year.",
+        "Manage class contacts and view student rosters.",
+        "Explore student, course, and grade statistics.",
+        "View group statistics and transcripts, and export records."
     };
 
     public MainFrame(Services services) {
-        setTitle("学生信息管理系统 Student Information Management System");
+        setTitle("Student Information Management System");
         setIconImages(AppIcon.images());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1180, 780));
@@ -82,7 +83,7 @@ public class MainFrame extends JFrame {
         JPanel brand = new JPanel(new BorderLayout(0, 6));
         brand.setOpaque(false);
         brand.setBorder(BorderFactory.createEmptyBorder(29, 24, 29, 12));
-        JLabel name = new JLabel("学生信息管理");
+        JLabel name = new JLabel("Student Records");
         name.setForeground(Color.WHITE);
         name.setFont(UiTheme.FONT_TITLE.deriveFont(19f));
         JLabel caption = new JLabel("STUDENT RECORDS");
@@ -95,7 +96,7 @@ public class MainFrame extends JFrame {
         menu.setOpaque(false);
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
         menu.setBorder(BorderFactory.createEmptyBorder(8, 12, 0, 12));
-        JLabel group = new JLabel("教务管理");
+        JLabel group = new JLabel("ACADEMIC RECORDS");
         group.setForeground(UiTheme.SIDEBAR_MUTED);
         group.setFont(UiTheme.FONT_SMALL);
         group.setBorder(BorderFactory.createEmptyBorder(0, 13, 16, 0));
@@ -104,7 +105,7 @@ public class MainFrame extends JFrame {
         ButtonGroup choices = new ButtonGroup();
         for (int i = 0; i < TITLES.length; i++) {
             int index = i;
-            JToggleButton item = new JToggleButton(TITLES[i], new NavIcon(i));
+            JToggleButton item = new JToggleButton(NAV_LABELS[i], new NavIcon(i));
             item.setName("nav-" + i);
             item.setHorizontalAlignment(SwingConstants.LEFT);
             item.setIconTextGap(15);
@@ -125,7 +126,7 @@ public class MainFrame extends JFrame {
         menuScroll.setBorder(null);menuScroll.setOpaque(false);menuScroll.getViewport().setOpaque(false);
         menuScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         sidebar.add(menuScroll, BorderLayout.CENTER);
-        JLabel note = new JLabel("<html>学生档案 · 课程与成绩<br><br>更改即时保存</html>");
+        JLabel note = new JLabel("<html>Students · Courses · Grades<br><br>Changes are saved</html>");
         note.setForeground(UiTheme.SIDEBAR_MUTED);
         note.setFont(UiTheme.FONT_SMALL);
         note.setBorder(BorderFactory.createEmptyBorder(20, 24, 28, 16));
@@ -143,7 +144,7 @@ public class MainFrame extends JFrame {
         breadcrumb.setFont(UiTheme.FONT_SMALL);
         breadcrumb.setForeground(UiTheme.MUTED);
         header.add(breadcrumb, BorderLayout.WEST);
-        JLabel status = new JLabel("●  数据已连接");
+        JLabel status = new JLabel("●  Connected");
         status.setForeground(UiTheme.GREEN);
         status.setFont(UiTheme.FONT_SMALL);
         status.setToolTipText(services.storageDescription());
@@ -169,7 +170,7 @@ public class MainFrame extends JFrame {
         } else refreshViews[index].run();
         pages.show(workspace, Integer.toString(index));
         navigation[index].setSelected(true);
-        breadcrumb.setText("教务管理    /    " + TITLES[index]);
+        breadcrumb.setText("Academic records    /    " + NAV_LABELS[index]);
         heading.setText(TITLES[index]);
         description.setText(DESCRIPTIONS[index]);
     }

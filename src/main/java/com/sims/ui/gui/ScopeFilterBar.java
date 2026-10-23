@@ -10,13 +10,10 @@ import java.awt.FlowLayout;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * 级联筛选条（学院 → 专业 → 班级）：与 CUI 的级联下拉对应。
- * 选择学院后，专业/班级下拉只显示该学院下的选项；选「全部」表示不过滤。
- */
+
 public class ScopeFilterBar extends JPanel {
 
-    private static final String ALL = "全部";
+    private static final String ALL = "All";
 
     private final Supplier<List<Student>> studentReader;
     private final UiKit.Loader loader = new UiKit.Loader();
@@ -37,11 +34,11 @@ public class ScopeFilterBar extends JPanel {
         collegeCombo.setName("scopeCollege");majorCombo.setName("scopeMajor");classCombo.setName("scopeClass");
         setLayout(new FlowLayout(FlowLayout.LEFT, 6, 4));
         setBackground(UiTheme.BACKGROUND);
-        add(new JLabel("学院："));
+        add(new JLabel("College:"));
         add(collegeCombo);
-        add(new JLabel("专业："));
+        add(new JLabel("Major:"));
         add(majorCombo);
-        add(new JLabel("班级："));
+        add(new JLabel("Class:"));
         add(classCombo);
 
         collegeCombo.addActionListener(e -> { if (!updating) updateChildren(true); });
@@ -50,12 +47,12 @@ public class ScopeFilterBar extends JPanel {
         reloadAll();
     }
 
-    /** 选择变化时回调（用于刷新表格） */
+
     public void setOnChange(Runnable r) {
         this.onChange = r == null ? () -> {} : r;
     }
 
-    /** 重新加载选项（外部数据变化后调用，如新增学生） */
+
     public void reloadAll() {
         loader.load(this, () -> List.copyOf(studentReader.get()), loaded -> {
             students = loaded;

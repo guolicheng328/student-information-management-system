@@ -8,9 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 基于文件（CSV）的学生 DAO 实现。
- */
+
 public class FileStudentDao extends AbstractFileDao<Student> implements StudentDao {
 
     @Override
@@ -20,7 +18,7 @@ public class FileStudentDao extends AbstractFileDao<Student> implements StudentD
 
     @Override
     protected String header() {
-        return "学号|姓名|性别|专业|班级|学院|联系方式|入学年份|民族|政治面貌|出生日期|学籍状态";
+        return "Student ID|Name|Gender|Major|Class|College|Contact|Admission year|Ethnicity|Political status|Date of birth|Enrollment status";
     }
 
     @Override
@@ -51,7 +49,7 @@ public class FileStudentDao extends AbstractFileDao<Student> implements StudentD
             }
             return s;
         } catch (Exception e) {
-            return null; // 跳过损坏行
+            return null;
         }
     }
 

@@ -18,7 +18,7 @@ public final class DerbyDatabase implements AutoCloseable {
 
     public DerbyDatabase(Path directory) {
         Path path=directory.toAbsolutePath().normalize();
-        if (path.toString().contains(";")) throw new IllegalArgumentException("数据库路径不能含分号");
+        if (path.toString().contains(";")) throw new IllegalArgumentException("Database path must not contain a semicolon");
         url="jdbc:derby:"+path;
         Connection opened=null;
         try {
@@ -28,7 +28,7 @@ public final class DerbyDatabase implements AutoCloseable {
         } catch (SQLException | IOException | RuntimeException ex) {
             if (opened!=null) try { if (!opened.getAutoCommit()) opened.rollback(); opened.close(); }
             catch (SQLException close) { ex.addSuppressed(close); }
-            throw new PersistenceException("无法打开整合版数据库，请检查路径权限、版本或其他进程占用",ex);
+            throw new PersistenceException("Could not open the database; check path permissions, version, or another process using it",ex);
         }
     }
     private void initialize() throws SQLException,IOException {
@@ -36,11 +36,11 @@ public final class DerbyDatabase implements AutoCloseable {
         try (ResultSet r=connection.getMetaData().getTables(null,"APP","SIMS_SCHEMA",new String[]{"TABLE"})) { exists=r.next(); }
         if (!exists) {
             try (ResultSet r=connection.getMetaData().getTables(null,"APP",null,new String[]{"TABLE"})) {
-                if (r.next()) throw new SQLException("现有表不属于本整合版，拒绝自动覆盖");
+                if (r.next()) throw new SQLException("Existing tables do not belong to this version; automatic overwrite refused");
             }
             String sql;
             try (InputStream in=getClass().getResourceAsStream("/db/schema-v1.sql")) {
-                if (in==null) throw new IOException("缺少建表脚本");
+                if (in==null) throw new IOException("Missing schema creation script");
                 sql=new String(in.readAllBytes(),StandardCharsets.UTF_8);
             }
             connection.setAutoCommit(false);
@@ -52,14 +52,14 @@ public final class DerbyDatabase implements AutoCloseable {
         }
         int version;
         try (Statement s=connection.createStatement(); ResultSet r=s.executeQuery("SELECT version FROM sims_schema")) {
-            if (!r.next()) throw new SQLException("缺少数据结构版本");
+            if (!r.next()) throw new SQLException("Missing schema version");
             version=r.getInt(1);
-            if (r.next() || version<1 || version>3) throw new SQLException("不支持的数据结构版本");
+            if (r.next() || version<1 || version>4) throw new SQLException("Unsupported schema version");
         }
         if (version==1) {
             connection.setAutoCommit(false);
             try (InputStream in=getClass().getResourceAsStream("/db/schema-v2.sql"); Statement s=connection.createStatement()) {
-                if (in==null) throw new IOException("缺少版本升级脚本");
+                if (in==null) throw new IOException("Missing migration script");
                 for (String command:new String(in.readAllBytes(),StandardCharsets.UTF_8).split(";"))
                     if (!command.isBlank()) s.executeUpdate(command.strip());
                 connection.commit();
@@ -69,9 +69,23 @@ public final class DerbyDatabase implements AutoCloseable {
         if (version<=2) {
             connection.setAutoCommit(false);
             try (InputStream in=getClass().getResourceAsStream("/db/schema-v3.sql"); Statement s=connection.createStatement()) {
-                if (in==null) throw new IOException("缺少第三版升级脚本");
+                if (in==null) throw new IOException("Missing version 3 migration script");
                 for (String command:new String(in.readAllBytes(),StandardCharsets.UTF_8).split(";"))
                     if (!command.isBlank()) s.executeUpdate(command.strip());
+                connection.commit();
+            } catch (SQLException | IOException ex) { connection.rollback(); throw ex; }
+            finally { connection.setAutoCommit(true); }
+        }
+        if (version<=3) {
+            connection.setAutoCommit(false);
+            try (InputStream in=getClass().getResourceAsStream("/db/schema-v4.sql"); Statement s=connection.createStatement()) {
+                if (in==null) throw new IOException("Missing version 4 migration script");
+                for (String command:new String(in.readAllBytes(),StandardCharsets.UTF_8).split(";")) {
+                    if (command.isBlank()) continue;
+                    if (command.strip().startsWith("ALTER TABLE reward_punishments ADD CONSTRAINT"))
+                        translateLegacyRewardTypes();
+                    s.executeUpdate(command.strip());
+                }
                 connection.commit();
             } catch (SQLException | IOException ex) { connection.rollback(); throw ex; }
             finally { connection.setAutoCommit(true); }
@@ -79,11 +93,45 @@ public final class DerbyDatabase implements AutoCloseable {
         for (String table:List.of("students","courses","grades","enrollments","delete_log","grade_changes","classes","reward_punishments"))
             try (Statement s=connection.createStatement(); ResultSet ignored=s.executeQuery("SELECT * FROM "+table+" WHERE 1=0")) { }
     }
-    private void checkOpen() { if (closed) throw new IllegalStateException("数据库已关闭"); }
+    private void translateLegacyRewardTypes() throws SQLException {
+        String[][] values = {
+                {"Disciplinary action", "\u5904\u5206"},
+                {"Scholarship", "\u5956\u5b66\u91d1"},
+                {"Competition award", "\u7ade\u8d5b\u83b7\u5956"}
+        };
+        try (PreparedStatement statement=connection.prepareStatement(
+                "UPDATE reward_punishments SET record_type=? WHERE record_type=?")) {
+            for (String[] pair:values) {
+                statement.setString(1,pair[0]);
+                statement.setString(2,pair[1]);
+                statement.executeUpdate();
+            }
+        }
+        List<String[]> amounts=new ArrayList<>();
+        try (Statement statement=connection.createStatement();
+             ResultSet rows=statement.executeQuery("SELECT record_id,record_type,amount FROM reward_punishments")) {
+            while (rows.next()) {
+                String type=rows.getString(2),amount=rows.getString(3);
+                String oldUnit="Scholarship".equals(type)?"\u5143":
+                        "Competition award".equals(type)?"\u5b66\u5206":"";
+                if (!oldUnit.isEmpty() && amount.endsWith(oldUnit))
+                    amounts.add(new String[]{rows.getString(1),amount.substring(0,amount.length()-oldUnit.length()).trim()
+                            +(oldUnit.equals("\u5143")?" CNY":" credits")});
+            }
+        }
+        try (PreparedStatement update=connection.prepareStatement("UPDATE reward_punishments SET amount=? WHERE record_id=?")) {
+            for (String[] amount:amounts) {
+                update.setString(1,amount[1]);
+                update.setString(2,amount[0]);
+                update.executeUpdate();
+            }
+        }
+    }
+    private void checkOpen() { if (closed) throw new IllegalStateException("Database is closed"); }
     private RuntimeException error(SQLException ex) {
         if (ex.getSQLState()!=null && ex.getSQLState().startsWith("23"))
-            return new IllegalArgumentException("记录重复、关联不存在或数据违反约束，操作未提交",ex);
-        return new PersistenceException("数据库操作失败（SQLState "+ex.getSQLState()+"），操作未成功保存",ex);
+            return new IllegalArgumentException("Duplicate record, missing relation, or constraint violation; operation not committed",ex);
+        return new PersistenceException("Database operation failed (SQLState "+ex.getSQLState()+"); changes were not saved",ex);
     }
     public synchronized <T> List<T> query(String sql,RowReader<T> reader,Object... values) {
         checkOpen();
@@ -112,7 +160,7 @@ public final class DerbyDatabase implements AutoCloseable {
         depth=1; rollbackOnly=false; Throwable original=null;
         try {
             T result=work.get();
-            if (rollbackOnly) throw new IllegalStateException("事务中存在失败操作，所有改动已回滚");
+            if (rollbackOnly) throw new IllegalStateException("A transaction operation failed; all changes were rolled back");
             connection.commit(); return result;
         } catch (SQLException ex) {
             RuntimeException wrapped=error(ex); original=wrapped; rollback(wrapped); throw wrapped;
@@ -126,7 +174,7 @@ public final class DerbyDatabase implements AutoCloseable {
     private void rollback(Throwable original) { try { connection.rollback(); } catch (SQLException ex) { original.addSuppressed(ex); } }
     public synchronized void close() {
         if (closed) return;
-        if (depth>0) throw new IllegalStateException("不能在事务中关闭数据库");
+        if (depth>0) throw new IllegalStateException("Cannot close the database during a transaction");
         try { connection.close(); } catch (SQLException ex) { throw error(ex); }
         closed=true;
         try (Connection ignored=DriverManager.getConnection(url+";shutdown=true")) { }

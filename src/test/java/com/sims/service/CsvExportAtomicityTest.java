@@ -48,8 +48,8 @@ public class CsvExportAtomicityTest {
         Path directory=temp.newFolder("successful").toPath();
         Path target=directory.resolve("students.csv");
         Files.writeString(target,"old");
-        CsvExportService.write(target,List.of(List.of("姓名"),List.of("张三")));
-        assertTrue(Files.readString(target).contains("\"张三\""));
+        CsvExportService.write(target,List.of(List.of("Name"),List.of("Zhang San")));
+        assertTrue(Files.readString(target).contains("\"Zhang San\""));
         try (var files=Files.list(directory)) { assertEquals(List.of(target),files.toList()); }
     }
 

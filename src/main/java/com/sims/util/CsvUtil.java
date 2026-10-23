@@ -3,9 +3,7 @@ package com.sims.util;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * CSV 工具：使用竖线 | 作为分隔符，避免中文字段中的逗号造成解析错位。
- */
+
 public final class CsvUtil {
 
     private static final String SEP = "\\|";
@@ -43,7 +41,7 @@ public final class CsvUtil {
             else if (c=='|') { result.add(wasQuoted?cell.toString():cell.toString().trim()); cell.setLength(0); wasQuoted=false; }
             else cell.append(c);
         }
-        if (quoted) throw new IllegalArgumentException("CSV引号未闭合");
+        if (quoted) throw new IllegalArgumentException("Unclosed CSV quote");
         result.add(wasQuoted?cell.toString():cell.toString().trim());
         return result;
     }
@@ -55,7 +53,7 @@ public final class CsvUtil {
             try { split(record.toString()); result.add(record.toString()); record.setLength(0); }
             catch (IllegalArgumentException unfinished) { }
         }
-        if (record.length()>0) throw new IllegalArgumentException("CSV文件末尾存在未闭合引号");
+        if (record.length()>0) throw new IllegalArgumentException("Unclosed quote at end of CSV file");
         return result;
     }
 }
